@@ -1,0 +1,284 @@
+"""
+Multi-Supplier Catalog Synchronizer & Auto-Sync Engine
+Synchronizes DigitalCore, Prime Digital & Blaze OTT Shop, detects stock changes,
+executes smart multi-supplier failover routing, and broadcasts restocks.
+"""
+import asyncio
+import logging
+from datetime import datetime
+from typing import Optional, Callable
+
+from core.database import Database
+from core.digitalcore_client import DigitalCoreClient
+from core.prime_client import PrimeDigitalClient
+from core.blaze_client import BlazeClient
+from core.nexvora_client import NexvoraClient
+from core.smart_router import run_smart_routing_optimization
+from bots.common.formatters import format_restock_broadcast_message
+from config.settings import get_wib_now
+
+logger = logging.getLogger("dropship.sync")
+
+# Global tracking of last sync
+LAST_SYNC_TIME: Optional[datetime] = None
+LAST_SYNC_STRING: str = "Belum sinkron"
+LAST_SYNC_STATS: dict = {"total": 0, "dc": 0, "prime": 0, "blaze": 0}
+
+
+def get_last_sync_time_str() -> str:
+    global LAST_SYNC_STRING
+    return LAST_SYNC_STRING
+
+
+async def get_or_load_last_sync_str(db: Optional[Database] = None) -> str:
+    global LAST_SYNC_STRING
+    if LAST_SYNC_STRING and LAST_SYNC_STRING != "Belum sinkron":
+        return LAST_SYNC_STRING
+    if db:
+        try:
+            val = await db.get_setting("last_sync_time", "")
+            if val:
+                LAST_SYNC_STRING = val
+                return LAST_SYNC_STRING
+        except Exception:
+            pass
+    return LAST_SYNC_STRING
+
+
+async def perform_multi_supplier_sync(
+    db: Database,
+    dc_client: Optional[DigitalCoreClient] = None,
+    prime_client: Optional[PrimeDigitalClient] = None,
+    blaze_client: Optional[BlazeClient] = None,
+    nexvora_client: Optional[NexvoraClient] = None,
+    on_restock: Optional[Callable] = None,
+    on_stock_change: Optional[Callable] = None,
+) -> dict:
+    """
+    Executes full synchronization for all configured wholesale suppliers.
+    Detects all stock changes (both restocks diff > 0 and stockouts diff < 0)
+    and notifies callbacks.
+    """
+    global LAST_SYNC_TIME, LAST_SYNC_STRING, LAST_SYNC_STATS
+
+    logger.info("Starting multi-supplier sync (DigitalCore, Prime Digital, Blaze OTT & Nexvora)...")
+
+    # 1. Snapshot stock before sync
+    old_stocks = await db.get_all_stock_counts()
+
+    dc_count = 0
+    prime_count = 0
+    blaze_count = 0
+    nexvora_count = 0
+    dc_bal = 0.0
+    prime_bal = 0.0
+    blaze_bal = 0.0
+    nexvora_bal = 0.0
+
+    # 2. Sync DigitalCore
+    if dc_client:
+        try:
+            dc_count = await dc_client.sync_to_database(db)
+            me = await dc_client.get_me()
+            if me.get("success"):
+                dc_bal = float(me.get("balance", 0.0))
+        except Exception as e:
+            logger.warning(f"Error during DigitalCore sync: {e}")
+
+    # 3. Sync Prime Digital
+    if prime_client:
+        try:
+            prime_count = await prime_client.sync_to_database(db)
+            b = await prime_client.get_balance()
+            if b.get("success"):
+                prime_bal = float(b.get("balance", 0.0))
+        except Exception as e:
+            logger.warning(f"Error during Prime Digital sync: {e}")
+
+    # 4. Sync Blaze OTT Shop
+    if blaze_client:
+        try:
+            blaze_count = await blaze_client.sync_to_database(db)
+            bb = await blaze_client.get_balance()
+            if bb.get("success"):
+                blaze_bal = float(bb.get("balance", 0.0))
+        except Exception as e:
+            logger.warning(f"Error during Blaze OTT sync: {e}")
+
+    # 4b. Sync Nexvora Digital Shop
+    if nexvora_client:
+        try:
+            nexvora_count = await nexvora_client.sync_to_database(db)
+            nb = await nexvora_client.get_balance()
+            if nb.get("success"):
+                nexvora_bal = float(nb.get("balance", 0.0))
+        except Exception as e:
+            logger.warning(f"Error during Nexvora sync: {e}")
+
+    # 5. Execute Smart Routing & Auto-Failover
+    try:
+        routing_res = await run_smart_routing_optimization(db)
+        if routing_res.get("actions_taken", 0) > 0:
+            logger.info(f"Smart router executed {routing_res['actions_taken']} failover / price adjustments.")
+    except Exception as re_err:
+        logger.warning(f"Smart router optimization error during sync: {re_err}")
+
+    # 6. Snapshot stock after sync & calculate diffs
+    new_stocks = await db.get_all_stock_counts()
+    all_changes = []
+    restocked_items = []
+
+    for key, new_qty in new_stocks.items():
+        old_qty = old_stocks.get(key, 0)
+        diff = new_qty - old_qty
+        if diff != 0:
+            parts = key.split(":", 1)
+            if len(parts) == 2:
+                sup_id, sup_prod_id = parts
+                prod = await db.get_product_by_supplier_item(sup_id, sup_prod_id)
+                if prod:
+                    change_item = {
+                        "product": prod,
+                        "supplier_id": sup_id,
+                        "name": prod.name,
+                        "emoji": prod.emoji or "📦",
+                        "old_stock": old_qty,
+                        "new_stock": new_qty,
+                        "diff": diff,
+                    }
+                    all_changes.append(change_item)
+                    if diff > 0 and old_qty >= 0:
+                        restocked_items.append(change_item)
+
+    # Update global stats
+    now = get_wib_now()
+    LAST_SYNC_TIME = now
+    LAST_SYNC_STRING = now.strftime("%H:%M:%S WIB")
+    total_count = dc_count + prime_count + blaze_count + nexvora_count
+    LAST_SYNC_STATS = {
+        "total": total_count,
+        "dc": dc_count,
+        "prime": prime_count,
+        "blaze": blaze_count,
+        "nexvora": nexvora_count,
+        "dc_bal": dc_bal,
+        "prime_bal": prime_bal,
+        "blaze_bal": blaze_bal,
+        "nexvora_bal": nexvora_bal,
+        "restocked": len(restocked_items),
+        "changes": len(all_changes),
+        "timestamp": LAST_SYNC_STRING,
+    }
+
+    # Persist last sync time to database
+    try:
+        await db.set_setting("last_sync_time", LAST_SYNC_STRING)
+    except Exception as set_err:
+        logger.debug(f"Could not persist last_sync_time to database: {set_err}")
+
+    # Invalidate products cache so bots and web API immediately see new stock
+    try:
+        db.clear_products_cache()
+    except Exception:
+        pass
+
+    logger.info(
+        f"Multi-supplier sync complete: {total_count} products (DC: {dc_count}, Prime: {prime_count}, Blaze: {blaze_count}, Nexvora: {nexvora_count}), "
+        f"{len(all_changes)} stock changes detected ({len(restocked_items)} restocked)."
+    )
+
+    # 5. Note: Selling prices are preserved! Background sync updates stock and suppliers,
+    # but does NOT overwrite merchant selling prices that were set in bot or dashboard.
+
+    # 6. Trigger all stock changes callback (e.g. admin notification in stock bot)
+    if all_changes and on_stock_change:
+        try:
+            await on_stock_change(all_changes)
+        except Exception as e:
+            logger.error(f"Error calling on_stock_change callback: {e}")
+
+    # 7. Trigger restock broadcast callback (e.g. channel post & subscriber alerts)
+    if restocked_items and on_restock:
+        try:
+            await on_restock(restocked_items)
+        except Exception as e:
+            logger.error(f"Error calling on_restock callback: {e}")
+
+    return LAST_SYNC_STATS
+
+
+GLOBAL_AUTO_SYNC_TIMER: Optional["AutoSyncTimer"] = None
+
+
+def get_global_auto_sync() -> Optional["AutoSyncTimer"]:
+    """Retrieve running global auto-sync timer instance."""
+    return GLOBAL_AUTO_SYNC_TIMER
+
+
+class AutoSyncTimer:
+    """Background periodic sync task running every interval_minutes."""
+
+    def __init__(
+        self,
+        db: Database,
+        dc_client: Optional[DigitalCoreClient],
+        prime_client: Optional[PrimeDigitalClient],
+        blaze_client: Optional[BlazeClient] = None,
+    nexvora_client: Optional[NexvoraClient] = None,
+        interval_seconds: int = 300,
+        on_restock_callback: Optional[Callable] = None,
+        on_stock_change_callback: Optional[Callable] = None,
+    ):
+        global GLOBAL_AUTO_SYNC_TIMER
+        self.db = db
+        self.dc_client = dc_client
+        self.prime_client = prime_client
+        self.blaze_client = blaze_client
+        self.nexvora_client = nexvora_client
+        self.interval_seconds = interval_seconds
+        self.on_restock_callback = on_restock_callback
+        self.on_stock_change_callback = on_stock_change_callback
+        self.task: Optional[asyncio.Task] = None
+        self.is_running = False
+        GLOBAL_AUTO_SYNC_TIMER = self
+
+    def set_interval(self, new_interval_seconds: int):
+        """Update interval dynamically in seconds and restart the loop."""
+        self.interval_seconds = max(60, new_interval_seconds)
+        logger.info(f"AutoSyncTimer interval updated to {self.interval_seconds}s ({self.interval_seconds // 60}m)")
+        if self.is_running:
+            self.stop()
+            self.start()
+
+    def start(self):
+        if not self.is_running:
+            self.is_running = True
+            self.task = asyncio.create_task(self._run_loop())
+            logger.info(f"AutoSyncTimer started: scheduled every {self.interval_seconds}s ({self.interval_seconds // 60}m)")
+
+    async def _run_loop(self):
+        # Initial wait before first background loop (initial sync already ran on startup)
+        await asyncio.sleep(self.interval_seconds)
+        while self.is_running:
+            try:
+                await perform_multi_supplier_sync(
+                    self.db,
+                    self.dc_client,
+                    self.prime_client,
+                    self.blaze_client,
+                    nexvora_client=self.nexvora_client,
+                    on_restock=self.on_restock_callback,
+                    on_stock_change=self.on_stock_change_callback,
+                )
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.error(f"Error in AutoSyncTimer loop: {e}")
+
+            await asyncio.sleep(self.interval_seconds)
+
+    def stop(self):
+        self.is_running = False
+        if self.task and not self.task.done():
+            self.task.cancel()
+            logger.info("AutoSyncTimer stopped")

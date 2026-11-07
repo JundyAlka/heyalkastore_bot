@@ -1,0 +1,68 @@
+# Environment & Secrets (NEVER COMMIT SENSITIVE KEYS)
+.env
+*.env
+config/.env
+*.env.*
+!.env.example
+!config/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Database & Runtime Data
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+!data/.gitkeep
+
+# Telegram Sessions
+*.session
+*.session-journal
+sessions/*
+!sessions/.gitkeep
+
+# Logs
+logs/*
+!logs/.gitkeep
+*.log
+
+# Scratch, Archives, Temporary
+scratch/
+tmp/
+temp/
+deploy_package.tar.gz
+*.tar.gz
+*.zip
+
+# Operating System & IDE
+.DS_Store
+Thumbs.db
+ehthumbs.db
+.vscode/
+.idea/

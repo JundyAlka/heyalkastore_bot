@@ -1,0 +1,30 @@
+[
+  {
+    "id": "supplier_example",
+    "name": "Example Supplier Bot",
+    "bot_username": "@ExampleSupplierBot",
+    "chat_id": null,
+    "enabled": true,
+    "scan_interval": 300,
+    "deposit_balance": 0.00,
+    "min_balance_alert": 5.00,
+    "currency": "USD",
+    "products": [
+      {
+        "supplier_product_id": "gemini_pro_3m",
+        "name": "Gemini Pro",
+        "duration": "3 Months",
+        "emoji": "✨",
+        "supplier_price": 0.50,
+        "our_price": 0.75,
+        "category": "AI Tools",
+        "buy_button_text": "Gemini Pro • 3 Months",
+        "buy_command": null,
+        "enabled": true
+      }
+    ],
+    "menu_command": "/start",
+    "balance_command": "/balance",
+    "notes": "Example config - replace with real supplier data"
+  }
+]
