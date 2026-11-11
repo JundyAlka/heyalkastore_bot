@@ -53,6 +53,7 @@ class Product:
     last_stock_update: Optional[datetime] = None
     is_custom_price: bool = False
     is_custom_name: bool = False
+    auto_disabled_reason: str = ""
 
     @property
     def profit_margin(self) -> float:

@@ -2421,7 +2421,7 @@ async def cb_adj_toggle(callback: CallbackQuery):
         return
 
     new_enabled = not p.enabled
-    await db.update_product_status(p.id, new_enabled)
+    await db.update_product_status(p.id, new_enabled, reason="" if new_enabled else "manual")
     p.enabled = new_enabled
     state_str = "diaktifkan kembali di Store! 🟢" if new_enabled else "disembunyikan dari Store! ⚪"
     await callback.answer(f"✅ Produk {state_str}", show_alert=True)

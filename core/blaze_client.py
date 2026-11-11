@@ -357,7 +357,12 @@ class BlazeClient:
                 if existing.category and existing.category != 'General':
                     category = existing.category
 
-                enabled = bool(existing.enabled)
+                if existing.enabled:
+                    enabled = True
+                elif getattr(existing, "auto_disabled_reason", "") == "orphaned" and stock > 0:
+                    enabled = True
+                else:
+                    enabled = False
             else:
                 our_price = max(round(supplier_price * 1.50, 2), round(supplier_price + 0.30, 2))
                 price_from = our_price
@@ -390,17 +395,12 @@ class BlazeClient:
             await db.upsert_product(product)
             synced_count += 1
 
-        # Mark discontinued / orphaned products from blaze_ott as out of stock & disabled
+        # Mark discontinued / orphaned products from blaze_ott as out of stock & orphaned
         if valid_slugs:
             try:
-                placeholders = ",".join("?" for _ in valid_slugs)
-                cursor = await db.db.execute(
-                    f"UPDATE products SET stock=0, enabled=0 WHERE supplier_id='blaze_ott' AND supplier_product_id NOT IN ({placeholders}) AND (stock > 0 OR enabled = 1)",
-                    valid_slugs
-                )
-                if cursor.rowcount > 0:
-                    logger.info(f"Discontinued {cursor.rowcount} orphaned products for blaze_ott that are no longer in API")
-                await db.db.commit()
+                cnt = await db.mark_orphaned_products("blaze_ott", valid_slugs)
+                if cnt > 0:
+                    logger.info(f"Marked {cnt} orphaned products for blaze_ott that are no longer in API")
             except Exception as be:
                 logger.warning(f"Error marking orphaned Blaze OTT products: {be}")
 

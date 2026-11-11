@@ -63,8 +63,8 @@ async def perform_multi_supplier_sync(
 
     logger.info("Starting multi-supplier sync (DigitalCore, Prime Digital, Blaze OTT & Nexvora)...")
 
-    # 1. Snapshot stock before sync
-    old_stocks = await db.get_all_stock_counts()
+    # 1. Snapshot stock & active states before sync
+    old_states = await db.get_all_product_states()
 
     dc_count = 0
     prime_count = 0
@@ -123,22 +123,31 @@ async def perform_multi_supplier_sync(
     except Exception as re_err:
         logger.warning(f"Smart router optimization error during sync: {re_err}")
 
-    # 6. Snapshot stock after sync & calculate diffs + detect brand new products
-    new_stocks = await db.get_all_stock_counts()
+    # 6. Snapshot stock & enabled states after sync/routing -> calculate customer-visible diffs
+    # Only enabled (active catalog) products trigger Store Bot restock/change alerts so Store Bot notifications
+    # always match what is actually available for purchase in the catalog!
+    new_states = await db.get_all_product_states()
     all_changes = []
     restocked_items = []
     new_products = []
 
-    for key, new_qty in new_stocks.items():
-        is_new_key = key not in old_stocks
-        old_qty = old_stocks.get(key, 0)
-        diff = new_qty - old_qty
-        if diff != 0 or is_new_key:
+    for key, (new_qty, new_enabled) in new_states.items():
+        is_new_key = key not in old_states
+        old_qty, old_enabled = old_states.get(key, (0, False))
+        newly_activated = (not old_enabled) and new_enabled and new_qty > 0 and not is_new_key
+        effective_old = 0 if newly_activated else old_qty
+        diff = new_qty - effective_old
+
+        if not new_enabled:
+            # Skip standby duplicates / disabled products in Store Bot restock updates
+            continue
+
+        if diff != 0 or is_new_key or newly_activated:
             parts = key.split(":", 1)
             if len(parts) == 2:
                 sup_id, sup_prod_id = parts
                 prod = await db.get_product_by_supplier_item(sup_id, sup_prod_id)
-                if prod:
+                if prod and prod.enabled:
                     if is_new_key:
                         new_products.append({
                             "id": prod.id,
@@ -146,19 +155,19 @@ async def perform_multi_supplier_sync(
                             "supplier_id": sup_id,
                             "stock": new_qty,
                         })
-                    if diff != 0:
+                    if diff != 0 or newly_activated:
                         change_item = {
                             "product": prod,
                             "supplier_id": sup_id,
                             "name": prod.name,
                             "emoji": prod.emoji or "📦",
-                            "old_stock": old_qty,
+                            "old_stock": effective_old,
                             "new_stock": new_qty,
                             "diff": diff,
-                            "is_new": is_new_key,
+                            "is_new": is_new_key or newly_activated,
                         }
                         all_changes.append(change_item)
-                        if diff > 0 and old_qty >= 0:
+                        if diff > 0 and effective_old >= 0:
                             restocked_items.append(change_item)
 
     # Update global stats

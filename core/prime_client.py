@@ -343,8 +343,13 @@ class PrimeDigitalClient:
                 if existing.category and existing.category != 'General':
                     category = existing.category
 
-                # CRITICAL: Preserve admin's enabled status! Never re-enable a product the admin disabled!
-                enabled = bool(existing.enabled)
+                # CRITICAL: Preserve admin's enabled status! Only recover previously orphaned items when restocked.
+                if existing.enabled:
+                    enabled = True
+                elif getattr(existing, "auto_disabled_reason", "") == "orphaned" and stock > 0:
+                    enabled = True
+                else:
+                    enabled = False
             else:
                 our_price = max(round(supplier_price * 1.50, 2), round(supplier_price + 0.30, 2))
                 price_from = our_price
@@ -377,17 +382,12 @@ class PrimeDigitalClient:
             await db.upsert_product(product)
             synced_count += 1
 
-        # Mark discontinued / orphaned products from prime_digital (no longer in live API) as out of stock & disabled
+        # Mark discontinued / orphaned products from prime_digital as out of stock & orphaned
         if valid_slugs:
             try:
-                placeholders = ",".join("?" for _ in valid_slugs)
-                cursor = await db.db.execute(
-                    f"UPDATE products SET stock=0, enabled=0 WHERE supplier_id='prime_digital' AND supplier_product_id NOT IN ({placeholders}) AND (stock > 0 OR enabled = 1)",
-                    valid_slugs
-                )
-                if cursor.rowcount > 0:
-                    logger.info(f"Discontinued {cursor.rowcount} orphaned products for prime_digital that are no longer in API")
-                await db.db.commit()
+                cnt = await db.mark_orphaned_products("prime_digital", valid_slugs)
+                if cnt > 0:
+                    logger.info(f"Marked {cnt} orphaned products for prime_digital that are no longer in API")
             except Exception as pe:
                 logger.warning(f"Error marking orphaned Prime Digital products: {pe}")
 

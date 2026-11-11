@@ -887,23 +887,27 @@ let currentCompareSearchQuery = '';
 let currentCompareFilterView = 'all';
 
 function cleanCompareBrandName(name) {
-    let s = (name || '').toLowerCase();
+    let s = (name || '').replace(/<[^>]+>/g, ' ').toLowerCase();
     // Normalize common brand variations
     s = s.replace(/\bnord\s*vpn\b/g, 'nordvpn');
     s = s.replace(/\bexpress\s*vpn\b/g, 'expressvpn');
     s = s.replace(/\bduo\s*lingo\b/g, 'duolingo');
-    s = s.replace(/\byoutube\s*premium\b/g, 'youtube premium');
+    s = s.replace(/\byoutube\s*premium\b/g, 'youtube');
     s = s.replace(/\bcap\s*cut\b/g, 'capcut');
+    s = s.replace(/\bms\s*365\b|\bmicrosoft\s*office\s*365\b|\boffice\s*365\b/g, 'ms365');
 
     // Remove brackets and parentheses content like (link), (500 invitations), [KEY]
-    s = s.replace(/\[.*?\]|\(.*?\)/g, ' ');
+    s = s.replace(/\[.*?\]|\(.*?\)|\{.*?\}/g, ' ');
 
-    // Remove supplier fluff words
-    const noise = /\b(termurah|murah|link|accounts?|account|v\d+|basic|fw|trial|invite|invitations?|devices?|plus|lite|edu|panel|crd|credits?|token|tokens?)\b/gi;
+    // Remove supplier noise words while preserving plan/tier nouns (business, plus, admin, family, premium, fan, crd)
+    const noise = /\b(termurah|murah|redeem|code|link|links|accounts?|account|v\d+|basic|fw|nw|trial|invite|invitations?|devices?|promo|full|term|warentry|warranty|only|team)\b/gi;
     s = s.replace(noise, ' ');
 
+    // Normalize 1200 credits / 1200crd variations
+    s = s.replace(/\b(\d+)\s*(credits?|crd|cr)\b/gi, '$1crd');
+
     // Remove duration tokens from title
-    const durPatterns = /\b\d+\s*(years?|tahun|thn|months?|bulan|bln|days?|hari|m|y|d)\b|\d+(month|months|m|yr|yrs|year|years|day|days|d|bulan|thn)\b/gi;
+    const durPatterns = /\b\d+\s*(years?|tahun|thn|months?|bulan|bln|days?|hari|yr|yrs|m|y|d)\b|\d+(month|months|m|yr|yrs|year|years|day|days|d|bulan|thn)\b/gi;
     s = s.replace(durPatterns, ' ');
 
     // Remove non-alphanumeric and extra spaces
@@ -912,29 +916,28 @@ function cleanCompareBrandName(name) {
 }
 
 function extractCompareDuration(name, duration) {
-    const text = `${name || ''} ${duration || ''}`.toLowerCase();
+    const cleanText = `${(name || '').replace(/<[^>]+>/g, ' ')} ${duration || ''}`.toLowerCase();
+    const text = cleanText.replace(/\b\d+\s*(k|m|b|billion)?\s*(tokens?|credits?|crd|cr|gb|invitations?|invite|users?)\b/gi, ' ');
 
     // Lifetime
-    if (/\b(lifetime|selamanya|permanen|full term)\b/i.test(text)) {
-        if (text.includes('lifetime') || text.includes('selamanya')) {
-            return 'lifetime';
-        }
+    if (/\b(lifetime|selamanya|permanen)\b/i.test(text)) {
+        return 'lifetime';
     }
 
     // Years -> convert to months (e.g. 1 year -> 12m, 2 yr -> 24m)
-    const mYr = text.match(/(\d+)\s*(years?|tahun|thn|yr|yrs|y)\b/i);
+    const mYr = text.match(/\b(\d+)\s*(years?|tahun|thn|yr|yrs|y)\b/i);
     if (mYr) {
         return `${parseInt(mYr[1], 10) * 12}m`;
     }
 
     // Months
-    const mMo = text.match(/(\d+)\s*(months?|bulan|bln|month|m)\b/i);
+    const mMo = text.match(/\b(\d+)\s*(months?|bulan|bln|mos?|m)\b/i);
     if (mMo) {
         return `${mMo[1]}m`;
     }
 
     // Days
-    const mDa = text.match(/(\d+)\s*(days?|hari|day|d)\b/i);
+    const mDa = text.match(/\b(\d+)\s*(days?|hari|day|d)\b/i);
     if (mDa) {
         return `${mDa[1]}d`;
     }
@@ -962,8 +965,8 @@ function getMultiSupplierDuplicateGroups() {
     const groups = [];
     groupMap.forEach((items, sig) => {
         const sups = new Set(items.map(i => i.supplier_id));
-        if (items.length > 1 && sups.size > 1) {
-            items.sort((a, b) => a.supplier_price - b.supplier_price);
+        if (items.length > 1) {
+            items.sort((a, b) => ((a.stock > 0 ? 0 : 1) - (b.stock > 0 ? 0 : 1)) || (a.supplier_price - b.supplier_price));
             
             const cheapest = items[0];
             const highest = items[items.length - 1];
@@ -7182,9 +7185,17 @@ function updateCategoryCounts(prods) {
     }
 }
 
+let canvasShowDisabled = false;
+
+function toggleCanvasShowDisabled(checked) {
+    canvasShowDisabled = Boolean(checked);
+    currentCanvasPage = 1;
+    renderProductsCanvas();
+}
+
 function getSortedCanvasProducts() {
     if (!currentProducts || !currentProducts.length) return [];
-    const prods = [...currentProducts];
+    const prods = [...currentProducts].filter(p => canvasShowDisabled || Boolean(p.enabled));
     const pins = canvasLayoutState.customPins || [];
     const pinMap = new Map();
     pins.forEach((id, idx) => pinMap.set(Number(id), idx));
@@ -7466,7 +7477,10 @@ function renderCard(p, slotIdx, totalPages) {
         : `<span class="badge" style="background: var(--bg-hover); color: var(--text-secondary);">${escapeHtml(p.supplier_id || '')}</span>`;
 
     let stockBadge = '';
-    if (isPinned && p.stock <= 0) {
+    if (!p.enabled) {
+        const why = p.auto_disabled_reason === 'smart_router' ? 'Standby Duplikat' : 'Nonaktif';
+        stockBadge = `<span class="badge" style="background: rgba(148, 163, 184, 0.18); color: #94a3b8; font-size: 9.5px; padding: 2px 6px; border-radius: 4px; font-weight: 700;">⏸️ ${why} (${p.stock})</span>`;
+    } else if (isPinned && p.stock <= 0) {
         stockBadge = `<span class="badge badge-pinned-locked" style="font-size: 9.5px; padding: 2px 6px;" title="Produk dipin: Posisi slot terkunci permanen!">📌 🔴 0 Habis</span>`;
     } else if (p.stock > 0) {
         stockBadge = `<span class="badge" style="background: rgba(16, 185, 129, 0.18); color: #34d399; font-size: 9.5px; padding: 2px 6px; border-radius: 4px; font-weight: 700;">🟢 ${p.stock} Ready</span>`;

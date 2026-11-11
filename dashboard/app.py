@@ -318,6 +318,7 @@ class Dashboard:
                 "usd_rate": rate,
                 "stock": p.stock,
                 "enabled": p.enabled,
+                "auto_disabled_reason": getattr(p, "auto_disabled_reason", "") or "",
                 "description": p.description or "",
                 "supplier_description": p.supplier_description or "",
                 "features": p.features or [],
@@ -759,11 +760,11 @@ class Dashboard:
             # Handle toggle enabled
             if "enabled" in data:
                 enabled = bool(data["enabled"])
-                await self.db.update_product_status(product_id, enabled)
+                await self.db.update_product_status(product_id, enabled, reason="" if enabled else "manual")
                 product.enabled = enabled
             elif data.get("toggle_status"):
                 enabled = not product.enabled
-                await self.db.update_product_status(product_id, enabled)
+                await self.db.update_product_status(product_id, enabled, reason="" if enabled else "manual")
                 product.enabled = enabled
 
             cost_idr = int(math.ceil(product.supplier_price * rate / 1000.0) * 1000) if product.supplier_price > 0 else 0
@@ -840,6 +841,7 @@ class Dashboard:
         try:
             count = await self.digitalcore_client.sync_to_database(self.db)
             me = await self.digitalcore_client.get_me()
+            await run_smart_routing_optimization(self.db)
             return web.json_response({
                 "success": True,
                 "synced_products": count,
@@ -894,6 +896,7 @@ class Dashboard:
             synced = 0
             if valid:
                 synced = await self.digitalcore_client.sync_to_database(self.db)
+                await run_smart_routing_optimization(self.db)
 
             return web.json_response({
                 "success": True,
@@ -910,6 +913,7 @@ class Dashboard:
         try:
             count = await self.prime_client.sync_to_database(self.db)
             bal_res = await self.prime_client.get_balance()
+            await run_smart_routing_optimization(self.db)
             return web.json_response({
                 "success": True,
                 "synced_products": count,
@@ -1658,7 +1662,7 @@ class Dashboard:
             await self.db.update_product_stock_by_id(product_id, p.stock)
         if "enabled" in data:
             p.enabled = bool(data["enabled"])
-            await self.db.update_product_status(product_id, p.enabled)
+            await self.db.update_product_status(product_id, p.enabled, reason="" if p.enabled else "manual")
 
         # Upsert specifically for this product
         await self.db.upsert_product(p)

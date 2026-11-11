@@ -1,8 +1,8 @@
 """
 Smart Multi-Supplier Router & Dynamic Failover System.
-Automatically clusters equivalent products across suppliers (DigitalCore, Prime Digital, Blaze OTT),
-prioritizes the lowest supplier cost (cheapest modal/HPP), and automatically activates the substitute
-product if the cheapest supplier goes out of stock (seamless auto-failover).
+Automatically clusters equivalent products across all 4 suppliers (DigitalCore, Prime Digital,
+Blaze OTT, Nexvora) as well as same-supplier duplicates, prioritizes the lowest supplier cost
+(cheapest modal/HPP), and automatically activates a substitute if the active supplier runs out of stock.
 """
 import re
 import logging
@@ -16,106 +16,164 @@ logger = logging.getLogger("dropship.smart_router")
 RECENT_FAILOVERS: list[dict] = []
 
 
+def _extract_duration_token(clean_name: str, duration: str) -> str:
+    """Extract normalized duration token using word boundaries so '24 month' never matches '4m'."""
+    combined = f"{clean_name} {(duration or '').lower().strip()}"
+    # Strip token/credit/capacity/invite numbers so '50M Token' never becomes '50 months'
+    dur_clean = re.sub(r"\b\d+\s*(?:k|m|b|billion)?\s*(?:tokens?|credits?|crd|cr)\b", " ", combined)
+    dur_clean = re.sub(r"\b\d+\s*(?:credits?|crd|cr|gb|invitations?|invite|users?)\b", " ", dur_clean)
+
+    m_yr = re.search(r"\b(\d+)\s*(?:years?|tahun|thn|yrs?|yr|y)\b", dur_clean)
+    if m_yr:
+        return f"{int(m_yr.group(1)) * 12}m"
+
+    m_mo = re.search(r"\b(\d+)\s*(?:months?|bulan|bln|mos?|m)\b", dur_clean)
+    if m_mo:
+        return f"{int(m_mo.group(1))}m"
+
+    m_da = re.search(r"\b(\d+)\s*(?:days?|hari|d)\b", dur_clean)
+    if m_da:
+        return f"{int(m_da.group(1))}d"
+
+    return "std"
+
+
+def _extract_tier_parts(clean_name: str, brand: str) -> list[str]:
+    """Extract capacity, token, dollar, or credit tier qualifiers so distinct SKU tiers stay separate."""
+    tiers: list[str] = []
+    for a, b in re.findall(r"\b(\d+(?:\.\d+)?)\s*\$|\$\s*(\d+(?:\.\d+)?)\b", clean_name):
+        tiers.append(f"${a or b}")
+
+    norm_tok_str = re.sub(r"\b1\s*billion\b", "1b", clean_name)
+    for a, b in re.findall(
+        r"\b(\d+\s*(?:k|m|b))\s*(?:tokens?|credits?|crd|cr)\b|\b(\d+)\s*(?:credits?|crd|cr)\b",
+        norm_tok_str,
+    ):
+        tiers.append((a or b).replace(" ", ""))
+
+    for g in re.findall(r"\b(\d+)\s*gb\b", clean_name):
+        tiers.append(f"{g}gb")
+
+    for iv in re.findall(r"\b(\d+)\s*(?:invitations?|invite|users?)\b", clean_name):
+        tiers.append(f"{iv}inv")
+
+    # Generic 'Muse AI' title represents the 1B token SKU unless 31B is specified
+    if brand == "muse_ai" and not tiers:
+        tiers.append("1b")
+
+    return tiers
+
+
+_BRAND_RULES: list[tuple[tuple[str, ...], str]] = [
+    (("test api", "api test"), "test_api"),
+    (("chatgpt", "chat gpt"), "chatgpt"),
+    (("codex",), "codex_api"),
+    (("claude",), "claude"),
+    (("elevenreader",), "elevenreader"),
+    (("elevenlabs", "eleven labs"), "elevenlabs"),
+    (("lovable",), "lovable"),
+    (("perplexity",), "perplexity"),
+    (("deepseek", "kimi"), "kimi_deepseek"),
+    (("midjourney",), "midjourney"),
+    (("muse",), "muse_ai"),
+    (("magic patterns",), "magic_patterns"),
+    (("prime video",), "prime_video"),
+    (("amazon music",), "amazon_music"),
+    (("amazon prime",), "amazon_prime"),
+    (("apple music",), "apple_music"),
+    (("apple tv",), "apple_tv"),
+    (("youtube",), "youtube"),
+    (("netflix",), "netflix"),
+    (("spotify",), "spotify"),
+    (("disney",), "disney"),
+    (("crunchyroll",), "crunchyroll"),
+    (("pocket fm",), "pocket_fm"),
+    (("tidal",), "tidal"),
+    (("shahid",), "shahid_vip"),
+    (("duolingo",), "duolingo"),
+    (("coursera",), "coursera"),
+    (("edx",), "edx"),
+    (("scribd",), "scribd"),
+    (("capcut",), "capcut"),
+    (("figma",), "figma"),
+    (("picsart",), "picsart"),
+    (("framer",), "framer"),
+    (("miro",), "miro"),
+    (("linear",), "linear"),
+    (("replit",), "replit"),
+    (("render",), "render"),
+    (("jetbrains",), "jetbrains"),
+    (("ilovepdf",), "ilovepdf"),
+    (("zoom",), "zoom"),
+    (("outlook", "hotmail"), "outlook_mails"),
+    (("edu email",), "edu_email"),
+    (("linkedin",), "linkedin"),
+    (("nordvpn",), "nordvpn"),
+    (("surfshark",), "surfshark"),
+    (("expressvpn",), "expressvpn"),
+    (("avira",), "avira_vpn"),
+    (("hma",), "hma_vpn"),
+    (("v2ray", "trojan"), "v2ray"),
+]
+
+
 def extract_canonical_key(name: str, duration: str = "", category: str = "") -> str:
     """
-    Extract a canonical product grouping key from a product name, duration, and category.
-    Examples:
-      - 'Lovable Pro Lite 12 Months' -> 'lovable_12m'
-      - 'Lovable Lite Pro 12m Account' -> 'lovable_12m'
-      - 'Duolingo Super 12 Months' -> 'duolingo_12m'
-      - 'Duolingo Super 12M' -> 'duolingo_12m'
-      - 'Coursera Premium 12 Months' -> 'coursera_12m'
-      - 'Coursera Premium 12M (3DW)' -> 'coursera_12m'
-      - 'YouTube Premium 3 Months' -> 'youtube_3m'
-      - 'Youtube 3M Redeem Link' -> 'youtube_3m'
-      - 'NordVpn Basic 3 Months' -> 'nordvpn_3m'
-      - 'Nord VPN 3m (FW)' -> 'nordvpn_3m'
-      - 'SurfShark Vpn 2M Coupon' -> 'surfshark_2m'
-      - 'Figma Edu 2Year (1MW)' -> 'figma_24m'
+    Extract a canonical product grouping key from product name, duration, and category.
+    Clusters equivalent SKUs across suppliers (and within the same supplier) while separating
+    distinct plans, credit packs, admin panels, and bundles accurately.
     """
-    n = (name or "").lower().strip()
-    dur_str = (duration or "").lower().strip()
+    raw_clean = re.sub(r"<[^>]+>", " ", name or "").lower().strip()
+    n = re.sub(r"\bnord\s*vpn\b", "nordvpn", raw_clean)
+    n = re.sub(r"\bexpress\s*vpn\b", "expressvpn", n)
+    n = re.sub(r"\bduo\s*lingo\b", "duolingo", n)
+    n = re.sub(r"\bcap\s*cut\b", "capcut", n)
+    n = re.sub(r"\bms\s*365\b|\bmicrosoft\s*office\s*365\b|\boffice\s*365\b", "ms365", n)
 
-    # Determine core brand/service
-    brand = "other"
-    if "chatgpt" in n or "gpt-4" in n or "gpt" in n:
-        brand = "chatgpt"
-    elif "claude" in n:
-        brand = "claude"
-    elif "gemini" in n:
-        brand = "gemini"
-    elif "lovable" in n:
-        brand = "lovable"
-    elif "perplexity" in n:
-        brand = "perplexity"
-    elif "elevenlabs" in n or "eleven" in n:
-        brand = "elevenlabs"
-    elif "midjourney" in n:
-        brand = "midjourney"
-    elif "muse" in n:
-        brand = "muse_ai"
-    elif "magic patterns" in n:
-        brand = "magic_patterns"
-    elif "youtube" in n:
-        brand = "youtube"
-    elif "netflix" in n:
-        brand = "netflix"
-    elif "spotify" in n:
-        brand = "spotify"
-    elif "disney" in n:
-        brand = "disney"
-    elif "duolingo" in n:
-        brand = "duolingo"
-    elif "coursera" in n:
-        brand = "coursera"
-    elif "canva" in n:
-        brand = "canva"
-    elif "figma" in n:
-        brand = "figma"
-    elif "adobe" in n:
-        brand = "adobe"
+    brand = ""
+    if "gemini" in n:
+        brand = "gemini_yt" if ("youtube" in n or "yt" in n) else "gemini"
     elif "notion" in n:
-        brand = "notion"
-    elif "linear" in n:
-        brand = "linear"
-    elif "outlook" in n or "mails" in n or "email" in n:
-        brand = "email_outlook"
-    elif "linkedin" in n:
-        brand = "linkedin"
-    elif "telegram" in n and "unfreeze" in n:
-        brand = "telegram_unfreeze"
-    elif "nord" in n or "nordvpn" in n:
-        brand = "nordvpn"
-    elif "surfshark" in n:
-        brand = "surfshark"
-    elif "express" in n and "vpn" in n:
-        brand = "expressvpn"
+        brand = "notion_business" if "business" in n else ("notion_plus" if "plus" in n else "notion")
+    elif "canva" in n:
+        brand = "canva_admin" if ("admin" in n or "panel" in n) else "canva"
+    elif "adobe" in n:
+        brand = "adobe_express" if "express" in n else "adobe"
+    elif "autodesk" in n:
+        brand = "autodesk_panel" if ("admin" in n or "panel" in n) else "autodesk"
+    elif "ms365" in n:
+        brand = "ms365_admin" if ("admin" in n or "family" in n) else "ms365_personal"
+    elif "lovable" in n and "edu" in n:
+        brand = "lovable_edu"
+    elif "gmail" in n:
+        if "usa" in n:
+            brand = "gmail_usa"
+        elif "old" in n:
+            brand = "gmail_old"
+        else:
+            brand = "gmail_std"
+    elif "telegram" in n:
+        if "unfreeze" in n:
+            brand = "telegram_unfreeze"
+        elif "usa" in n:
+            brand = "telegram_usa"
+        elif "group" in n:
+            brand = "telegram_groups"
+        else:
+            brand = "telegram_premium"
     else:
-        # Fallback to cleaned alphanumeric prefix
-        clean_name = re.sub(r'[^a-z0-9]', '', n[:16])
-        brand = clean_name or "unknown"
+        for keywords, mapped in _BRAND_RULES:
+            if any(kw in n for kw in keywords):
+                brand = mapped
+                break
 
-    # Determine duration token
-    norm_dur = "std"
-    combined = f"{n} {dur_str}"
-    if "18m" in combined or "18 month" in combined:
-        norm_dur = "18m"
-    elif "12m" in combined or "12 month" in combined or "1 year" in combined or "1 yr" in combined:
-        norm_dur = "12m"
-    elif "24m" in combined or "2 year" in combined or "2 yr" in combined:
-        norm_dur = "24m"
-    elif "6m" in combined or "6 month" in combined:
-        norm_dur = "6m"
-    elif "4m" in combined or "4 month" in combined:
-        norm_dur = "4m"
-    elif "3m" in combined or "3 month" in combined:
-        norm_dur = "3m"
-    elif "2m" in combined or "2 month" in combined:
-        norm_dur = "2m"
-    elif "1m" in combined or "1 month" in combined:
-        norm_dur = "1m"
+    if not brand:
+        brand = re.sub(r"[^a-z0-9]", "", n[:18]) or "unknown"
 
-    return f"{brand}_{norm_dur}"
+    norm_dur = _extract_duration_token(n, duration)
+    tiers = _extract_tier_parts(n, brand)
+    tier_suffix = "_" + "_".join(tiers) if tiers else ""
+    return f"{brand}{tier_suffix}_{norm_dur}"
 
 
 def get_product_cluster_key(product: Product) -> str:
@@ -127,11 +185,11 @@ def get_cluster_display_name(cluster_key: str, products: list[Product]) -> str:
     """Generate a clean, professional master title for a cluster of equivalent products."""
     for p in products:
         if p.name and len(p.name) > 4:
-            # Clean off supplier-specific noise tags
-            clean = re.sub(r'\(.*?\)', '', p.name)
-            clean = re.sub(r'\[.*?\]', '', clean)
-            clean = re.sub(r'(Redeem Link|Coupon|Account|Link|FW|NW|3DW|1MW|Dedicated)', '', clean, flags=re.IGNORECASE)
-            clean = re.sub(r'\s+', ' ', clean).strip()
+            clean = re.sub(r"<[^>]+>", "", p.name)
+            clean = re.sub(r"\(.*?\)", "", clean)
+            clean = re.sub(r"\[.*?\]", "", clean)
+            clean = re.sub(r"(Redeem Link|Coupon|Account|Link|FW|NW|3DW|1MW|Dedicated)", "", clean, flags=re.IGNORECASE)
+            clean = re.sub(r"\s+", " ", clean).strip()
             if clean:
                 return f"{p.emoji or '📦'} {clean}"
     parts = cluster_key.split("_")
@@ -140,7 +198,7 @@ def get_cluster_display_name(cluster_key: str, products: list[Product]) -> str:
 
 async def get_clustered_products(db: Database) -> list[dict]:
     """
-    Returns all product clusters, highlighting multi-supplier overlaps,
+    Returns all product clusters, highlighting multi-supplier & duplicate overlaps,
     cheapest priority products, and standby failovers.
     """
     all_prods = await db.get_all_products(enabled_only=False)
@@ -152,17 +210,17 @@ async def get_clustered_products(db: Database) -> list[dict]:
 
     res = []
     for ckey, prods in clusters_map.items():
-        # Identify distinct suppliers represented in this cluster
         suppliers = set(p.supplier_id for p in prods)
         is_multi_supplier = len(suppliers) > 1
+        is_duplicate_group = len(prods) > 1
 
         # Sort products: in-stock first, then lowest supplier_price
         sorted_prods = sorted(
             prods,
             key=lambda x: (
                 0 if x.stock > 0 else 1,
-                x.supplier_price if x.supplier_price > 0 else 9999.0
-            )
+                x.supplier_price if x.supplier_price > 0 else 9999.0,
+            ),
         )
 
         display_title = get_cluster_display_name(ckey, prods)
@@ -175,7 +233,7 @@ async def get_clustered_products(db: Database) -> list[dict]:
 
             role = "standby"
             if is_active_winner:
-                role = "active_cheapest" if p.id == cheapest_in_stock.id else "active_substitute"
+                role = "active_cheapest" if cheapest_in_stock and p.id == cheapest_in_stock.id else "active_substitute"
             elif p.stock > 0:
                 role = "standby_substitute"
             else:
@@ -205,27 +263,26 @@ async def get_clustered_products(db: Database) -> list[dict]:
             "cluster_key": ckey,
             "title": display_title,
             "is_multi_supplier": is_multi_supplier,
+            "is_duplicate_group": is_duplicate_group,
             "total_variants": len(prods),
             "suppliers": list(suppliers),
             "active_product_id": cheapest_in_stock.id if cheapest_in_stock else None,
             "items": prod_items,
         })
 
-    # Sort so multi-supplier overlapping products appear at the very top!
-    res.sort(key=lambda x: (0 if x["is_multi_supplier"] else 1, x["title"]))
+    # Prioritize multi-supplier & duplicate overlapping clusters at the top
+    res.sort(key=lambda x: (0 if x["is_multi_supplier"] else (1 if x["is_duplicate_group"] else 2), x["title"]))
     return res
 
 
 async def run_smart_routing_optimization(db: Database) -> dict:
     """
-    Executes automated prioritization and failover across all multi-supplier products:
-    1. For each duplicate/equivalent group:
-       - Find variants across suppliers.
-       - Pick the variant with stock > 0 that has the CHEAPEST supplier_price.
-       - Enable that variant (enabled = 1).
-       - Put other variants on standby (enabled = 0) so the customer store is clean and never shows duplicate choices!
-       - If the cheapest supplier variant was previously active and ran out of stock (stock == 0):
-         Automatically activate the substitute supplier variant (even if slightly more expensive) so customer never sees empty stock!
+    Executes automated deduplication, cheapest prioritization, and failover across all 4 suppliers
+    (as well as duplicate variants within the same supplier):
+    1. Group equivalent SKUs via extract_canonical_key.
+    2. Exclude internal test SKUs and explicitly manual-disabled SKUs.
+    3. Pick the single in-stock variant with CHEAPEST supplier_price (or cheapest overall if all are 0).
+    4. Enable ONLY the winner (enabled = 1) and mark all duplicates standby (enabled = 0, reason='smart_router').
     """
     global RECENT_FAILOVERS
 
@@ -246,33 +303,35 @@ async def run_smart_routing_optimization(db: Database) -> dict:
         clusters_map.setdefault(ckey, []).append(p)
 
     actions = []
-    now_str = None
     from config.settings import get_wib_now
     now_str = get_wib_now().strftime("%d/%m %H:%M WIB")
 
     for ckey, prods in clusters_map.items():
-        # Only route if there are multiple supplier options for this item
-        suppliers = set(p.supplier_id for p in prods)
-        if len(suppliers) < 2:
+        if ckey.startswith("test_api"):
             continue
 
-        # Sort: stock > 0 first, then lowest supplier price
-        in_stock_variants = [p for p in prods if p.stock > 0]
-        out_of_stock_variants = [p for p in prods if p.stock <= 0]
+        eligible_prods = [
+            p for p in prods
+            if getattr(p, "auto_disabled_reason", "") != "manual"
+            and "test api" not in (p.name or "").lower()
+            and "api test" not in (p.name or "").lower()
+        ]
+        if len(eligible_prods) < 2:
+            continue
 
-        in_stock_variants.sort(key=lambda x: x.supplier_price if x.supplier_price > 0 else 9999.0)
+        in_stock_variants = [p for p in eligible_prods if p.stock > 0]
+        in_stock_variants.sort(key=lambda x: (x.supplier_price if x.supplier_price > 0 else 9999.0, x.our_price))
 
-        # Winner is the cheapest among in-stock variants, or cheapest overall if all are 0
-        winner = in_stock_variants[0] if in_stock_variants else sorted(prods, key=lambda x: x.supplier_price)[0]
-
-        # Check if this represents a failover substitution
-        # e.g., if another variant was cheaper but has 0 stock
-        cheapest_overall = min(prods, key=lambda x: x.supplier_price if x.supplier_price > 0 else 9999.0)
+        cheapest_overall = min(
+            eligible_prods,
+            key=lambda x: (x.supplier_price if x.supplier_price > 0 else 9999.0, x.our_price),
+        )
+        winner = in_stock_variants[0] if in_stock_variants else cheapest_overall
         is_failover_substitute = (winner.id != cheapest_overall.id and cheapest_overall.stock <= 0 and winner.stock > 0)
 
-        # Update winner to enabled = True
+        # Ensure winner is enabled
         if not winner.enabled:
-            await db.update_product_status(winner.id, True)
+            await db.update_product_status(winner.id, True, reason="")
             winner.enabled = True
             reason_text = (
                 f"Stok {cheapest_overall.supplier_id} habis (0), beralih ke {winner.supplier_id} (${winner.supplier_price:.2f}) sebagai cadangan"
@@ -297,11 +356,12 @@ async def run_smart_routing_optimization(db: Database) -> dict:
             RECENT_FAILOVERS.insert(0, act)
             RECENT_FAILOVERS = RECENT_FAILOVERS[:30]
 
-        # Disable all other variants in this cluster so catalog doesn't show duplicates
-        for other in prods:
-            if other.id != winner.id and other.enabled:
-                await db.update_product_status(other.id, False)
+        # Disable all duplicate variants in this cluster so catalog stays clean
+        for other in eligible_prods:
+            if other.id != winner.id and (other.enabled or getattr(other, "auto_disabled_reason", "") != "smart_router"):
+                await db.update_product_status(other.id, False, reason="smart_router")
                 other.enabled = False
+                other.auto_disabled_reason = "smart_router"
 
     logger.info(f"Smart routing optimization finished: {len(actions)} auto-switch/failover actions taken.")
     return {
@@ -311,4 +371,3 @@ async def run_smart_routing_optimization(db: Database) -> dict:
         "actions": actions,
         "recent_failovers": RECENT_FAILOVERS[:10],
     }
-

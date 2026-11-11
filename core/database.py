@@ -355,12 +355,24 @@ class Database:
             ("terms", "TEXT DEFAULT '[]'"),
             ("is_custom_price", "INTEGER DEFAULT 0"),
             ("is_custom_name", "INTEGER DEFAULT 0"),
+            ("auto_disabled_reason", "TEXT DEFAULT ''"),
         ]:
             try:
                 await self.db.execute(f"ALTER TABLE products ADD COLUMN {col} {dtype}")
                 await self.db.commit()
             except Exception:
                 pass
+
+        # Ensure internal test items stay marked manually disabled
+        try:
+            await self.db.execute("""
+                UPDATE products SET auto_disabled_reason='manual'
+                WHERE enabled=0 AND (auto_disabled_reason IS NULL OR auto_disabled_reason='')
+                  AND (LOWER(name) LIKE '%test api%' OR LOWER(name) LIKE '%api test%')
+            """)
+            await self.db.commit()
+        except Exception:
+            pass
 
         for col, dtype in [
             ("lang", "TEXT DEFAULT 'id'"),
@@ -451,8 +463,14 @@ class Database:
                 END,
                 wholesale_tiers=excluded.wholesale_tiers,
                 enabled=CASE
+                    WHEN products.enabled = 0 AND products.auto_disabled_reason = 'manual' THEN 0
+                    WHEN products.enabled = 0 AND products.auto_disabled_reason = 'orphaned' THEN excluded.enabled
                     WHEN products.enabled = 0 THEN 0
                     ELSE excluded.enabled
+                END,
+                auto_disabled_reason=CASE
+                    WHEN products.enabled = 0 AND products.auto_disabled_reason = 'orphaned' AND excluded.enabled = 1 THEN ''
+                    ELSE COALESCE(products.auto_disabled_reason, '')
                 END,
                 terms=excluded.terms, buy_button_text=excluded.buy_button_text,
                 buy_command=excluded.buy_command, last_stock_update=excluded.last_stock_update
@@ -691,13 +709,42 @@ class Database:
         await self.db.commit()
         self._products_cache.clear()
 
-    async def update_product_status(self, product_id: int, enabled: bool):
+    async def update_product_status(self, product_id: int, enabled: bool, reason: str = ""):
+        clean_reason = "" if enabled else (reason or "")
         await self.db.execute(
-            "UPDATE products SET enabled=? WHERE id=?",
-            (1 if enabled else 0, product_id)
+            "UPDATE products SET enabled=?, auto_disabled_reason=? WHERE id=?",
+            (1 if enabled else 0, clean_reason, product_id)
         )
         await self.db.commit()
         self._products_cache.clear()
+
+    async def mark_orphaned_products(self, supplier_id: str, valid_slugs: list[str]) -> int:
+        """
+        Mark products from supplier_id not present in valid_slugs as out-of-stock (0) & orphaned.
+        Preserves manual/smart_router disabled reasons so only orphaned items auto-recover upon restock.
+        """
+        if not valid_slugs:
+            return 0
+        placeholders = ",".join("?" for _ in valid_slugs)
+        cursor = await self.db.execute(
+            f"""UPDATE products SET stock=0, enabled=0,
+                    auto_disabled_reason=CASE
+                        WHEN COALESCE(auto_disabled_reason, '') IN ('', 'orphaned') THEN 'orphaned'
+                        ELSE auto_disabled_reason
+                    END
+                WHERE supplier_id=? AND supplier_product_id NOT IN ({placeholders})
+                  AND (stock > 0 OR enabled = 1 OR COALESCE(auto_disabled_reason, '') = '')""",
+            (supplier_id, *valid_slugs),
+        )
+        await self.db.commit()
+        self._products_cache.clear()
+        return cursor.rowcount
+
+    async def get_all_product_states(self) -> dict[str, tuple[int, bool]]:
+        """Returns map of {f'{supplier_id}:{supplier_product_id}': (stock, enabled)}."""
+        cursor = await self.db.execute("SELECT supplier_id, supplier_product_id, stock, enabled FROM products")
+        rows = await cursor.fetchall()
+        return {f"{r['supplier_id']}:{r['supplier_product_id']}": (int(r["stock"]), bool(r["enabled"])) for r in rows}
 
     async def update_product_supplier_price(self, product_id: int, new_supplier_price: float):
         """Update supplier price (HPP/modal) for a product."""
@@ -1396,6 +1443,7 @@ class Database:
             ),
             is_custom_price=bool(row["is_custom_price"]) if ("is_custom_price" in row.keys() and row["is_custom_price"] is not None) else False,
             is_custom_name=bool(row["is_custom_name"]) if ("is_custom_name" in row.keys() and row["is_custom_name"] is not None) else False,
+            auto_disabled_reason=(row["auto_disabled_reason"] or "") if ("auto_disabled_reason" in row.keys() and row["auto_disabled_reason"] is not None) else "",
         )
 
     @staticmethod
