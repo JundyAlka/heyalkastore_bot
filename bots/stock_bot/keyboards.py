@@ -3,6 +3,7 @@ Inline keyboard builders for the Stock & Admin Dashboard Bot.
 Provides interactive screen-based management matching the store bot UI.
 """
 import math
+from typing import Optional
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from core.models import Supplier, Product, Order, OrderStatus
 
@@ -21,6 +22,9 @@ def admin_main_menu_keyboard(dashboard_url: str = "https://heyalk-bot.101.32.245
         [
             InlineKeyboardButton(text="📦 Kelola Produk & Harga Jual", callback_data="adm:products_screen"),
             InlineKeyboardButton(text="🔢 Atur Urutan Produk", callback_data="adm:reorder_menu:0"),
+        ],
+        [
+            InlineKeyboardButton(text="⏸️ Nonaktifkan / Aktifkan Produk", callback_data="adm:prod_toggle_menu:active:0"),
         ],
         [
             InlineKeyboardButton(text=orders_badge, callback_data="adm:orders_pending"),
@@ -250,10 +254,16 @@ def admin_product_list_keyboard(products: list[Product], page: int = 0,
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def admin_reorder_keyboard(products: list[Product], page: int = 0, per_page: int = 10) -> InlineKeyboardMarkup:
+def admin_reorder_keyboard(
+    products: list[Product],
+    page: int = 0,
+    per_page: int = 10,
+    mode: str = "move",
+    disabled_count: int = 0,
+) -> InlineKeyboardMarkup:
     """
-    Interactive keyboard to pick a product slot number (#1..#10 per page) to move/reorder,
-    plus pagination and reset default options.
+    Interactive keyboard to pick a product slot number (#1..#10 per page) to move/reorder
+    or quick-disable directly, plus pagination and disabled products access.
     """
     total_pages = max(1, math.ceil(len(products) / per_page))
     page = max(0, min(page, total_pages - 1))
@@ -267,10 +277,16 @@ def admin_reorder_keyboard(products: list[Product], page: int = 0, per_page: int
     row2 = []
     for idx_in_page, p in enumerate(page_products):
         global_pos = start + idx_in_page + 1
-        btn = InlineKeyboardButton(
-            text=f"#{global_pos}",
-            callback_data=f"adm_reorder:select:{p.id}:{global_pos}:{page}"
-        )
+        if mode == "toggle":
+            btn = InlineKeyboardButton(
+                text=f"⏸️ #{global_pos}",
+                callback_data=f"adm_reorder:off:{p.id}:{global_pos}:{page}"
+            )
+        else:
+            btn = InlineKeyboardButton(
+                text=f"#{global_pos}",
+                callback_data=f"adm_reorder:select:{p.id}:{global_pos}:{page}"
+            )
         if idx_in_page < 5:
             row1.append(btn)
         else:
@@ -285,21 +301,97 @@ def admin_reorder_keyboard(products: list[Product], page: int = 0, per_page: int
         buttons.append([
             InlineKeyboardButton(
                 text=f"◀️ Hal {page}" if page > 0 else "⏹️ Awal",
-                callback_data=f"adm_reorder:page:{page - 1}" if page > 0 else "noop"
+                callback_data=f"adm_reorder:page:{page - 1}:{mode}" if page > 0 else "noop"
             ),
             InlineKeyboardButton(text=f"📌 {page + 1} / {total_pages}", callback_data="noop"),
             InlineKeyboardButton(
                 text=f"Hal {page + 2} ▶️" if end < len(products) else "⏹️ Akhir",
-                callback_data=f"adm_reorder:page:{page + 1}" if end < len(products) else "noop"
+                callback_data=f"adm_reorder:page:{page + 1}:{mode}" if end < len(products) else "noop"
             ),
         ])
 
+    if mode == "toggle":
+        mode_btn = InlineKeyboardButton(text="🔢 Mode: Pindah Urutan", callback_data=f"adm_reorder:mode:move:{page}")
+    else:
+        mode_btn = InlineKeyboardButton(text="⏸️ Mode: Nonaktifkan Cepat", callback_data=f"adm_reorder:mode:toggle:{page}")
+
+    buttons.append([
+        mode_btn,
+        InlineKeyboardButton(text=f"⚪ Nonaktif ({disabled_count})", callback_data="adm:prod_toggle_menu:off:0"),
+    ])
     buttons.append([
         InlineKeyboardButton(text="🔄 Reset Urutan Default", callback_data="adm_reorder:reset"),
         InlineKeyboardButton(text="📦 Kelola Produk", callback_data="adm:products_screen"),
     ])
     buttons.append([
         InlineKeyboardButton(text="↩️ Menu Utama Admin", callback_data="adm:menu"),
+    ])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def admin_product_toggle_keyboard(
+    items: list[tuple[Optional[int], Product]],
+    filt: str = "active",
+    page: int = 0,
+    per_page: int = 10,
+    active_count: int = 0,
+    off_count: int = 0,
+) -> InlineKeyboardMarkup:
+    """
+    1-tap enable/disable product panel for Bot Utama.
+    `items` holds tuples of (1-based catalog slot or None if disabled, Product).
+    """
+    total_pages = max(1, math.ceil(len(items) / per_page))
+    page = max(0, min(page, total_pages - 1))
+    start = page * per_page
+    end = start + per_page
+    page_items = items[start:end]
+
+    buttons = [
+        [
+            InlineKeyboardButton(
+                text=f"{'✅ ' if filt == 'active' else ''}🟢 Aktif ({active_count})",
+                callback_data="adm:prod_toggle_menu:active:0",
+            ),
+            InlineKeyboardButton(
+                text=f"{'✅ ' if filt == 'off' else ''}⚪ Nonaktif ({off_count})",
+                callback_data="adm:prod_toggle_menu:off:0",
+            ),
+        ]
+    ]
+
+    for slot_num, p in page_items:
+        dur = f" {p.duration}" if p.duration else ""
+        if p.enabled:
+            slot_prefix = f"#{slot_num} " if slot_num else ""
+            label = f"🟢 {slot_prefix}{p.emoji or '📦'} {p.name}{dur}"[:46] + " • Klik Off"
+        else:
+            rsn = (getattr(p, "auto_disabled_reason", "") or "")
+            tag = "[Manual]" if rsn == "manual" else ("[Dup]" if rsn == "smart_router" else "[Off]")
+            label = f"⚪ {tag} {p.name}{dur}"[:46] + " • Klik On"
+        buttons.append([
+            InlineKeyboardButton(
+                text=label,
+                callback_data=f"adm_tog:switch:{p.id}:{filt}:{page}",
+            )
+        ])
+
+    if total_pages > 1:
+        buttons.append([
+            InlineKeyboardButton(
+                text=f"◀️ Hal {page}" if page > 0 else "⏹️ Awal",
+                callback_data=f"adm:prod_toggle_menu:{filt}:{page - 1}" if page > 0 else "noop",
+            ),
+            InlineKeyboardButton(text=f"📌 {page + 1} / {total_pages}", callback_data="noop"),
+            InlineKeyboardButton(
+                text=f"Hal {page + 2} ▶️" if end < len(items) else "⏹️ Akhir",
+                callback_data=f"adm:prod_toggle_menu:{filt}:{page + 1}" if end < len(items) else "noop",
+            ),
+        ])
+
+    buttons.append([
+        InlineKeyboardButton(text="🔢 Atur Urutan (/urutan)", callback_data="adm:reorder_menu:0"),
+        InlineKeyboardButton(text="↩️ Menu Utama", callback_data="adm:menu"),
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 

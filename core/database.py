@@ -4,6 +4,7 @@ Handles all CRUD operations for products, orders, customers, etc.
 """
 import aiosqlite
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, Union
@@ -198,6 +199,124 @@ def sort_catalog_products(prods: list[Product], preset: str = "stock_popular", c
             return (1, stock_rank, brand_rank, p.our_price)
 
     return sorted(prods, key=key_fn)
+
+
+_VPN_KEYWORDS = ("vpn", "proxy", "v2ray", "trojan", "nord", "surfshark", "expressvpn", "avira", "hma")
+
+
+def is_vpn_product(p: Product) -> bool:
+    """Return True if product belongs in the VPN & Proxy tail section."""
+    c = (getattr(p, "category", "") or "").lower()
+    n = (getattr(p, "name", "") or "").lower()
+    return ("vpn" in c) or any(kw in n for kw in _VPN_KEYWORDS)
+
+
+def is_api_token_product(p: Product) -> bool:
+    """Return True if product is an API key or Token pack (excluding creator voice plans)."""
+    c = (getattr(p, "category", "") or "").lower()
+    n = (getattr(p, "name", "") or "").lower()
+    if "api" in c or "token" in c:
+        return True
+    words = set(re.findall(r"[a-z]+", n))
+    return ("api" in words) or ("token" in words) or ("tokens" in words)
+
+
+def resolve_synced_product_enabled(existing: Optional[Product], name: str, stock: int) -> bool:
+    """Determine whether a product present in live supplier API should be enabled in store catalog."""
+    n_low = (name or "").lower()
+    if "test api" in n_low or "api test" in n_low:
+        return False
+    if not existing:
+        return True
+    reason = (getattr(existing, "auto_disabled_reason", "") or "").strip()
+    if existing.enabled:
+        return True
+    # Only explicit manual hides and SmartRouter duplicates stay disabled
+    if reason in ("manual", "smart_router"):
+        return False
+    # Recover previously orphaned or blank-reason items present in live supplier API
+    return True
+
+
+def _extract_similar_brand(p: Product) -> tuple[int, str, float]:
+    """Return grouping key so similar products sit adjacent inside their catalog section."""
+    c = (p.category or "").lower()
+    n = re.sub(r"<[^>]+>", " ", (p.name or "")).lower().strip()
+
+    if is_vpn_product(p):
+        if "nord" in n: sub = (1, "nordvpn")
+        elif "surfshark" in n: sub = (2, "surfshark")
+        elif "express" in n: sub = (3, "expressvpn")
+        elif "hma" in n: sub = (4, "hma")
+        elif "avira" in n: sub = (5, "avira")
+        elif "v2ray" in n or "trojan" in n: sub = (6, "v2ray")
+        elif "proxy" in n: sub = (7, "proxy")
+        else: sub = (8, n[:16])
+        return (2, sub[0], sub[1], p.our_price)
+
+    if is_api_token_product(p):
+        if "claude" in n: sub = (1, "api_claude")
+        elif "codex" in n: sub = (2, "api_codex")
+        elif "kimi" in n or "deepseek" in n: sub = (3, "api_kimi_deepseek")
+        elif "eleven" in n: sub = (4, "api_elevenlabs")
+        elif "muse" in n: sub = (5, "api_muse")
+        else: sub = (6, n[:16])
+        return (1, sub[0], sub[1], p.our_price)
+
+    # Consumer products grouped cleanly by section and brand
+    if c == "ai tools" or any(k in n for k in ("gemini", "lovable", "chatgpt", "gpt", "claude", "eleven", "perplexity")):
+        if "gemini" in n: b_ord = (1, "gemini")
+        elif "lovable" in n: b_ord = (2, "lovable")
+        elif "chatgpt" in n or "gpt" in n: b_ord = (3, "gpt")
+        elif "claude" in n: b_ord = (4, "claude")
+        elif "eleven" in n: b_ord = (5, "eleven")
+        else: b_ord = (6, n[:16])
+        return (0, 10 + b_ord[0], b_ord[1], p.our_price)
+
+    if c == "streaming" or any(k in n for k in ("youtube", "spotify", "netflix", "prime video", "amazon", "apple tv", "crunchyroll", "tidal", "shahid", "disney")):
+        if "youtube" in n: b_ord = (1, "youtube")
+        elif "netflix" in n: b_ord = (2, "netflix")
+        elif "spotify" in n: b_ord = (3, "spotify")
+        elif "prime video" in n or "amazon" in n: b_ord = (4, "amazon")
+        elif "apple" in n: b_ord = (5, "apple")
+        elif "crunchyroll" in n: b_ord = (6, "crunchyroll")
+        elif "tidal" in n: b_ord = (7, "tidal")
+        else: b_ord = (8, n[:16])
+        return (0, 20 + b_ord[0], b_ord[1], p.our_price)
+
+    if c == "design" or any(k in n for k in ("capcut", "canva", "adobe", "autodesk", "figma", "framer", "miro", "picsart")):
+        if "capcut" in n: b_ord = (1, "capcut")
+        elif "canva" in n: b_ord = (2, "canva")
+        elif "adobe" in n: b_ord = (3, "adobe")
+        elif "autodesk" in n: b_ord = (4, "autodesk")
+        elif "figma" in n: b_ord = (5, "figma")
+        elif "framer" in n: b_ord = (6, "framer")
+        elif "miro" in n: b_ord = (7, "miro")
+        elif "picsart" in n: b_ord = (8, "picsart")
+        else: b_ord = (9, n[:16])
+        return (0, 30 + b_ord[0], b_ord[1], p.our_price)
+
+    if c == "education" or any(k in n for k in ("duolingo", "coursera", "edx", "scribd", "pocket fm")):
+        if "duolingo" in n: b_ord = (1, "duolingo")
+        elif "coursera" in n: b_ord = (2, "coursera")
+        elif "edx" in n: b_ord = (3, "edx")
+        elif "scribd" in n: b_ord = (4, "scribd")
+        else: b_ord = (5, n[:16])
+        return (0, 40 + b_ord[0], b_ord[1], p.our_price)
+
+    if any(k in n for k in ("gmail", "outlook", "hotmail", "edu email")):
+        if "outlook" in n or "hotmail" in n: b_ord = (1, "outlook")
+        elif "gmail" in n: b_ord = (2, "gmail")
+        else: b_ord = (3, "edu_mail")
+        return (0, 60 + b_ord[0], b_ord[1], p.our_price)
+
+    if "notion" in n: b_ord = (1, "notion")
+    elif "office" in n or "ms365" in n: b_ord = (2, "ms365")
+    elif "linear" in n or "jetbrains" in n or "replit" in n: b_ord = (3, "dev")
+    elif "ilovepdf" in n or "zoom" in n or "linkedin" in n: b_ord = (4, "work")
+    elif "telegram" in n: b_ord = (5, "telegram")
+    else: b_ord = (6, n[:16])
+    return (0, 50 + b_ord[0], b_ord[1], p.our_price)
 
 
 class Database:
@@ -463,13 +582,12 @@ class Database:
                 END,
                 wholesale_tiers=excluded.wholesale_tiers,
                 enabled=CASE
-                    WHEN products.enabled = 0 AND products.auto_disabled_reason = 'manual' THEN 0
-                    WHEN products.enabled = 0 AND products.auto_disabled_reason = 'orphaned' THEN excluded.enabled
-                    WHEN products.enabled = 0 THEN 0
+                    WHEN products.enabled = 0 AND products.auto_disabled_reason IN ('manual', 'smart_router') THEN 0
                     ELSE excluded.enabled
                 END,
                 auto_disabled_reason=CASE
-                    WHEN products.enabled = 0 AND products.auto_disabled_reason = 'orphaned' AND excluded.enabled = 1 THEN ''
+                    WHEN products.enabled = 0 AND products.auto_disabled_reason IN ('manual', 'smart_router') THEN products.auto_disabled_reason
+                    WHEN excluded.enabled = 1 THEN ''
                     ELSE COALESCE(products.auto_disabled_reason, '')
                 END,
                 terms=excluded.terms, buy_button_text=excluded.buy_button_text,
@@ -506,19 +624,109 @@ class Database:
                 await self.db.commit()
                 self._products_cache.clear()
 
-        # Auto-prepend newly added product to Slot #1 Halaman 1 so owner & customers see it right away!
+        # Place newly added products on Page 3 (keeping Pages 1-2 fixed) or trailing API/VPN pages
         if is_brand_new and new_prod_id:
             try:
-                pins_raw = await self.get_setting("catalog_custom_pins", "[]")
-                pins = json.loads(pins_raw) if pins_raw else []
-                if new_prod_id not in pins:
-                    pins.insert(0, new_prod_id)
-                    await self.set_setting("catalog_custom_pins", json.dumps(pins))
-                    await self.set_setting("catalog_order_preset", "custom")
+                await self._place_new_product_pin(new_prod_id, product)
             except Exception as pin_err:
-                logger.debug(f"Could not prepend new product to catalog pins: {pin_err}")
+                logger.debug(f"Could not place new product into catalog pins: {pin_err}")
 
         return new_prod_id
+
+    async def _place_new_product_pin(self, new_prod_id: int, product: Product, fixed_top_slots: int = 20):
+        """Insert a brand-new product at Page 3 start (after 20 active Page 1-2 items) or API/VPN tail."""
+        active_prods = [p for p in await self.get_all_products(enabled_only=True) if p.id != new_prod_id]
+        all_prods = [p for p in await self.get_all_products(enabled_only=False) if p.id != new_prod_id]
+
+        pins_raw = await self.get_setting("catalog_custom_pins", "[]")
+        try:
+            pins = [int(x) for x in json.loads(pins_raw)] if pins_raw else []
+        except Exception:
+            pins = []
+
+        if not pins:
+            pins = [p.id for p in all_prods]
+        else:
+            seen = set(pins)
+            for p in all_prods:
+                if p.id not in seen:
+                    pins.append(p.id)
+                    seen.add(p.id)
+
+        if new_prod_id in pins:
+            pins.remove(new_prod_id)
+
+        if is_vpn_product(product):
+            # Place after last active item so VPN stays on trailing page(s)
+            if active_prods and active_prods[-1].id in pins:
+                insert_idx = pins.index(active_prods[-1].id) + 1
+            else:
+                insert_idx = len(pins)
+        elif is_api_token_product(product):
+            # Place inside API Tokens tail right before the first active VPN product
+            first_vpn = next((p for p in active_prods if is_vpn_product(p)), None)
+            if first_vpn and first_vpn.id in pins:
+                insert_idx = pins.index(first_vpn.id)
+            elif active_prods and active_prods[-1].id in pins:
+                insert_idx = pins.index(active_prods[-1].id) + 1
+            else:
+                insert_idx = len(pins)
+        else:
+            # Place at start of Page 3 (preserving Pages 1-2 = first 20 active slots)
+            if len(active_prods) > fixed_top_slots and active_prods[fixed_top_slots].id in pins:
+                insert_idx = pins.index(active_prods[fixed_top_slots].id)
+            else:
+                tail_start = next((p for p in active_prods if is_api_token_product(p) or is_vpn_product(p)), None)
+                if tail_start and tail_start.id in pins:
+                    insert_idx = pins.index(tail_start.id)
+                elif active_prods and active_prods[-1].id in pins:
+                    insert_idx = pins.index(active_prods[-1].id) + 1
+                else:
+                    insert_idx = len(pins)
+
+        pins.insert(insert_idx, new_prod_id)
+        await self.set_setting("catalog_custom_pins", json.dumps(pins))
+        await self.set_setting("catalog_order_preset", "custom")
+        self.clear_products_cache()
+
+    async def reorganize_catalog_preserving_top(self, fixed_top_slots: int = 20) -> dict:
+        """
+        Preserve Pages 1-2 (first fixed_top_slots non-API/non-VPN products), group Pages 3+
+        by similar brand/category, and move all API Token and VPN products to trailing pages.
+        """
+        all_prods = await self.get_all_products(enabled_only=False)
+        active = [p for p in all_prods if p.enabled]
+        disabled = [p for p in all_prods if not p.enabled]
+
+        top_window = active[:fixed_top_slots]
+        fixed_top = [p for p in top_window if not is_api_token_product(p) and not is_vpn_product(p)]
+        fixed_ids = {p.id for p in fixed_top}
+
+        rest_active = [p for p in active if p.id not in fixed_ids]
+        rest_sorted = sorted(rest_active, key=_extract_similar_brand)
+
+        # Backfill Page 2 if any API/VPN product was previously inside slots #1..#20
+        while len(fixed_top) < fixed_top_slots:
+            candidate_idx = next(
+                (i for i, p in enumerate(rest_sorted) if not is_api_token_product(p) and not is_vpn_product(p)),
+                None,
+            )
+            if candidate_idx is None:
+                break
+            fixed_top.append(rest_sorted.pop(candidate_idx))
+
+        final_active = fixed_top + rest_sorted
+        final_pins = [p.id for p in final_active] + [p.id for p in disabled]
+        await self.set_setting("catalog_custom_pins", json.dumps(final_pins))
+        await self.set_setting("catalog_order_preset", "custom")
+        self.clear_products_cache()
+
+        return {
+            "total_active": len(final_active),
+            "fixed_top_count": len(fixed_top),
+            "api_count": sum(1 for p in final_active if is_api_token_product(p)),
+            "vpn_count": sum(1 for p in final_active if is_vpn_product(p)),
+        }
 
     async def get_catalog_layout_pins(self, enabled_only: bool = True) -> list[int]:
         """Fetch all product IDs in their exact current sorted catalog display order."""

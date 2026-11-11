@@ -14,7 +14,7 @@ import re
 from typing import Optional
 import aiohttp
 
-from core.database import Database
+from core.database import Database, resolve_synced_product_enabled
 from core.models import Product, Supplier, SupplierStatus
 
 logger = logging.getLogger("dropship.prime_digital")
@@ -343,19 +343,13 @@ class PrimeDigitalClient:
                 if existing.category and existing.category != 'General':
                     category = existing.category
 
-                # CRITICAL: Preserve admin's enabled status! Only recover previously orphaned items when restocked.
-                if existing.enabled:
-                    enabled = True
-                elif getattr(existing, "auto_disabled_reason", "") == "orphaned" and stock > 0:
-                    enabled = True
-                else:
-                    enabled = False
+                enabled = resolve_synced_product_enabled(existing, name, stock)
             else:
                 our_price = max(round(supplier_price * 1.50, 2), round(supplier_price + 0.30, 2))
                 price_from = our_price
                 is_custom_price = False
                 is_custom_name = False
-                enabled = True if stock > 0 else bool(item.get("inStock", True))
+                enabled = resolve_synced_product_enabled(None, name, stock)
 
             product = Product(
                 supplier_id="prime_digital",

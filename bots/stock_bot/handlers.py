@@ -26,7 +26,7 @@ from bots.stock_bot.keyboards import (
     admin_menu_icons_keyboard, admin_default_desc_keyboard,
     admin_customization_keyboard, admin_edit_desc_keyboard,
     admin_edit_feat_keyboard, admin_sync_interval_keyboard,
-    admin_reorder_keyboard,
+    admin_reorder_keyboard, admin_product_toggle_keyboard,
 )
 from bots.common.formatters import format_stock_update, format_balance_alert
 from core.sync import (
@@ -112,9 +112,11 @@ def _format_sync_summary_html(stats: dict, title: str = "SINKRONISASI 4 SUPPLIER
     return "\n".join(lines)
 
 
-async def _build_reorder_view(page: int = 0, notice: str = "") -> tuple[str, InlineKeyboardMarkup]:
-    """Build interactive numbered catalog reorder message and keyboard (10 products per page)."""
-    prods = await db.get_all_products(enabled_only=True)
+async def _build_reorder_view(page: int = 0, notice: str = "", mode: str = "move") -> tuple[str, InlineKeyboardMarkup]:
+    """Build interactive numbered catalog reorder & quick-disable view (10 products per page)."""
+    all_prods = await db.get_all_products(enabled_only=False)
+    prods = [p for p in all_prods if p.enabled]
+    disabled_count = len(all_prods) - len(prods)
     per_page = 10
     total = len(prods)
     total_pages = max(1, math.ceil(total / per_page))
@@ -131,9 +133,14 @@ async def _build_reorder_view(page: int = 0, notice: str = "") -> tuple[str, Inl
         lines.append(notice)
         lines.append("")
 
+    title_hdr = (
+        f"⏸️ <b>NONAKTIFKAN PRODUK KATALOG (HALAMAN {page + 1} / {total_pages})</b>"
+        if mode == "toggle"
+        else f"🔢 <b>ATUR URUTAN PRODUK KATALOG (HALAMAN {page + 1} / {total_pages})</b>"
+    )
     lines.extend([
-        f"🔢 <b>ATUR URUTAN PRODUK KATALOG (HALAMAN {page + 1} / {total_pages})</b>",
-        f"<i>Menampilkan Slot #{start + 1} – #{min(end, total)} dari total {total} produk aktif</i>",
+        title_hdr,
+        f"<i>Menampilkan Slot #{start + 1 if total else 0} – #{min(end, total)} dari {total} aktif ({disabled_count} nonaktif)</i>",
         "━━━━━━━━━━━━━━━━━━━━",
     ])
 
@@ -145,15 +152,71 @@ async def _build_reorder_view(page: int = 0, notice: str = "") -> tuple[str, Inl
         stk_tag = f"[{p.stock}]" if p.stock > 0 else "[Habis]"
         lines.append(f"<b>#{slot_num}</b> {p.emoji or '📦'} <b>{html.escape(p.name)}{dur}</b> — {price_str} <code>{stk_tag}</code>")
 
-    lines.extend([
-        "━━━━━━━━━━━━━━━━━━━━",
-        "💡 <b>Cara Cepat Pindahkan Urutan:</b>",
-        "1️⃣ Klik tombol nomor slot <b>[ #.. ]</b> di bawah, lalu ketik angka urutan barunya.",
-        "2️⃣ <i>ATAU ketik langsung:</i> <code>15 ke 1</code> (pindah posisi #15 ke #1).",
-        "✨ <i>Produk lain otomatis bergeser menyesuaikan &amp; langsung aktif di Store Bot!</i>",
-    ])
+    if mode == "toggle":
+        lines.extend([
+            "━━━━━━━━━━━━━━━━━━━━",
+            "💡 <b>Mode Nonaktifkan Cepat Aktif:</b>",
+            "• Ketuk tombol <b>[ ⏸️ #.. ]</b> di bawah untuk langsung menyembunyikan produk dari Store Bot.",
+            "• Ketuk <b>[ ⚪ Nonaktif ]</b> atau kirim <code>/aktif</code> untuk menyalakan kembali.",
+        ])
+    else:
+        lines.extend([
+            "━━━━━━━━━━━━━━━━━━━━",
+            "💡 <b>Cara Cepat Pindahkan / Nonaktifkan:</b>",
+            "1️⃣ Klik tombol nomor slot <b>[ #.. ]</b>, lalu ketik angka urutan barunya.",
+            "2️⃣ Ketik langsung: <code>15 ke 1</code> atau <code>/nonaktif 15</code> untuk menonaktifkan.",
+            "3️⃣ Atau tekan <b>[ ⏸️ Mode: Nonaktifkan Cepat ]</b> di bawah untuk mematikan dengan 1 klik!",
+        ])
 
-    kb = admin_reorder_keyboard(prods, page=page, per_page=per_page)
+    kb = admin_reorder_keyboard(prods, page=page, per_page=per_page, mode=mode, disabled_count=disabled_count)
+    return "\n".join(lines), kb
+
+
+async def _build_product_toggle_view(
+    filt: str = "active",
+    page: int = 0,
+    notice: str = "",
+) -> tuple[str, InlineKeyboardMarkup]:
+    """Build 1-tap enable/disable product management view filtered by active or disabled status."""
+    all_prods = await db.get_all_products(enabled_only=False)
+    active_prods = [p for p in all_prods if p.enabled]
+    off_prods = [p for p in all_prods if not p.enabled]
+
+    if filt == "off":
+        items = [(None, p) for p in off_prods]
+        section_title = "⚪ <b>DAFTAR PRODUK NONAKTIF (TERSEMBUNYI)</b>"
+        hint = "Ketuk produk ⚪ di bawah untuk <b>MENGAKTIFKAN KEMBALI</b> ke Store Bot."
+    else:
+        filt = "active"
+        items = [(idx + 1, p) for idx, p in enumerate(active_prods)]
+        section_title = "🟢 <b>DAFTAR PRODUK AKTIF DI STORE</b>"
+        hint = "Ketuk produk 🟢 di bawah untuk <b>MENONAKTIFKAN (Sembunyikan)</b> dari Store Bot."
+
+    per_page = 10
+    total = len(items)
+    total_pages = max(1, math.ceil(total / per_page))
+    page = max(0, min(page, total_pages - 1))
+
+    lines = []
+    if notice:
+        lines.append(notice)
+        lines.append("")
+
+    lines.extend([
+        f"{section_title} (Hal. {page + 1}/{total_pages})",
+        f"<i>🟢 Aktif: {len(active_prods)} produk | ⚪ Nonaktif: {len(off_prods)} produk</i>",
+        "━━━━━━━━━━━━━━━━━━━━",
+        hint,
+        "💡 <i>Perintah cepat:</i> <code>/nonaktif 12</code> · <code>/nonaktif nama</code> · <code>/aktif nama</code>",
+    ])
+    kb = admin_product_toggle_keyboard(
+        items,
+        filt=filt,
+        page=page,
+        per_page=per_page,
+        active_count=len(active_prods),
+        off_count=len(off_prods),
+    )
     return "\n".join(lines), kb
 
 
@@ -704,6 +767,8 @@ async def cmd_help(message: Message):
         "• `/saldo @bot Jumlah` - Update Saldo Supplier\n"
         "• `/stok` - Pantau Stok Produk Real-time\n"
         "• `/urutan` - Atur Urutan Produk Katalog (Pindah Slot)\n"
+        "• `/nonaktif` [slot/nama] - Nonaktifkan / Sembunyikan Produk di Store\n"
+        "• `/aktif` [nama/id] - Aktifkan Kembali Produk yang Dinonaktifkan\n"
         "• `/sync` - Sinkronisasi 4 Supplier Sekaligus\n"
         "• `/stats` - Ringkasan Omset & Profit\n"
         "• `/rekomendasi` - Saran Alokasi Modal AI\n"
@@ -739,6 +804,117 @@ async def cmd_reorder_products(message: Message):
     admin_pending_input.pop(message.from_user.id, None)
     text, kb = await _build_reorder_view(page=0)
     await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+
+
+@router.message(Command("nonaktif", "off", "disable", "sembunyikan"))
+async def cmd_disable_products(message: Message):
+    """Quickly disable/hide store products from Bot Utama by slot number, name, or 1-tap menu."""
+    if not is_admin(message.from_user.id):
+        return
+
+    args = (message.text or "").split(maxsplit=1)
+    query = args[1].strip() if len(args) > 1 else ""
+    if not query:
+        text, kb = await _build_product_toggle_view(filt="active", page=0)
+        await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+        return
+
+    active_prods = await db.get_all_products(enabled_only=True)
+    # 1. If numeric slot numbers provided (e.g. '/nonaktif 5' or '/nonaktif 5 8')
+    if re.fullmatch(r"[\d\s,#]+", query):
+        slots = [int(s) for s in re.findall(r"\d+", query)]
+        disabled_names = []
+        invalid = []
+        for s in slots:
+            if 1 <= s <= len(active_prods):
+                p = active_prods[s - 1]
+                await db.update_product_status(p.id, False, reason="manual")
+                await db.set_product_always_enabled(p.id, False)
+                disabled_names.append(f"#{s} {p.name}")
+            else:
+                invalid.append(f"#{s}")
+        notice_parts = []
+        if disabled_names:
+            notice_parts.append("⏸️ <b>Berhasil dinonaktifkan (disembunyikan dari Store):</b>\n• " + "\n• ".join(html.escape(n) for n in disabled_names))
+        if invalid:
+            notice_parts.append("⚠️ Slot tidak ditemukan: " + ", ".join(invalid))
+        text, kb = await _build_product_toggle_view(filt="active", page=0, notice="\n".join(notice_parts))
+        await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+        return
+
+    # 2. Search active products by keyword
+    q_low = query.lower()
+    matches = [(idx + 1, p) for idx, p in enumerate(active_prods) if q_low in (p.name or "").lower()]
+    if not matches:
+        await message.answer(
+            f"❌ Tidak ada produk aktif yang cocok dengan <code>{html.escape(query)}</code>.",
+            parse_mode=ParseMode.HTML,
+        )
+        return
+    if len(matches) == 1:
+        slot_num, p = matches[0]
+        await db.update_product_status(p.id, False, reason="manual")
+        await db.set_product_always_enabled(p.id, False)
+        notice = f"⏸️ <b>Produk Dinonaktifkan:</b>\n• Slot #{slot_num} <b>{html.escape(p.name)}</b> (disembunyikan dari Store)"
+        text, kb = await _build_product_toggle_view(filt="off", page=0, notice=notice)
+        await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+        return
+
+    kb = admin_product_toggle_keyboard(matches, filt="active", page=0, per_page=10, active_count=len(matches), off_count=0)
+    await message.answer(
+        f"🔍 Ditemukan <b>{len(matches)}</b> produk aktif cocok dengan <code>{html.escape(query)}</code>.\nKetuk produk di bawah untuk menonaktifkannya:",
+        reply_markup=kb,
+        parse_mode=ParseMode.HTML,
+    )
+
+
+@router.message(Command("aktif", "on", "enable", "tampilkan"))
+async def cmd_enable_products(message: Message):
+    """Quickly re-enable hidden/disabled products in Store from Bot Utama."""
+    if not is_admin(message.from_user.id):
+        return
+
+    args = (message.text or "").split(maxsplit=1)
+    query = args[1].strip() if len(args) > 1 else ""
+    if not query:
+        text, kb = await _build_product_toggle_view(filt="off", page=0)
+        await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+        return
+
+    all_prods = await db.get_all_products(enabled_only=False)
+    off_prods = [p for p in all_prods if not p.enabled]
+    if query.isdigit():
+        pid = int(query)
+        target = next((p for p in off_prods if p.id == pid), None)
+        if target:
+            await db.update_product_status(target.id, True, reason="")
+            notice = f"🟢 <b>Produk Diaktifkan Kembali:</b> <b>{html.escape(target.name)}</b> (ID #{target.id})"
+            text, kb = await _build_product_toggle_view(filt="off", page=0, notice=notice)
+            await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+            return
+
+    q_low = query.lower()
+    matches = [(None, p) for p in off_prods if q_low in (p.name or "").lower()]
+    if not matches:
+        await message.answer(
+            f"❌ Tidak ada produk nonaktif yang cocok dengan <code>{html.escape(query)}</code>.",
+            parse_mode=ParseMode.HTML,
+        )
+        return
+    if len(matches) == 1:
+        _, p = matches[0]
+        await db.update_product_status(p.id, True, reason="")
+        notice = f"🟢 <b>Produk Diaktifkan Kembali:</b> <b>{html.escape(p.name)}</b>"
+        text, kb = await _build_product_toggle_view(filt="active", page=0, notice=notice)
+        await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+        return
+
+    kb = admin_product_toggle_keyboard(matches, filt="off", page=0, per_page=10, active_count=0, off_count=len(matches))
+    await message.answer(
+        f"🔍 Ditemukan <b>{len(matches)}</b> produk nonaktif cocok dengan <code>{html.escape(query)}</code>.\nKetuk produk di bawah untuk mengaktifkannya:",
+        reply_markup=kb,
+        parse_mode=ParseMode.HTML,
+    )
 
 
 # ── Smart Message Listener for Adding Suppliers & Pending Actions ──
@@ -2422,6 +2598,8 @@ async def cb_adj_toggle(callback: CallbackQuery):
 
     new_enabled = not p.enabled
     await db.update_product_status(p.id, new_enabled, reason="" if new_enabled else "manual")
+    if not new_enabled:
+        await db.set_product_always_enabled(p.id, False)
     p.enabled = new_enabled
     state_str = "diaktifkan kembali di Store! 🟢" if new_enabled else "disembunyikan dari Store! ⚪"
     await callback.answer(f"✅ Produk {state_str}", show_alert=True)
@@ -3636,13 +3814,103 @@ async def cb_reorder_page(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
         return
-    page = int(callback.data.split(":")[2])
-    text, kb = await _build_reorder_view(page=page)
+    parts = callback.data.split(":")
+    page = int(parts[2])
+    mode = parts[3] if len(parts) > 3 and parts[3] in ("move", "toggle") else "move"
+    text, kb = await _build_reorder_view(page=page, mode=mode)
     try:
         await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
     except Exception:
         await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
     await callback.answer()
+
+
+@router.callback_query(F.data.startswith("adm_reorder:mode:"))
+async def cb_reorder_mode(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    parts = callback.data.split(":")
+    mode = parts[2] if len(parts) > 2 and parts[2] in ("move", "toggle") else "move"
+    page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
+    admin_pending_input.pop(callback.from_user.id, None)
+    text, kb = await _build_reorder_view(page=page, mode=mode)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    await callback.answer("⏸️ Mode Nonaktifkan Cepat aktif" if mode == "toggle" else "🔢 Mode Pindah Urutan aktif")
+
+
+@router.callback_query(F.data.startswith("adm_reorder:off:"))
+async def cb_reorder_quick_off(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    parts = callback.data.split(":")
+    prod_id = int(parts[2])
+    slot_num = int(parts[3])
+    page = int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else 0
+    prod = await db.get_product(prod_id)
+    if not prod:
+        await callback.answer("❌ Produk tidak ditemukan.", show_alert=True)
+        return
+
+    await db.update_product_status(prod_id, False, reason="manual")
+    await db.set_product_always_enabled(prod_id, False)
+    notice = f"⏸️ <b>Dinonaktifkan:</b> Slot #{slot_num} <b>{html.escape(prod.name)}</b> (disembunyikan dari Store)"
+    text, kb = await _build_reorder_view(page=page, notice=notice, mode="toggle")
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    await callback.answer(f"⏸️ #{slot_num} dinonaktifkan!", show_alert=False)
+
+
+@router.callback_query(F.data.startswith("adm:prod_toggle_menu:"))
+async def cb_prod_toggle_menu(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    parts = callback.data.split(":")
+    filt = parts[2] if len(parts) > 2 and parts[2] in ("active", "off") else "active"
+    page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
+    text, kb = await _build_product_toggle_view(filt=filt, page=page)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("adm_tog:switch:"))
+async def cb_prod_toggle_switch(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    parts = callback.data.split(":")
+    prod_id = int(parts[2])
+    filt = parts[3] if len(parts) > 3 and parts[3] in ("active", "off") else "active"
+    page = int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else 0
+
+    prod = await db.get_product(prod_id)
+    if not prod:
+        await callback.answer("❌ Produk tidak ditemukan.", show_alert=True)
+        return
+
+    new_enabled = not prod.enabled
+    await db.update_product_status(prod.id, new_enabled, reason="" if new_enabled else "manual")
+    if not new_enabled:
+        await db.set_product_always_enabled(prod.id, False)
+
+    status_badge = "🟢 Diaktifkan kembali di Store" if new_enabled else "⏸️ Dinonaktifkan (disembunyikan dari Store)"
+    notice = f"{status_badge}: <b>{html.escape(prod.name)}</b>"
+    text, kb = await _build_product_toggle_view(filt=filt, page=page, notice=notice)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    await callback.answer("✅ " + ("Diaktifkan!" if new_enabled else "Dinonaktifkan!"), show_alert=False)
 
 
 @router.callback_query(F.data.startswith("adm_reorder:select:"))

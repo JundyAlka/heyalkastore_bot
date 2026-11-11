@@ -132,7 +132,14 @@ def extract_canonical_key(name: str, duration: str = "", category: str = "") -> 
 
     brand = ""
     if "gemini" in n:
-        brand = "gemini_yt" if ("youtube" in n or "yt" in n) else "gemini"
+        if "youtube" in n or "yt" in n:
+            brand = "gemini_yt"
+        elif "plus" in n:
+            brand = "gemini_plus"
+        elif "pro" in n:
+            brand = "gemini_pro"
+        else:
+            brand = "gemini"
     elif "notion" in n:
         brand = "notion_business" if "business" in n else ("notion_plus" if "plus" in n else "notion")
     elif "canva" in n:
@@ -319,6 +326,12 @@ async def run_smart_routing_optimization(db: Database) -> dict:
             and "test api" not in (p.name or "").lower()
             and "api test" not in (p.name or "").lower()
         ]
+        if len(eligible_prods) == 1:
+            solo = eligible_prods[0]
+            if (not solo.enabled) and getattr(solo, "auto_disabled_reason", "") == "smart_router":
+                await db.update_product_status(solo.id, True, reason="")
+                solo.enabled = True
+            continue
         if len(eligible_prods) < 2:
             continue
 
