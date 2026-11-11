@@ -381,6 +381,14 @@ class Database:
         feat_json = json.dumps(product.features) if isinstance(product.features, list) else str(product.features or "[]")
         terms_json = json.dumps(product.terms) if isinstance(product.terms, list) else str(product.terms or "[]")
 
+        # Check if product is brand new
+        cursor_check = await self.db.execute(
+            "SELECT id FROM products WHERE supplier_id=? AND supplier_product_id=?",
+            (product.supplier_id, product.supplier_product_id)
+        )
+        existing_row = await cursor_check.fetchone()
+        is_brand_new = existing_row is None
+
         await self.db.execute("""
             INSERT INTO products (
                 supplier_id, supplier_product_id, name, duration, emoji,
@@ -467,7 +475,72 @@ class Database:
             (product.supplier_id, product.supplier_product_id)
         )
         row = await cursor.fetchone()
-        return row["id"] if row else 0
+        new_prod_id = row["id"] if row else 0
+
+        # Auto-prepend newly added product to Slot #1 Halaman 1 so owner & customers see it right away!
+        if is_brand_new and new_prod_id:
+            try:
+                pins_raw = await self.get_setting("catalog_custom_pins", "[]")
+                pins = json.loads(pins_raw) if pins_raw else []
+                if new_prod_id not in pins:
+                    pins.insert(0, new_prod_id)
+                    await self.set_setting("catalog_custom_pins", json.dumps(pins))
+                    await self.set_setting("catalog_order_preset", "custom")
+            except Exception as pin_err:
+                logger.debug(f"Could not prepend new product to catalog pins: {pin_err}")
+
+        return new_prod_id
+
+    async def get_catalog_layout_pins(self, enabled_only: bool = True) -> list[int]:
+        """Fetch all product IDs in their exact current sorted catalog display order."""
+        all_prods = await self.get_all_products(enabled_only=enabled_only)
+        return [p.id for p in all_prods]
+
+    async def move_product_position(self, product_id: int, target_position: int) -> tuple[bool, int, int]:
+        """
+        Move product to target_position (1-based index in active catalog).
+        Automatically shifts all other products smoothly and saves to catalog_custom_pins.
+        Returns (success, old_position, new_position).
+        """
+        import json
+        enabled_prods = await self.get_all_products(enabled_only=True)
+        enabled_ids = [p.id for p in enabled_prods]
+        all_prods = await self.get_all_products(enabled_only=False)
+        all_ids = [p.id for p in all_prods]
+        disabled_ids = [pid for pid in all_ids if pid not in enabled_ids]
+
+        if product_id in enabled_ids:
+            old_index = enabled_ids.index(product_id)
+            old_position = old_index + 1
+            target_index = max(0, min(len(enabled_ids) - 1, target_position - 1))
+            new_position = target_index + 1
+
+            if old_index != target_index:
+                enabled_ids.pop(old_index)
+                enabled_ids.insert(target_index, product_id)
+                final_pins = enabled_ids + disabled_ids
+                await self.set_setting("catalog_custom_pins", json.dumps(final_pins))
+                await self.set_setting("catalog_order_preset", "custom")
+                self.clear_products_cache()
+
+            return True, old_position, new_position
+
+        if product_id in all_ids:
+            old_index = all_ids.index(product_id)
+            old_position = old_index + 1
+            target_index = max(0, min(len(all_ids) - 1, target_position - 1))
+            new_position = target_index + 1
+
+            if old_index != target_index:
+                all_ids.pop(old_index)
+                all_ids.insert(target_index, product_id)
+                await self.set_setting("catalog_custom_pins", json.dumps(all_ids))
+                await self.set_setting("catalog_order_preset", "custom")
+                self.clear_products_cache()
+
+            return True, old_position, new_position
+
+        return False, 0, 0
 
     async def get_product(self, product_id: int) -> Optional[Product]:
         cursor = await self.db.execute("SELECT * FROM products WHERE id=?", (product_id,))

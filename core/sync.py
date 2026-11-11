@@ -123,32 +123,43 @@ async def perform_multi_supplier_sync(
     except Exception as re_err:
         logger.warning(f"Smart router optimization error during sync: {re_err}")
 
-    # 6. Snapshot stock after sync & calculate diffs
+    # 6. Snapshot stock after sync & calculate diffs + detect brand new products
     new_stocks = await db.get_all_stock_counts()
     all_changes = []
     restocked_items = []
+    new_products = []
 
     for key, new_qty in new_stocks.items():
+        is_new_key = key not in old_stocks
         old_qty = old_stocks.get(key, 0)
         diff = new_qty - old_qty
-        if diff != 0:
+        if diff != 0 or is_new_key:
             parts = key.split(":", 1)
             if len(parts) == 2:
                 sup_id, sup_prod_id = parts
                 prod = await db.get_product_by_supplier_item(sup_id, sup_prod_id)
                 if prod:
-                    change_item = {
-                        "product": prod,
-                        "supplier_id": sup_id,
-                        "name": prod.name,
-                        "emoji": prod.emoji or "📦",
-                        "old_stock": old_qty,
-                        "new_stock": new_qty,
-                        "diff": diff,
-                    }
-                    all_changes.append(change_item)
-                    if diff > 0 and old_qty >= 0:
-                        restocked_items.append(change_item)
+                    if is_new_key:
+                        new_products.append({
+                            "id": prod.id,
+                            "name": prod.display_name(),
+                            "supplier_id": sup_id,
+                            "stock": new_qty,
+                        })
+                    if diff != 0:
+                        change_item = {
+                            "product": prod,
+                            "supplier_id": sup_id,
+                            "name": prod.name,
+                            "emoji": prod.emoji or "📦",
+                            "old_stock": old_qty,
+                            "new_stock": new_qty,
+                            "diff": diff,
+                            "is_new": is_new_key,
+                        }
+                        all_changes.append(change_item)
+                        if diff > 0 and old_qty >= 0:
+                            restocked_items.append(change_item)
 
     # Update global stats
     now = get_wib_now()
@@ -167,6 +178,8 @@ async def perform_multi_supplier_sync(
         "nexvora_bal": nexvora_bal,
         "restocked": len(restocked_items),
         "changes": len(all_changes),
+        "new_products_count": len(new_products),
+        "new_products": new_products,
         "timestamp": LAST_SYNC_STRING,
     }
 

@@ -383,7 +383,11 @@ async def main():
     from core.menu_icons import load_menu_icons
     await load_menu_icons(db)
     order_handlers.setup(db, engine, orchestrator, stock_bot)
-    stock_handlers.setup(db, orchestrator, digitalcore_client, prime_client, o_bot=order_bot, order_engine=engine)
+    stock_handlers.setup(
+        db, orchestrator, digitalcore_client, prime_client,
+        blaze_c=blaze_client, nexvora_c=nexvora_client,
+        o_bot=order_bot, order_engine=engine
+    )
 
     # ── Buyer Interaction Tracking (realtime analytics) ─────
     await interaction_tracker.attach(db)
@@ -422,10 +426,11 @@ async def main():
 
         stock_cmds = [
             BotCommand(command="start", description="📊 Menu Utama / Panel Admin"),
-            BotCommand(command="sync", description="🔄 Sinkronisasi DigitalCore"),
+            BotCommand(command="sync", description="🔄 Sinkronisasi 4 Multi-Supplier"),
+            BotCommand(command="urutan", description="🔢 Atur Urutan Produk Katalog"),
             BotCommand(command="saldo", description="💰 Saldo Supplier & Atur Modal"),
             BotCommand(command="stok", description="📦 Pantau & Atur Stok Produk"),
-            BotCommand(command="set_key", description="🔑 Atur API Key DigitalCore"),
+            BotCommand(command="set_key", description="🔑 Atur API Key Supplier"),
             BotCommand(command="interaksi", description="👁️ Deteksi Interaksi Pembeli (Live)"),
         ]
 
@@ -773,15 +778,19 @@ async def main():
 
         dc_count = len([p for p in all_products if p.supplier_id == "digitalcore"])
         prime_count = len([p for p in all_products if p.supplier_id == "prime_digital"])
+        blaze_count = len([p for p in all_products if p.supplier_id == "blaze_ott"])
+        nexvora_count = len([p for p in all_products if p.supplier_id == "nexvora"])
 
         dashboard_public_url = "https://heyalk-bot.101.32.245.240.nip.io"
 
         startup_text = (
             "🟢 *HEYALK STORE — DROPSHIP BOT ONLINE & TERSINKRONISASI*\n"
             "━━━━━━━━━━━━━━━━━━━━\n"
-            "✨ *Status Sinkronisasi Multi-Supplier:*\n"
+            "✨ *Status Sinkronisasi 4 Multi-Supplier:*\n"
             f"• 🏢 DigitalCore: ✅ Tersinkron ({dc_count} produk)\n"
             f"• 💎 Prime Digital AI: ✅ Tersinkron ({prime_count} produk)\n"
+            f"• 🔥 Blaze OTT: ✅ Tersinkron ({blaze_count} produk)\n"
+            f"• 🌐 Nexvora Digital: ✅ Tersinkron ({nexvora_count} produk)\n"
             f"• 🔄 Auto-Sync Background: ✅ Aktif Tiap {sync_interval_min} Menit\n"
             f"• 🤖 Bot Store (@heyalkstore_bot): ✅ Online\n"
             f"• 📊 Bot Admin (@HeyalkDropshipStock_bot): ✅ Online\n"

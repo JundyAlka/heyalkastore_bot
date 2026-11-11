@@ -938,71 +938,52 @@ class Dashboard:
             return web.json_response({"error": str(e)}, status=500)
 
     async def api_sync_all(self, request):
-        dc_count = 0
-        prime_count = 0
-        blaze_count = 0
-        nexvora_count = 0
-        dc_bal = 0.0
-        prime_bal = 0.0
-        blaze_bal = 0.0
-        nexvora_bal = 0.0
+        from core.sync import perform_multi_supplier_sync
+        from core.stock_batcher import stock_batch_manager
 
-        if self.digitalcore_client:
-            try:
-                dc_count = await self.digitalcore_client.sync_to_database(self.db)
-                me = await self.digitalcore_client.get_me()
-                sup = await self.db.get_supplier("digitalcore")
-                dc_bal = float(me["balance"]) if (me.get("success") and "balance" in me) else (sup.deposit_balance if sup else 0.0)
-            except Exception as e:
-                logger.warning(f"Sync DigitalCore failed during sync_all: {e}")
+        async def _on_stock_change_web(changes: list[dict]):
+            if changes:
+                stock_batch_manager.add_changes(changes)
+                await stock_batch_manager.dispatch_batch(force=True)
 
-        if self.prime_client:
-            try:
-                prime_count = await self.prime_client.sync_to_database(self.db)
-                b = await self.prime_client.get_balance()
-                sup = await self.db.get_supplier("prime_digital")
-                prime_bal = float(b["balance"]) if (b.get("success") and "balance" in b) else (sup.deposit_balance if sup else 0.0)
-            except Exception as e:
-                logger.warning(f"Sync Prime Digital failed during sync_all: {e}")
+        stats = await perform_multi_supplier_sync(
+            self.db,
+            self.digitalcore_client,
+            self.prime_client,
+            blaze_client=self.blaze_client,
+            nexvora_client=getattr(self, "nexvora_client", None),
+            on_stock_change=_on_stock_change_web,
+        )
 
-        if self.blaze_client:
-            try:
-                blaze_count = await self.blaze_client.sync_to_database(self.db)
-                bb = await self.blaze_client.get_balance()
-                sup = await self.db.get_supplier("blaze_ott")
-                blaze_bal = float(bb["balance"]) if (bb.get("success") and "balance" in bb) else (sup.deposit_balance if sup else 0.0)
-            except Exception as e:
-                logger.warning(f"Sync Blaze OTT failed during sync_all: {e}")
+        # Fallback balances from DB if API balance returned 0
+        dc_bal = stats.get("dc_bal", 0.0)
+        prime_bal = stats.get("prime_bal", 0.0)
+        blaze_bal = stats.get("blaze_bal", 0.0)
+        nexvora_bal = stats.get("nexvora_bal", 0.0)
+        if dc_bal == 0.0:
+            sup = await self.db.get_supplier("digitalcore")
+            if sup: dc_bal = sup.deposit_balance
+        if prime_bal == 0.0:
+            sup = await self.db.get_supplier("prime_digital")
+            if sup: prime_bal = sup.deposit_balance
+        if blaze_bal == 0.0:
+            sup = await self.db.get_supplier("blaze_ott")
+            if sup: blaze_bal = sup.deposit_balance
+        if nexvora_bal == 0.0:
+            sup = await self.db.get_supplier("nexvora")
+            if sup: nexvora_bal = sup.deposit_balance
 
-        if getattr(self, "nexvora_client", None):
-            try:
-                nexvora_count = await self.nexvora_client.sync_to_database(self.db)
-                nb = await self.nexvora_client.get_balance()
-                sup = await self.db.get_supplier("nexvora")
-                nexvora_bal = float(nb["balance"]) if (nb.get("success") and "balance" in nb) else (sup.deposit_balance if sup else 0.0)
-            except Exception as e:
-                logger.warning(f"Sync Nexvora failed during sync_all: {e}")
-
-        # Invalidate in-memory products cache
-        try:
-            self.db.clear_products_cache()
-        except Exception:
-            pass
-
-        # Run smart failover optimization
-        try:
-            await run_smart_routing_optimization(self.db)
-        except Exception as re_err:
-            logger.warning(f"Smart router optimization failed during sync_all: {re_err}")
-
-        total_synced = dc_count + prime_count + blaze_count + nexvora_count
         return web.json_response({
             "success": True,
-            "total_synced": total_synced,
-            "digitalcore": {"count": dc_count, "balance": dc_bal},
-            "prime_digital": {"count": prime_count, "balance": prime_bal},
-            "blaze_ott": {"count": blaze_count, "balance": blaze_bal},
-            "nexvora": {"count": nexvora_count, "balance": nexvora_bal},
+            "total_synced": stats.get("total", 0),
+            "changes": stats.get("changes", 0),
+            "restocked": stats.get("restocked", 0),
+            "new_products_count": stats.get("new_products_count", 0),
+            "new_products": stats.get("new_products", []),
+            "digitalcore": {"count": stats.get("dc", 0), "balance": dc_bal},
+            "prime_digital": {"count": stats.get("prime", 0), "balance": prime_bal},
+            "blaze_ott": {"count": stats.get("blaze", 0), "balance": blaze_bal},
+            "nexvora": {"count": stats.get("nexvora", 0), "balance": nexvora_bal},
         })
 
     async def api_set_blaze_key(self, request):

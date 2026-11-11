@@ -20,6 +20,7 @@ def admin_main_menu_keyboard(dashboard_url: str = "https://heyalk-bot.101.32.245
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="📦 Kelola Produk & Harga Jual", callback_data="adm:products_screen"),
+            InlineKeyboardButton(text="🔢 Atur Urutan Produk", callback_data="adm:reorder_menu:0"),
         ],
         [
             InlineKeyboardButton(text=orders_badge, callback_data="adm:orders_pending"),
@@ -62,6 +63,9 @@ def admin_customization_keyboard() -> InlineKeyboardMarkup:
         ],
         [
             InlineKeyboardButton(text="📋 Template Deskripsi Default Produk", callback_data="adm:default_desc_prompt"),
+        ],
+        [
+            InlineKeyboardButton(text="🔢 Atur Urutan Produk (Katalog)", callback_data="adm:reorder_menu:0"),
         ],
         [
             InlineKeyboardButton(text="↩️ Kembali ke Menu Utama", callback_data="adm:menu"),
@@ -236,6 +240,63 @@ def admin_product_list_keyboard(products: list[Product], page: int = 0,
     buttons.append([
         InlineKeyboardButton(text="⏱️ Atur Waktu Sync", callback_data="adm:sync_interval_menu"),
         InlineKeyboardButton(text="🔄 Sync Sekarang", callback_data="adm:sync_now"),
+    ])
+    buttons.append([
+        InlineKeyboardButton(text="🔢 Atur Urutan Produk (Pindah Posisi)", callback_data="adm:reorder_menu:0"),
+    ])
+    buttons.append([
+        InlineKeyboardButton(text="↩️ Menu Utama Admin", callback_data="adm:menu"),
+    ])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def admin_reorder_keyboard(products: list[Product], page: int = 0, per_page: int = 10) -> InlineKeyboardMarkup:
+    """
+    Interactive keyboard to pick a product slot number (#1..#10 per page) to move/reorder,
+    plus pagination and reset default options.
+    """
+    total_pages = max(1, math.ceil(len(products) / per_page))
+    page = max(0, min(page, total_pages - 1))
+    start = page * per_page
+    end = start + per_page
+    page_products = products[start:end]
+
+    buttons = []
+    # Two rows of 5 slot buttons each
+    row1 = []
+    row2 = []
+    for idx_in_page, p in enumerate(page_products):
+        global_pos = start + idx_in_page + 1
+        btn = InlineKeyboardButton(
+            text=f"#{global_pos}",
+            callback_data=f"adm_reorder:select:{p.id}:{global_pos}:{page}"
+        )
+        if idx_in_page < 5:
+            row1.append(btn)
+        else:
+            row2.append(btn)
+
+    if row1:
+        buttons.append(row1)
+    if row2:
+        buttons.append(row2)
+
+    if total_pages > 1:
+        buttons.append([
+            InlineKeyboardButton(
+                text=f"◀️ Hal {page}" if page > 0 else "⏹️ Awal",
+                callback_data=f"adm_reorder:page:{page - 1}" if page > 0 else "noop"
+            ),
+            InlineKeyboardButton(text=f"📌 {page + 1} / {total_pages}", callback_data="noop"),
+            InlineKeyboardButton(
+                text=f"Hal {page + 2} ▶️" if end < len(products) else "⏹️ Akhir",
+                callback_data=f"adm_reorder:page:{page + 1}" if end < len(products) else "noop"
+            ),
+        ])
+
+    buttons.append([
+        InlineKeyboardButton(text="🔄 Reset Urutan Default", callback_data="adm_reorder:reset"),
+        InlineKeyboardButton(text="📦 Kelola Produk", callback_data="adm:products_screen"),
     ])
     buttons.append([
         InlineKeyboardButton(text="↩️ Menu Utama Admin", callback_data="adm:menu"),

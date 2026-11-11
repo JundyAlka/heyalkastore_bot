@@ -105,6 +105,10 @@ class StockBatchManager:
                 sup_name = "DigitalCore"
             elif "prime" in sup_id.lower():
                 sup_name = "Prime Digital"
+            elif "blaze" in sup_id.lower():
+                sup_name = "Blaze OTT"
+            elif "nexvora" in sup_id.lower():
+                sup_name = "Nexvora Digital"
             else:
                 sup_name = sup_id.title()
 
@@ -229,8 +233,17 @@ class StockBatchManager:
         self.pending_items.clear()
         self.window_start_time = end_time
 
-        # 1. Dispatch Page 1 to admin bot
-        if self.bot and ADMIN_USER_ID:
+        # 1. Dispatch Page 1 to admin bot (bot utama)
+        # Note: Disabled by default per user request: "matikan notif update stok di bot utama kita, cukup di bot store aja"
+        send_to_bot_utama = False
+        if self.db:
+            try:
+                setting_val = await self.db.get_setting("stock_notify_bot_utama", "0")
+                send_to_bot_utama = (setting_val == "1")
+            except Exception:
+                send_to_bot_utama = False
+
+        if send_to_bot_utama and self.bot and ADMIN_USER_ID:
             text, kb = self.format_page(batch_data, page=1)
             try:
                 await self.bot.send_message(
@@ -239,9 +252,9 @@ class StockBatchManager:
                     reply_markup=kb,
                     parse_mode=ParseMode.HTML
                 )
-                logger.info(f"Dispatched stock batch notification #{batch_id} to admin ({len(active_items)} items).")
+                logger.info(f"Dispatched stock batch notification #{batch_id} to admin in Bot Utama ({len(active_items)} items).")
             except Exception as e:
-                logger.error(f"Failed to send stock batch message to admin: {e}")
+                logger.error(f"Failed to send stock batch message to admin in Bot Utama: {e}")
 
         # 2. Dispatch Store Version to Store Bot (order_bot)
         if self.store_bot:

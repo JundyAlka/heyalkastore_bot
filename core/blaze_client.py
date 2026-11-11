@@ -363,7 +363,7 @@ class BlazeClient:
                 price_from = our_price
                 is_custom_price = False
                 is_custom_name = False
-                enabled = True if stock > 0 else False
+                enabled = True
 
             product = Product(
                 supplier_id="blaze_ott",

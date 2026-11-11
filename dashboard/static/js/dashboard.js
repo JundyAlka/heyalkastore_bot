@@ -4018,14 +4018,15 @@ async function sendBroadcastNow() {
 async function syncAllSuppliers() {
     const icon = document.getElementById('sync-icon');
     if (icon) icon.classList.add('spinning');
-    showToast('🔄 Menjalankan sinkronisasi DigitalCore & Prime Digital...');
+    showToast('🔄 Menjalankan sinkronisasi 4 Multi-Supplier (DigitalCore, Prime Digital, Blaze OTT, Nexvora)...');
 
     const res = await fetchAPI('sync/all', { method: 'POST' });
 
     if (icon) icon.classList.remove('spinning');
 
     if (res && res.success) {
-        showToast(`✅ Sinkron Selesai: ${res.total_synced} item diperbarui!`);
+        const newMsg = res.new_products_count > 0 ? ` (${res.new_products_count} produk baru masuk ke Slot #1!)` : '';
+        showToast(`✅ Sinkron 4 Supplier Selesai: ${res.total_synced} produk dicek${newMsg}!`);
         await loadOverview();
         await loadProducts();
         await loadSuppliers();

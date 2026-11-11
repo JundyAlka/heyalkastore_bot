@@ -3,6 +3,8 @@ Stock Bot & Admin Dashboard Handlers — Controls suppliers, monitoring, and ale
 Supports adding any supplier channel/bot with the simplest possible method.
 """
 import re
+import math
+import json
 import logging
 import html
 from datetime import datetime
@@ -24,6 +26,7 @@ from bots.stock_bot.keyboards import (
     admin_menu_icons_keyboard, admin_default_desc_keyboard,
     admin_customization_keyboard, admin_edit_desc_keyboard,
     admin_edit_feat_keyboard, admin_sync_interval_keyboard,
+    admin_reorder_keyboard,
 )
 from bots.common.formatters import format_stock_update, format_balance_alert
 from core.sync import (
@@ -47,19 +50,136 @@ db: Database = None
 orchestrator: Orchestrator = None
 digitalcore_client = None
 prime_client = None
+blaze_client = None
+nexvora_client = None
 order_bot: Bot = None
 engine = None
 admin_pending_input: dict[int, dict] = {}
 
 
-def setup(database: Database, orch: Orchestrator, d_client=None, p_client=None, o_bot: Bot = None, order_engine=None):
-    global db, orchestrator, digitalcore_client, prime_client, order_bot, engine
+def setup(database: Database, orch: Orchestrator, d_client=None, p_client=None,
+          blaze_c=None, nexvora_c=None, o_bot: Bot = None, order_engine=None):
+    global db, orchestrator, digitalcore_client, prime_client, blaze_client, nexvora_client, order_bot, engine
     db = database
     orchestrator = orch
     digitalcore_client = d_client
     prime_client = p_client
+    blaze_client = blaze_c
+    nexvora_client = nexvora_c
     order_bot = o_bot
     engine = order_engine
+
+
+def _format_sync_summary_html(stats: dict, title: str = "SINKRONISASI 4 SUPPLIER SELESAI!") -> str:
+    """Format multi-supplier sync summary with all 4 suppliers and new product highlights."""
+    total = stats.get("total", 0)
+    dc = stats.get("dc", 0)
+    prime = stats.get("prime", 0)
+    blaze = stats.get("blaze", 0)
+    nexvora = stats.get("nexvora", 0)
+    dc_bal = stats.get("dc_bal", 0.0)
+    prime_bal = stats.get("prime_bal", 0.0)
+    blaze_bal = stats.get("blaze_bal", 0.0)
+    nexvora_bal = stats.get("nexvora_bal", 0.0)
+    restocked = stats.get("restocked", 0)
+    changes = stats.get("changes", 0)
+    new_prods = stats.get("new_products", [])
+    new_cnt = stats.get("new_products_count", len(new_prods))
+
+    lines = [
+        f"✅ <b>{html.escape(title)}</b>",
+        "━━━━━━━━━━━━━━━━━━━━",
+        f"📦 <b>Total Produk Tersinkron:</b> <b>{total} produk</b>",
+        f"• ⚡ DigitalCore: <b>{dc} produk</b> (Saldo: ${dc_bal:.2f})",
+        f"• 💎 Prime Digital: <b>{prime} produk</b> (Saldo: ${prime_bal:.2f})",
+        f"• 🔥 Blaze OTT: <b>{blaze} produk</b> (Saldo: ${blaze_bal:.2f})",
+        f"• 🌐 Nexvora Digital: <b>{nexvora} produk</b> (Saldo: ${nexvora_bal:.2f})",
+        "",
+        f"🔄 <b>Perubahan Stok:</b> {changes} item ({restocked} restock)",
+    ]
+    if new_cnt > 0:
+        lines.append(f"🆕 <b>Produk Baru Masuk (Otomatis ke Slot #1 Hal Utama):</b> <b>{new_cnt} item</b>")
+        for np_item in new_prods[:5]:
+            lines.append(f"   ➕ {html.escape(str(np_item.get('name', '')))} (Stok: {np_item.get('stock', 0)})")
+        if new_cnt > 5:
+            lines.append(f"   <i>...dan {new_cnt - 5} produk baru lainnya</i>")
+
+    lines.extend([
+        f"🕐 <b>Waktu:</b> {html.escape(str(stats.get('timestamp', '-')))}",
+        "━━━━━━━━━━━━━━━━━━━━",
+        "💡 <i>Katalog Store Bot (@heyalkstore_bot) sudah diperbarui otomatis.</i>",
+    ])
+    return "\n".join(lines)
+
+
+async def _build_reorder_view(page: int = 0, notice: str = "") -> tuple[str, InlineKeyboardMarkup]:
+    """Build interactive numbered catalog reorder message and keyboard (10 products per page)."""
+    prods = await db.get_all_products(enabled_only=True)
+    per_page = 10
+    total = len(prods)
+    total_pages = max(1, math.ceil(total / per_page))
+    page = max(0, min(page, total_pages - 1))
+    start = page * per_page
+    end = start + per_page
+    page_prods = prods[start:end]
+
+    from core.currency import get_usd_to_idr_rate
+    usd_rate = await get_usd_to_idr_rate(db)
+
+    lines = []
+    if notice:
+        lines.append(notice)
+        lines.append("")
+
+    lines.extend([
+        f"🔢 <b>ATUR URUTAN PRODUK KATALOG (HALAMAN {page + 1} / {total_pages})</b>",
+        f"<i>Menampilkan Slot #{start + 1} – #{min(end, total)} dari total {total} produk aktif</i>",
+        "━━━━━━━━━━━━━━━━━━━━",
+    ])
+
+    for i, p in enumerate(page_prods):
+        slot_num = start + i + 1
+        dur = f" • {html.escape(p.duration)}" if p.duration else ""
+        price_idr = int(math.ceil(p.our_price * usd_rate / 1000.0) * 1000) if p.our_price > 0 else 0
+        price_str = f"Rp {price_idr:,}".replace(",", ".")
+        stk_tag = f"[{p.stock}]" if p.stock > 0 else "[Habis]"
+        lines.append(f"<b>#{slot_num}</b> {p.emoji or '📦'} <b>{html.escape(p.name)}{dur}</b> — {price_str} <code>{stk_tag}</code>")
+
+    lines.extend([
+        "━━━━━━━━━━━━━━━━━━━━",
+        "💡 <b>Cara Cepat Pindahkan Urutan:</b>",
+        "1️⃣ Klik tombol nomor slot <b>[ #.. ]</b> di bawah, lalu ketik angka urutan barunya.",
+        "2️⃣ <i>ATAU ketik langsung:</i> <code>15 ke 1</code> (pindah posisi #15 ke #1).",
+        "✨ <i>Produk lain otomatis bergeser menyesuaikan &amp; langsung aktif di Store Bot!</i>",
+    ])
+
+    kb = admin_reorder_keyboard(prods, page=page, per_page=per_page)
+    return "\n".join(lines), kb
+
+
+async def _execute_move_by_slots(from_pos: int, to_pos: int) -> tuple[bool, str, InlineKeyboardMarkup]:
+    """Move product currently at 1-based catalog slot from_pos to to_pos."""
+    prods = await db.get_all_products(enabled_only=True)
+    total = len(prods)
+    if total == 0:
+        return False, "❌ Katalog produk masih kosong.", back_to_admin_menu_keyboard()
+    if from_pos < 1 or from_pos > total:
+        return False, f"❌ Nomor asal <b>#{from_pos}</b> tidak valid (rentang tersedia: <code>1 s/d {total}</code>).", back_to_admin_menu_keyboard()
+
+    prod = prods[from_pos - 1]
+    ok, old_pos, new_pos = await db.move_product_position(prod.id, to_pos)
+    if not ok:
+        return False, "❌ Gagal memindahkan posisi produk.", back_to_admin_menu_keyboard()
+
+    dur = f" ({html.escape(prod.duration)})" if prod.duration else ""
+    new_page = max(0, (new_pos - 1) // 10)
+    notice = (
+        f"✅ <b>URUTAN PRODUK BERHASIL DIPINDAHKAN!</b>\n"
+        f"📦 <b>{prod.emoji or '📦'} {html.escape(prod.name)}{dur}</b>\n"
+        f"📍 Posisi: <b>Slot #{old_pos}</b> ➡️ <b>Slot #{new_pos}</b> (Halaman {new_page + 1})"
+    )
+    text, kb = await _build_reorder_view(page=new_page, notice=notice)
+    return True, text, kb
 
 
 def is_admin(user_id: int) -> bool:
@@ -160,28 +280,23 @@ async def cmd_start(message: Message):
 
 @router.message(Command("sync", "sinkron"))
 async def cmd_sync(message: Message):
-    """Trigger immediate synchronization with DigitalCore and Prime Digital APIs."""
+    """Trigger immediate synchronization with all 4 configured supplier APIs."""
     if not is_admin(message.from_user.id):
         return
 
-    await message.answer("🔄 _Sedang sinkronisasi katalog multi-supplier (DigitalCore & Prime Digital)..._", parse_mode=ParseMode.MARKDOWN)
-    stats = await perform_multi_supplier_sync(db, digitalcore_client, prime_client)
-
     await message.answer(
-        f"✅ *SINKRONISASI MULTI-SUPPLIER BERHASIL!*\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"⚡ *DigitalCore Store (@DCoreStoreBot):*\n"
-        f"  • Produk Terdata: *{stats['dc']} item*\n"
-        f"  • Saldo Deposit: *${stats['dc_bal']:.2f}*\n\n"
-        f"💎 *Prime Digital AI (@PrimeDigitalAI):*\n"
-        f"  • Produk Terdata: *{stats['prime']} item*\n"
-        f"  • Saldo Deposit: *${stats['prime_bal']:.2f}*\n\n"
-        f"📦 *Total Katalog Toko:* {stats['total']} produk\n"
-        f"🎉 *Produk Restock Baru:* {stats.get('restocked', 0)} item\n"
-        f"🕒 *Waktu Sinkron:* {stats['timestamp']}\n"
-        f"━━━━━━━━━━━━━━━━━━━━",
-        parse_mode=ParseMode.MARKDOWN,
+        "🔄 <i>Sedang sinkronisasi katalog 4 Multi-Supplier (DigitalCore, Prime Digital, Blaze OTT &amp; Nexvora)...</i>",
+        parse_mode=ParseMode.HTML,
     )
+    stats = await perform_multi_supplier_sync(
+        db,
+        digitalcore_client,
+        prime_client,
+        blaze_client=blaze_client,
+        nexvora_client=nexvora_client,
+    )
+    res_text = _format_sync_summary_html(stats, title="SINKRONISASI 4 MULTI-SUPPLIER BERHASIL!")
+    await message.answer(res_text, parse_mode=ParseMode.HTML)
 
 
 @router.message(Command("set_key", "set_api_key"))
@@ -567,15 +682,10 @@ async def cmd_report(message: Message):
 
 @router.message(Command("scan"))
 async def cmd_force_scan(message: Message):
-    """Trigger manual stock scan."""
+    """Trigger immediate 4-supplier stock scan & sync."""
     if not is_admin(message.from_user.id):
         return
-
-    await message.answer(
-        "🔄 *Pemindaian stok manual dimulai!*\n"
-        "Sistem akan memverifikasi stok produk ke seluruh channel supplier.",
-        parse_mode=ParseMode.MARKDOWN,
-    )
+    await cmd_scan_sync(message)
 
 
 @router.message(Command("bantuan", "help"))
@@ -593,6 +703,8 @@ async def cmd_help(message: Message):
         "• `/tambah_produk @bot Nama|Durasi|Modal|Jual|Stok` - Tambah Produk\n"
         "• `/saldo @bot Jumlah` - Update Saldo Supplier\n"
         "• `/stok` - Pantau Stok Produk Real-time\n"
+        "• `/urutan` - Atur Urutan Produk Katalog (Pindah Slot)\n"
+        "• `/sync` - Sinkronisasi 4 Supplier Sekaligus\n"
         "• `/stats` - Ringkasan Omset & Profit\n"
         "• `/rekomendasi` - Saran Alokasi Modal AI\n"
         "• `/laporan` - Laporan Bisnis Lengkap\n"
@@ -601,9 +713,32 @@ async def cmd_help(message: Message):
         "• `/set_canva <url>` - Ganti Link Invite Canva Pro Cepat\n"
         "• `/reset_canva <id>` - Reset Status Klaim Member\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
-        "💡 *Tips Super Praktis:* Anda juga bisa langsung forward pesan dari bot supplier ke sini untuk mendaftarkannya otomatis!"
+        "💡 *Tips Super Praktis:*\n"
+        "• Ketik langsung `15 ke 1` untuk memindahkan produk Slot #15 ke urutan #1.\n"
+        "• Forward pesan dari bot supplier ke sini untuk mendaftarkannya otomatis!"
     )
     await message.answer(text, parse_mode=ParseMode.MARKDOWN)
+
+
+@router.message(Command("urutan", "reorder", "sort_produk", "pindah"))
+async def cmd_reorder_products(message: Message):
+    """Interactive product catalog reordering via admin bot. Supports '/urutan 15 1' or interactive UI."""
+    if not is_admin(message.from_user.id):
+        return
+
+    args_text = (message.text or "").split(maxsplit=1)
+    if len(args_text) > 1:
+        nums = re.findall(r"\d+", args_text[1])
+        if len(nums) >= 2:
+            from_pos = int(nums[0])
+            to_pos = int(nums[1])
+            _, reply_text, kb = await _execute_move_by_slots(from_pos, to_pos)
+            await message.answer(reply_text, reply_markup=kb, parse_mode=ParseMode.HTML)
+            return
+
+    admin_pending_input.pop(message.from_user.id, None)
+    text, kb = await _build_reorder_view(page=0)
+    await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
 
 
 # ── Smart Message Listener for Adding Suppliers & Pending Actions ──
@@ -636,6 +771,42 @@ async def on_smart_supplier_input(message: Message):
     if user_id in admin_pending_input:
         pending = admin_pending_input.pop(user_id)
         action = pending.get("action")
+
+        if action == "move_product":
+            prod_id = pending.get("product_id")
+            from_page = pending.get("page", 0)
+            raw_num = (message.text or "").strip().lstrip("#")
+            if not raw_num.isdigit():
+                await message.answer(
+                    "⚠️ <b>Masukkan angka bulat positif</b> (contoh: <code>1</code>, <code>3</code>, atau <code>10</code>).\n"
+                    "Ketik /batal untuk membatalkan.",
+                    parse_mode=ParseMode.HTML,
+                )
+                admin_pending_input[user_id] = pending
+                return
+
+            target_pos = int(raw_num)
+            if target_pos < 1:
+                await message.answer("⚠️ Nomor urutan minimal adalah <b>1</b>. Silakan ketik ulang:", parse_mode=ParseMode.HTML)
+                admin_pending_input[user_id] = pending
+                return
+
+            ok, old_pos, new_pos = await db.move_product_position(prod_id, target_pos)
+            prod = await db.get_product(prod_id)
+            if not ok or not prod:
+                await message.answer("❌ Produk tidak ditemukan di katalog.", reply_markup=back_to_admin_menu_keyboard())
+                return
+
+            dur = f" ({html.escape(prod.duration)})" if prod.duration else ""
+            new_page = max(0, (new_pos - 1) // 10)
+            notice = (
+                f"✅ <b>URUTAN PRODUK BERHASIL DIPINDAHKAN!</b>\n"
+                f"📦 <b>{prod.emoji or '📦'} {html.escape(prod.name)}{dur}</b>\n"
+                f"📍 Posisi: <b>Slot #{old_pos}</b> ➡️ <b>Slot #{new_pos}</b> (Halaman {new_page + 1})"
+            )
+            view_text, kb = await _build_reorder_view(page=new_page, notice=notice)
+            await message.answer(view_text, reply_markup=kb, parse_mode=ParseMode.HTML)
+            return
 
         if action == "set_canva_link":
             raw_url = (message.text or "").strip()
@@ -1369,6 +1540,20 @@ async def on_smart_supplier_input(message: Message):
             await _process_add_supplier(message, chat_user, chat_name, 0.0)
             return
 
+    # Direct text shortcut to reorder product slots, e.g. "15 ke 1", "5 -> 2", "pindah 10 ke 1"
+    plain_text = (message.text or "").strip()
+    move_match = re.match(
+        r"^(?:pindah|geser|urutan|move)?\s*#?(\d+)\s*(?:ke|to|->|=>)\s*#?(\d+)$",
+        plain_text,
+        re.IGNORECASE,
+    )
+    if move_match:
+        from_pos = int(move_match.group(1))
+        to_pos = int(move_match.group(2))
+        _, reply_text, kb = await _execute_move_by_slots(from_pos, to_pos)
+        await message.answer(reply_text, reply_markup=kb, parse_mode=ParseMode.HTML)
+        return
+
     # Check if text looks like username / format: @user | name | balance
     if "@" in text or "t.me/" in text:
         parts = [p.strip() for p in text.split("|")]
@@ -1386,8 +1571,8 @@ async def on_smart_supplier_input(message: Message):
         # Friendly response for unhandled text / greeting
         await message.answer(
             f"👋 *Halo Admin HeyAlk!*\n\n"
-            f"Pesan `{text}` diterima. Gunakan menu kontrol atau klik tombol di bawah untuk mengelola toko:",
-            reply_markup=main_admin_keyboard(),
+            f"Pesan `{text}` diterima. Gunakan menu kontrol atau ketik `15 ke 1` untuk atur urutan produk, atau klik tombol di bawah:",
+            reply_markup=admin_main_menu_keyboard(),
             parse_mode=ParseMode.MARKDOWN,
         )
 
@@ -3430,43 +3615,120 @@ async def cb_set_sync_interval(callback: CallbackQuery):
         pass
 
 
+@router.callback_query(F.data.startswith("adm:reorder_menu"))
+async def cb_reorder_menu(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    admin_pending_input.pop(callback.from_user.id, None)
+    parts = callback.data.split(":")
+    page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
+    text, kb = await _build_reorder_view(page=page)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("adm_reorder:page:"))
+async def cb_reorder_page(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    page = int(callback.data.split(":")[2])
+    text, kb = await _build_reorder_view(page=page)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("adm_reorder:select:"))
+async def cb_reorder_select(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    parts = callback.data.split(":")
+    prod_id = int(parts[2])
+    slot_num = int(parts[3])
+    page = int(parts[4]) if len(parts) > 4 else 0
+
+    prod = await db.get_product(prod_id)
+    if not prod:
+        await callback.answer("❌ Produk tidak ditemukan.", show_alert=True)
+        return
+
+    all_prods = await db.get_all_products(enabled_only=True)
+    total = len(all_prods)
+    admin_pending_input[callback.from_user.id] = {
+        "action": "move_product",
+        "product_id": prod_id,
+        "from_pos": slot_num,
+        "page": page,
+    }
+    dur = f" ({html.escape(prod.duration)})" if prod.duration else ""
+    prompt_text = (
+        f"📌 <b>PINDAHKAN URUTAN PRODUK</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"📦 <b>Produk:</b> {prod.emoji or '📦'} <b>{html.escape(prod.name)}{dur}</b>\n"
+        f"📍 <b>Posisi Saat Ini:</b> <b>Slot #{slot_num}</b> (dari {total} produk)\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"Silakan ketik <b>angka urutan baru</b> yang Anda inginkan (<code>1</code> s/d <code>{total}</code>):\n\n"
+        f"💡 Contoh: Ketik <code>1</code> untuk memindahkannya ke posisi teratas <b>Slot #1 Halaman 1</b>.\n"
+        f"✨ <i>Produk lainnya akan otomatis bergeser menyesuaikan!</i>"
+    )
+    cancel_kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="↩️ Batal & Kembali ke Daftar Urutan", callback_data=f"adm:reorder_menu:{page}")]
+    ])
+    await callback.message.answer(prompt_text, reply_markup=cancel_kb, parse_mode=ParseMode.HTML)
+    await callback.answer()
+
+
+@router.callback_query(F.data == "adm_reorder:reset")
+async def cb_reorder_reset(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    await db.set_setting("catalog_custom_pins", "[]")
+    await db.set_setting("catalog_order_preset", "stock_popular")
+    db.clear_products_cache()
+    notice = "🔄 <b>Urutan produk berhasil di-reset ke urutan Populer Default!</b>"
+    text, kb = await _build_reorder_view(page=0, notice=notice)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    await callback.answer("✅ Urutan di-reset!")
+
+
 @router.callback_query(F.data == "adm:sync_now")
 async def cb_sync_now(callback: CallbackQuery):
-    await callback.answer("🔄 Sedang sinkronisasi multi-supplier live...", show_alert=False)
+    await callback.answer("🔄 Sedang sinkronisasi 4 multi-supplier live...", show_alert=False)
     status_msg = await callback.message.answer(
-        "🔄 <b>SEDANG MELAKUKAN SYNC MULTI-SUPPLIER...</b>\n"
+        "🔄 <b>SEDANG MELAKUKAN SYNC 4 MULTI-SUPPLIER...</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
-        "Menghubungi API DigitalCore &amp; Prime Digital AI...\n"
+        "Menghubungi API DigitalCore, Prime Digital, Blaze OTT &amp; Nexvora...\n"
         "Mohon tunggu beberapa detik ⏳",
         parse_mode=ParseMode.HTML,
     )
     try:
-        stats = await perform_multi_supplier_sync(db, digitalcore_client, prime_client)
-        total = stats.get("total", 0)
-        dc = stats.get("dc", 0)
-        prime = stats.get("prime", 0)
-        restocked = stats.get("restocked", 0)
-        changes = stats.get("changes", 0)
-        dc_bal = stats.get("dc_bal", 0.0)
-        prime_bal = stats.get("prime_bal", 0.0)
-
-        res_text = (
-            f"✅ <b>SINKRONISASI MULTI-SUPPLIER SELESAI!</b>\n"
-            f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"📦 <b>Total Produk Tersinkron:</b> {total} produk\n"
-            f"• 🏢 DigitalCore: {dc} produk (Saldo: ${dc_bal:.2f})\n"
-            f"• 💎 Prime Digital: {prime} produk (Saldo: ${prime_bal:.2f})\n\n"
-            f"🔄 <b>Perubahan Stok:</b> {changes} item ({restocked} restock)\n"
-            f"🕐 <b>Waktu:</b> {stats.get('timestamp', '-')}\n"
-            f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"💡 <i>Katalog produk di Store Bot pembeli (@heyalkstore_bot) sudah diperbarui otomatis.</i>"
+        stats = await perform_multi_supplier_sync(
+            db,
+            digitalcore_client,
+            prime_client,
+            blaze_client=blaze_client,
+            nexvora_client=nexvora_client,
         )
+        res_text = _format_sync_summary_html(stats, title="SINKRONISASI 4 MULTI-SUPPLIER SELESAI!")
         sync_kb = InlineKeyboardMarkup(inline_keyboard=[
             [
                 InlineKeyboardButton(text="⏱️ Atur Waktu Sync", callback_data="adm:sync_interval_menu"),
                 InlineKeyboardButton(text="📦 Kelola Produk & Stok", callback_data="adm:products_screen"),
             ],
             [
+                InlineKeyboardButton(text="🔢 Atur Urutan Produk", callback_data="adm:reorder_menu:0"),
                 InlineKeyboardButton(text="↩️ Menu Utama Admin", callback_data="adm:menu"),
             ]
         ])
@@ -4379,34 +4641,22 @@ async def cmd_scan_sync(message: Message):
     if not is_admin(message.from_user.id):
         return
     status_msg = await message.answer(
-        "🔄 <b>SEDANG MELAKUKAN SYNC &amp; SCAN STOK REAL-TIME...</b>\n"
+        "🔄 <b>SEDANG MELAKUKAN SYNC &amp; SCAN 4 SUPPLIER REAL-TIME...</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
-        "Menghubungi API DigitalCore &amp; Prime Digital...\n"
+        "Menghubungi API DigitalCore, Prime Digital, Blaze OTT &amp; Nexvora...\n"
         "Mohon tunggu beberapa detik ⏳",
         parse_mode=ParseMode.HTML,
     )
     try:
         from core.sync import perform_multi_supplier_sync
-        stats = await perform_multi_supplier_sync(db, digitalcore_client, prime_client)
-        total = stats.get("total", 0)
-        dc = stats.get("dc", 0)
-        prime = stats.get("prime", 0)
-        restocked = stats.get("restocked", 0)
-        changes = stats.get("changes", 0)
-        dc_bal = stats.get("dc_bal", 0.0)
-        prime_bal = stats.get("prime_bal", 0.0)
-
-        res_text = (
-            f"✅ <b>SINKRONISASI STOK SELESAI!</b>\n"
-            f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"📦 <b>Total Produk Tersinkron:</b> {total} produk\n"
-            f"• DigitalCore: {dc} produk (Saldo: ${dc_bal:.2f})\n"
-            f"• Prime Digital: {prime} produk (Saldo: ${prime_bal:.2f})\n\n"
-            f"🔄 <b>Perubahan Stok:</b> {changes} item ({restocked} restock)\n"
-            f"🕐 <b>Waktu:</b> {stats.get('timestamp', '-')}\n"
-            f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"💡 <i>Katalog produk di Store Bot pembeli (@heyalkstore_bot) sudah diperbarui otomatis.</i>"
+        stats = await perform_multi_supplier_sync(
+            db,
+            digitalcore_client,
+            prime_client,
+            blaze_client=blaze_client,
+            nexvora_client=nexvora_client,
         )
+        res_text = _format_sync_summary_html(stats, title="SINKRONISASI STOK 4 SUPPLIER SELESAI!")
         await status_msg.edit_text(res_text, reply_markup=back_to_admin_menu_keyboard(), parse_mode=ParseMode.HTML)
     except Exception as e:
         logger.error(f"Command scan error: {e}")
@@ -4468,18 +4718,23 @@ async def cb_adm_cmd_sync(callback: CallbackQuery):
         await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
         return
 
-    await callback.answer("🔄 Menjalankan sinkronisasi multi-supplier...", show_alert=False)
+    await callback.answer("🔄 Menjalankan sinkronisasi 4 multi-supplier...", show_alert=False)
     try:
         from core.sync import perform_multi_supplier_sync
-        stats = await perform_multi_supplier_sync(db, digitalcore_client, prime_client)
+        stats = await perform_multi_supplier_sync(
+            db,
+            digitalcore_client,
+            prime_client,
+            blaze_client=blaze_client,
+            nexvora_client=nexvora_client,
+        )
         from core.stock_batcher import stock_batch_manager
-        # If there are pending changes, dispatch them immediately
+        # If there are pending changes, dispatch them immediately (to Store Bot per user preference)
         bid = await stock_batch_manager.dispatch_batch(force=True)
         if not bid:
             await callback.message.answer(
-                f"✅ <b>Sinkronisasi Selesai</b>\n"
-                f"Total {stats.get('total', 0)} produk dicek. Tidak ada perubahan stok baru.",
-                parse_mode=ParseMode.HTML
+                _format_sync_summary_html(stats, title="SINKRONISASI 4 SUPPLIER SELESAI"),
+                parse_mode=ParseMode.HTML,
             )
     except Exception as e:
         logger.error(f"Error in batch sync button: {e}")
