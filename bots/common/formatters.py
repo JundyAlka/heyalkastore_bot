@@ -29,9 +29,26 @@ def format_welcome_message(lang: str = "id", name: str = "", username: str = "")
     return get_panel_desc("main", lang=lang, name=name, username=username)
 
 
+def is_preorder_product(product: Product) -> bool:
+    """Return True if product uses manual Pre-Order (PO) fulfillment rather than instant automated dispatch."""
+    if not product:
+        return False
+    sup = (getattr(product, "supplier_id", "") or "").lower()
+    name_l = (getattr(product, "name", "") or "").lower()
+    desc_l = (getattr(product, "description", "") or "").lower()
+    return (
+        sup in ("manual", "custom", "self")
+        or bool(re.search(r"\bpo\b", name_l))
+        or desc_l.startswith("po ")
+        or "pre-order" in desc_l
+        or "pre order" in desc_l
+    )
+
+
 def calc_quantity_pricing(product: Product, quantity: int, usd_rate: float = 16300.0) -> dict:
     """
     Calculate discounted tiered pricing for any quantity.
+    Pre-Order / manual tight-margin items skip default bulk discounts so profit margin stays intact.
     Returns unit and total prices in USD and rounded IDR (thousands).
     """
     import math
@@ -56,7 +73,11 @@ def calc_quantity_pricing(product: Product, quantity: int, usd_rate: float = 163
         unit_supp_usd = round(raw_tier_p, 2)
         discount_pct = int(round((1.0 - ratio) * 100))
     else:
-        if qty >= 25:
+        # Keep unit price fixed for manual / Pre-Order items without explicit wholesale tiers
+        if is_preorder_product(product):
+            ratio = 1.0
+            discount_pct = 0
+        elif qty >= 25:
             ratio = 0.88  # 12% discount
             discount_pct = 12
         elif qty >= 10:
@@ -77,7 +98,11 @@ def calc_quantity_pricing(product: Product, quantity: int, usd_rate: float = 163
     profit_usd = round(total_our_usd - total_supp_usd, 2)
 
     unit_idr = int(math.ceil(unit_our_usd * usd_rate / 1000.0) * 1000)
-    total_idr = int(math.ceil(total_our_usd * usd_rate / 1000.0) * 1000)
+    if is_preorder_product(product) and discount_pct == 0:
+        # Keep exact multiple of single-unit IDR price (e.g. 5x Rp75.000 = Rp375.000)
+        total_idr = unit_idr * qty
+    else:
+        total_idr = int(math.ceil(total_our_usd * usd_rate / 1000.0) * 1000)
 
     return {
         "quantity": qty,
@@ -213,7 +238,7 @@ def format_product_detail(product: Product, lang: str = "id", usd_rate: float = 
             disc_pct = int(round((1.0 - (tier_usd / max(0.01, product.our_price))) * 100))
             disc_tag = (f" <i>(Hemat {disc_pct}%)</i>" if lang == "id" else f" <i>(Save {disc_pct}%)</i>") if disc_pct > 0 else ""
             wholesale_lines.append(f"• <b>{min_q}+ {unit_lbl}</b> ➜ <b>{tier_idr_str}</b> <code>(${tier_usd:.2f})</code>{disc_tag}")
-    elif product.our_price > 0:
+    elif product.our_price > 0 and not is_preorder_product(product):
         discounts = [(5, 0.95, 5), (10, 0.92, 8), (25, 0.88, 12)]
         for min_q, ratio, disc_pct in discounts:
             tier_usd = round(product.our_price * ratio, 2)
@@ -242,7 +267,22 @@ def format_product_detail(product: Product, lang: str = "id", usd_rate: float = 
             clean_features.append(safe_telegram_html(f_clean))
 
     if not clean_features:
-        if lang == "en":
+        if is_preorder_product(product):
+            if lang == "en":
+                clean_features = [
+                    "⏳ <b>Pre-Order (PO 1–3 Days):</b> Processed manually by Admin after payment",
+                    "🔐 <b>Private Account:</b> Dedicated private account credentials",
+                    "⏱️ <b>Login Check Warranty:</b> 10-minute initial verification upon delivery",
+                    "🛡️ <b>Trusted &amp; Reliable:</b> 24/7 dedicated customer support",
+                ]
+            else:
+                clean_features = [
+                    "⏳ <b>Pre-Order (PO 1–3 Hari):</b> Diproses manual oleh Admin setelah order masuk",
+                    "🔐 <b>Akun Private:</b> Akun khusus pribadi (Email—Pass—2FA)",
+                    "⏱️ <b>Garansi Cek Awal:</b> Garansi 10 menit saat produk terkirim",
+                    "🛡️ <b>Amanah &amp; Terpercaya:</b> Layanan bantuan customer support 24/7",
+                ]
+        elif lang == "en":
             clean_features = [
                 "💎 <b>100% Legal &amp; Private:</b> Official warranty during active period",
                 "⚡ <b>Instant Delivery:</b> Automated credentials delivery within seconds",
@@ -332,10 +372,17 @@ def format_product_detail(product: Product, lang: str = "id", usd_rate: float = 
         lines.append("<blockquote>" + "\n".join(wholesale_lines) + "</blockquote>")
         lines.append("")
 
-    # Stock Note / Auto delivery note
+    # Stock Note / Auto delivery or Pre-Order note
     if product.stock <= 0:
         notify_msg = "🔔 <b>Dapatkan notifikasi otomatis saat produk ini restock kembali.</b>" if lang == "id" else "🔔 <b>Get notified automatically when this product restocks.</b>"
         lines.append(notify_msg)
+    elif is_preorder_product(product):
+        po_msg = (
+            "⏳ <i>Produk Sistem Pre-Order (PO 1–3 Hari): Pesanan diproses manual oleh Admin setelah pembayaran diverifikasi.</i>"
+            if lang == "id" else
+            "⏳ <i>Pre-Order Item (PO 1–3 Days): Order is manually processed and delivered by Admin after payment verification.</i>"
+        )
+        lines.append(po_msg)
     else:
         delivered_msg = "⚡ <i>Data akun dikirim otomatis ke Telegram Anda segera setelah pembayaran diverifikasi.</i>" if lang == "id" else "⚡ <i>Account details sent automatically to this chat right after payment verification.</i>"
         lines.append(delivered_msg)

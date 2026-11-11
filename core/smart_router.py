@@ -137,6 +137,8 @@ def extract_canonical_key(name: str, duration: str = "", category: str = "") -> 
         brand = "notion_business" if "business" in n else ("notion_plus" if "plus" in n else "notion")
     elif "canva" in n:
         brand = "canva_admin" if ("admin" in n or "panel" in n) else "canva"
+    elif "gpt" in n and "po" in n and "chatgpt" not in n:
+        brand = "gpt_plus_po"
     elif "adobe" in n:
         brand = "adobe_express" if "express" in n else "adobe"
     elif "autodesk" in n:
@@ -296,6 +298,7 @@ async def run_smart_routing_optimization(db: Database) -> dict:
         }
 
     all_prods = await db.get_all_products(enabled_only=False)
+    always_ids = await db.get_always_enabled_ids()
     clusters_map: dict[str, list[Product]] = {}
 
     for p in all_prods:
@@ -321,12 +324,19 @@ async def run_smart_routing_optimization(db: Database) -> dict:
 
         in_stock_variants = [p for p in eligible_prods if p.stock > 0]
         in_stock_variants.sort(key=lambda x: (x.supplier_price if x.supplier_price > 0 else 9999.0, x.our_price))
+        always_variants = [p for p in eligible_prods if p.id in always_ids]
 
         cheapest_overall = min(
             eligible_prods,
             key=lambda x: (x.supplier_price if x.supplier_price > 0 else 9999.0, x.our_price),
         )
-        winner = in_stock_variants[0] if in_stock_variants else cheapest_overall
+        if in_stock_variants:
+            winner = in_stock_variants[0]
+        elif always_variants:
+            # Keep admin-designated always-on product active even when all variants hit stock=0
+            winner = always_variants[0]
+        else:
+            winner = cheapest_overall
         is_failover_substitute = (winner.id != cheapest_overall.id and cheapest_overall.stock <= 0 and winner.stock > 0)
 
         # Ensure winner is enabled

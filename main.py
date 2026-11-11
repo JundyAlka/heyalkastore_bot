@@ -613,6 +613,31 @@ async def main():
 
     engine.set_balance_alert_callback(on_balance_alert)
 
+    # ── Manual / Pre-Order Admin Notification Callback ───────────
+    async def on_order_notification(order, custom_text: str):
+        if not stock_bot or not ADMIN_USER_ID:
+            return
+        from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+        kb = InlineKeyboardMarkup(inline_keyboard=[
+            [
+                InlineKeyboardButton(text="⚡ Kirim Akun ke Pembeli", callback_data=f"adm_ord:manual_prompt:{order.id}"),
+            ],
+            [
+                InlineKeyboardButton(text="🔍 Rincian Pesanan", callback_data=f"adm_ord:view:{order.id}"),
+            ],
+        ])
+        try:
+            await stock_bot.send_message(
+                ADMIN_USER_ID,
+                custom_text,
+                reply_markup=kb,
+                parse_mode=ParseMode.HTML,
+            )
+        except Exception as e:
+            logger.error(f"Failed to send manual order notification to admin: {e}")
+
+    engine.set_order_notification_callback(on_order_notification)
+
     # ── Initialize Userbot Worker ───────────────────────────
     worker = None
     from config.settings import TELEGRAM_API_ID, TELEGRAM_API_HASH

@@ -2212,8 +2212,14 @@ async def execute_balance_checkout(
     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
     if res.get("success"):
+        is_manual_po = res.get("reason") == "awaiting_manual_dispatch"
         # Instant delivery succeeded (main.py on_order_delivered sends credentials to user)
         if lang == "en":
+            status_note = (
+                "⏳ <i>Your Pre-Order / Manual item is now queued and being processed by Admin (est. 1–3 days). Account details will be sent to this chat once ready!</i>"
+                if is_manual_po else
+                "⚡ <i>Your official license / account credentials have been delivered in the message below! Please check this chat.</i> 👇"
+            )
             success_card = (
                 "🎉 <b>PURCHASE WITH BALANCE SUCCESSFUL!</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
@@ -2223,7 +2229,7 @@ async def execute_balance_checkout(
                 f"💰 <b>Total Paid:</b> <b>{price_idr_str}</b>\n"
                 f"💳 <b>Remaining Balance:</b> <b>{remain_idr_str}</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n\n"
-                "⚡ <i>Your official license / account credentials have been delivered in the message below! Please check this chat.</i> 👇"
+                f"{status_note}"
             )
             success_kb = InlineKeyboardMarkup(inline_keyboard=[
                 [InlineKeyboardButton(text="🛍️ Shop More", callback_data="menu:browse")],
@@ -2231,6 +2237,11 @@ async def execute_balance_checkout(
                 [InlineKeyboardButton(text="🏠 Main Menu", callback_data="menu:main")],
             ])
         else:
+            status_note = (
+                "⏳ <i>Pesanan Pre-Order / Manual Anda telah diterima dan sedang diproses Admin (estimasi 1–3 hari). Detail akun akan langsung dikirim ke chat ini setelah selesai!</i>"
+                if is_manual_po else
+                "⚡ <i>Data akun / lisensi resmi Anda telah dikirimkan pada pesan di bawah ini! Silakan cek chat ini.</i> 👇"
+            )
             success_card = (
                 "🎉 <b>PEMBELIAN DENGAN SALDO BERHASIL!</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
@@ -2240,7 +2251,7 @@ async def execute_balance_checkout(
                 f"💰 <b>Total Bayar:</b> <b>{price_idr_str}</b>\n"
                 f"💳 <b>Sisa Saldo Anda:</b> <b>{remain_idr_str}</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n\n"
-                "⚡ <i>Data akun / lisensi resmi Anda telah dikirimkan pada pesan di bawah ini! Silakan cek chat ini.</i> 👇"
+                f"{status_note}"
             )
             success_kb = InlineKeyboardMarkup(inline_keyboard=[
                 [InlineKeyboardButton(text="🛍️ Belanja Lagi", callback_data="menu:browse")],
@@ -3234,7 +3245,12 @@ async def cb_payment_confirm(callback: CallbackQuery):
                     await callback.message.delete()
                 except Exception:
                     pass
-                await callback.answer("⚡ Pembayaran diverifikasi otomatis & pesanan telah dikirim!", show_alert=True)
+                alert_msg = (
+                    "⏳ Pembayaran diterima! Pesanan Pre-Order diproses Admin (est. 1–3 hari)."
+                    if res.get("reason") == "awaiting_manual_dispatch"
+                    else "⚡ Pembayaran diverifikasi otomatis & pesanan telah dikirim!"
+                )
+                await callback.answer(alert_msg, show_alert=True)
                 return
 
     # Update order status to AWAITING_VERIFICATION

@@ -495,6 +495,17 @@ class Database:
         row = await cursor.fetchone()
         new_prod_id = row["id"] if row else 0
 
+        # Ensure pinned "always enabled even when out of stock" products stay enabled
+        if new_prod_id:
+            always_ids = await self.get_always_enabled_ids()
+            if new_prod_id in always_ids:
+                await self.db.execute(
+                    "UPDATE products SET enabled=1, auto_disabled_reason='' WHERE id=? AND (enabled=0 OR COALESCE(auto_disabled_reason, '') != '')",
+                    (new_prod_id,)
+                )
+                await self.db.commit()
+                self._products_cache.clear()
+
         # Auto-prepend newly added product to Slot #1 Halaman 1 so owner & customers see it right away!
         if is_brand_new and new_prod_id:
             try:
@@ -718,24 +729,67 @@ class Database:
         await self.db.commit()
         self._products_cache.clear()
 
+    async def get_always_enabled_ids(self) -> set[int]:
+        """Return set of product IDs that must remain enabled even when stock hits 0."""
+        raw = await self.get_setting("always_enabled_product_ids", "[]")
+        try:
+            data = json.loads(raw) if raw else []
+            return {int(pid) for pid in data}
+        except Exception:
+            return set()
+
+    async def set_product_always_enabled(self, product_id: int, always_enabled: bool = True):
+        """Pin/unpin a product ID so sync/orphan cleanup never auto-disables it when out of stock."""
+        ids = await self.get_always_enabled_ids()
+        if always_enabled:
+            ids.add(int(product_id))
+            await self.update_product_status(product_id, True, reason="")
+        else:
+            ids.discard(int(product_id))
+        await self.set_setting("always_enabled_product_ids", json.dumps(sorted(ids)))
+        self.clear_products_cache()
+
     async def mark_orphaned_products(self, supplier_id: str, valid_slugs: list[str]) -> int:
         """
         Mark products from supplier_id not present in valid_slugs as out-of-stock (0) & orphaned.
-        Preserves manual/smart_router disabled reasons so only orphaned items auto-recover upon restock.
+        Preserves manual/smart_router disabled reasons so only orphaned items auto-recover upon restock,
+        and keeps always_enabled_product_ids active (enabled=1) even at stock=0.
         """
         if not valid_slugs:
             return 0
         placeholders = ",".join("?" for _ in valid_slugs)
-        cursor = await self.db.execute(
-            f"""UPDATE products SET stock=0, enabled=0,
-                    auto_disabled_reason=CASE
-                        WHEN COALESCE(auto_disabled_reason, '') IN ('', 'orphaned') THEN 'orphaned'
-                        ELSE auto_disabled_reason
-                    END
-                WHERE supplier_id=? AND supplier_product_id NOT IN ({placeholders})
-                  AND (stock > 0 OR enabled = 1 OR COALESCE(auto_disabled_reason, '') = '')""",
-            (supplier_id, *valid_slugs),
-        )
+        always_ids = sorted(await self.get_always_enabled_ids())
+
+        if always_ids:
+            aid_ph = ",".join("?" for _ in always_ids)
+            await self.db.execute(
+                f"""UPDATE products SET stock=0, enabled=1, auto_disabled_reason=''
+                    WHERE supplier_id=? AND supplier_product_id NOT IN ({placeholders})
+                      AND id IN ({aid_ph})""",
+                (supplier_id, *valid_slugs, *always_ids),
+            )
+            cursor = await self.db.execute(
+                f"""UPDATE products SET stock=0, enabled=0,
+                        auto_disabled_reason=CASE
+                            WHEN COALESCE(auto_disabled_reason, '') IN ('', 'orphaned') THEN 'orphaned'
+                            ELSE auto_disabled_reason
+                        END
+                    WHERE supplier_id=? AND supplier_product_id NOT IN ({placeholders})
+                      AND id NOT IN ({aid_ph})
+                      AND (stock > 0 OR enabled = 1 OR COALESCE(auto_disabled_reason, '') = '')""",
+                (supplier_id, *valid_slugs, *always_ids),
+            )
+        else:
+            cursor = await self.db.execute(
+                f"""UPDATE products SET stock=0, enabled=0,
+                        auto_disabled_reason=CASE
+                            WHEN COALESCE(auto_disabled_reason, '') IN ('', 'orphaned') THEN 'orphaned'
+                            ELSE auto_disabled_reason
+                        END
+                    WHERE supplier_id=? AND supplier_product_id NOT IN ({placeholders})
+                      AND (stock > 0 OR enabled = 1 OR COALESCE(auto_disabled_reason, '') = '')""",
+                (supplier_id, *valid_slugs),
+            )
         await self.db.commit()
         self._products_cache.clear()
         return cursor.rowcount

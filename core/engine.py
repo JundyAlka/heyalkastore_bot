@@ -23,6 +23,7 @@ class OrderEngine:
         # Callbacks for inter-component communication
         self._on_buy_from_supplier: Optional[Callable] = None
         self._on_order_delivered: Optional[Callable] = None
+        self._on_order_notification: Optional[Callable] = None
         self._on_stock_alert: Optional[Callable] = None
         self._on_balance_alert: Optional[Callable] = None
         self._pending_deliveries: dict[str, int] = {}  # Maps supplier message context → order_id
@@ -60,6 +61,10 @@ class OrderEngine:
     def set_delivery_callback(self, callback: Callable[..., Awaitable]):
         """Set callback when order is delivered to customer."""
         self._on_order_delivered = callback
+
+    def set_order_notification_callback(self, callback: Callable[..., Awaitable]):
+        """Set callback to notify admin for manual/PO order dispatches."""
+        self._on_order_notification = callback
 
     def set_stock_alert_callback(self, callback: Callable[..., Awaitable]):
         """Set callback for stock alerts."""
@@ -117,6 +122,9 @@ class OrderEngine:
         Check real upstream supplier balance before attempting automated purchase.
         Returns (is_sufficient, current_balance, supplier_name).
         """
+        if supplier_id in ("manual", "custom", "self"):
+            return (True, 999999.0, "Stok Mandiri / Pre-Order (Heyalk Store)")
+
         if supplier_id == "digitalcore" and self.digitalcore_client:
             try:
                 me = await self.digitalcore_client.get_me()
@@ -281,28 +289,56 @@ class OrderEngine:
                     await self.db.update_product_stock_by_id(p_item.id, new_stk)
                     logger.info(f"Product #{p_item.id} stock decremented: {p_item.stock} -> {new_stk} (Order #{order.id})")
 
-            # ── 2x. Manual / Custom Stock Supplier ────────────────
+            # ── 2x. Manual / Custom Stock / Pre-Order Supplier ─────
             if order.supplier_id in ("manual", "custom", "self"):
-                logger.info(f"Fulfilling order #{order.id} for manual/custom product {order.supplier_product_id}")
+                logger.info(f"Handling manual/PO order #{order.id} for product {order.supplier_product_id}")
                 p_item = await self.db.get_product(order.product_id)
+                is_po_item = bool(
+                    p_item and (
+                        "po" in (p_item.name or "").lower().split()
+                        or (p_item.description or "").strip().lower().startswith("po ")
+                    )
+                )
                 delivery_note = ""
                 if p_item and p_item.terms and isinstance(p_item.terms, list) and len(p_item.terms) > 0:
-                    delivery_note = "\n".join(p_item.terms).strip()
-                elif p_item and p_item.supplier_description:
-                    delivery_note = p_item.supplier_description.strip()
+                    joined = "\n".join(p_item.terms).strip()
+                    if joined.startswith("AUTO_DELIVER:"):
+                        delivery_note = joined[len("AUTO_DELIVER:"):].strip()
+                    elif not is_po_item and len(joined) > 3:
+                        delivery_note = joined
 
-                if delivery_note and len(delivery_note) > 3:
+                if delivery_note:
                     await self.handle_supplier_delivery(order.supplier_id, delivery_data=delivery_note, order_id=order.id)
                     return {"success": True, "reason": "delivered", "data": delivery_note}
-                else:
-                    await self.db.update_order_status(order.id, OrderStatus.PROCESSING, notes=f"Manual dispatch pending for custom item {order.supplier_product_id}")
-                    if self._on_order_notification:
-                        p_name = p_item.name if p_item else order.supplier_product_id
-                        try:
-                            await self._on_order_notification(order, f"📦 <b>PESANAN PRODUK CUSTOM #{order.id}</b>: ({p_name})\nMenunggu pengiriman manual oleh Admin di Dashboard.")
-                        except Exception:
-                            pass
-                    return {"success": True, "reason": "awaiting_manual_dispatch"}
+
+                await self.db.update_order_status(
+                    order.id,
+                    OrderStatus.PROCESSING,
+                    notes=f"Pre-Order / Manual dispatch pending for {order.supplier_product_id}",
+                )
+                order.status = OrderStatus.PROCESSING
+                await self.notify_customer_order_queued(order, product=p_item, is_preorder=True)
+                if self._on_order_notification:
+                    p_name = p_item.display_name() if p_item else order.supplier_product_id
+                    cust_disp = (
+                        f"@{html.escape(order.customer_username)}"
+                        if order.customer_username
+                        else f"ID: <code>{order.customer_id}</code>"
+                    )
+                    try:
+                        await self._on_order_notification(
+                            order,
+                            f"⏳ <b>PESANAN PRE-ORDER (PO) / MANUAL BARU #ORD-{order.id:06d}</b>\n"
+                            f"━━━━━━━━━━━━━━━━━━━━\n"
+                            f"📦 <b>Produk:</b> <b>{html.escape(p_name)}</b> (Qty: {order.quantity})\n"
+                            f"👤 <b>Pembeli:</b> {cust_disp}\n"
+                            f"💰 <b>Total Bayar:</b> <code>${order.our_price:.2f} USD</code>\n"
+                            f"━━━━━━━━━━━━━━━━━━━━\n"
+                            f"⚡ Pembayaran telah lunas. Klik <b>Kirim Akun ke Pembeli</b> begitu akun siap dikirim (estimasi PO 1–3 hari).",
+                        )
+                    except Exception as notif_err:
+                        logger.warning(f"Failed sending manual PO alert to admin for order #{order.id}: {notif_err}")
+                return {"success": True, "reason": "awaiting_manual_dispatch"}
 
             # ── 2a. DigitalCore REST API Supplier ────────────────
             if order.supplier_id == "digitalcore" and self.digitalcore_client:
@@ -510,10 +546,15 @@ class OrderEngine:
             await self.notify_customer_order_queued(order)
             return {"success": False, "reason": "exception", "error": str(e)}
 
-    async def notify_customer_order_queued(self, order: Order, product: Optional[Product] = None):
+    async def notify_customer_order_queued(
+        self,
+        order: Order,
+        product: Optional[Product] = None,
+        is_preorder: bool = False,
+    ):
         """
-        Notify customer that payment has been successfully received, and the order is in queue.
-        Gives admin a grace period to top-up supplier balance without alarming the customer.
+        Notify customer that payment has been successfully received, and the order is in queue
+        (or awaiting Pre-Order manual fulfillment by Admin in 1-3 days).
         """
         if not self._order_bot:
             return
@@ -524,24 +565,38 @@ class OrderEngine:
             prod_name = product.display_name() if product else f"Produk #{order.product_id}"
 
             from core.currency import get_usd_to_idr_rate
+            import math
             usd_rate = await get_usd_to_idr_rate(self.db)
-            amount_idr = int(round(order.our_price * usd_rate))
+            amount_idr = int(math.ceil(order.our_price * usd_rate / 1000.0) * 1000) if order.our_price > 0 else 0
             amt_str = f"Rp {amount_idr:,}".replace(",", ".")
 
             settings = await self.db.get_payment_settings()
             admin_username = settings.get("admin_contact_username", "heyalkaaaa").lstrip("@")
 
+            if is_preorder:
+                title_banner = "⏳ <b>PEMBAYARAN DITERIMA — PRE-ORDER (PO 1–3 HARI)</b>"
+                box_body = (
+                    f"<blockquote>⏳ <b>INFORMASI PRE-ORDER (PO):</b>\n"
+                    f"Pembayaran Anda telah berhasil kami terima. Pesanan Pre-Order Anda saat ini sedang diproses secara manual oleh Admin.\n\n"
+                    f"📦 <i>Estimasi pengiriman <b>1–3 hari kerja</b> (Format: Email—Pass—2FA). Data akun akan langsung dikirimkan otomatis ke chat Telegram ini segera setelah siap!</i></blockquote>\n\n"
+                )
+            else:
+                title_banner = "⏳ <b>PEMBAYARAN DITERIMA — PESANAN DALAM ANTRIAN</b>"
+                box_body = (
+                    f"<blockquote>📲 <b>INFORMASI PEMROSESAN AKUN / LISENSI:</b>\n"
+                    f"Pembayaran Anda telah berhasil kami terima. Saat ini pesanan Anda telah <b>masuk ke dalam antrian sistem</b> dan sedang disiapkan oleh server kami.\n\n"
+                    f"⏳ <i>Mohon menunggu sebentar (estimasi 5–15 menit). Data lisensi / akun resmi akan otomatis langsung dikirimkan ke chat Telegram ini segera setelah sistem selesai memproses antrian Anda!</i></blockquote>\n\n"
+                )
+
             msg = (
-                f"⏳ <b>PEMBAYARAN DITERIMA — PESANAN DALAM ANTRIAN</b>\n"
+                f"{title_banner}\n"
                 f"━━━━━━━━━━━━━━━━━━━━\n"
                 f"🧾 <b>ID Pesanan:</b> <code>#ORD-{order.id:06d}</code>\n"
                 f"📦 <b>Produk:</b> <b>{html.escape(prod_name)}</b>\n"
                 f"💰 <b>Total Pembayaran:</b> <b>{amt_str}</b> (<code>${order.our_price:.2f} USD</code>)\n"
                 f"⚡ <b>Status:</b> <b>✅ Pembayaran Berhasil &amp; Terverifikasi</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━━\n\n"
-                f"<blockquote>📲 <b>INFORMASI PEMROSESAN AKUN / LISENSI:</b>\n"
-                f"Pembayaran Anda telah berhasil kami terima. Saat ini pesanan Anda telah <b>masuk ke dalam antrian sistem</b> dan sedang disiapkan oleh server kami.\n\n"
-                f"⏳ <i>Mohon menunggu sebentar (estimasi 5–15 menit). Data lisensi / akun resmi akan otomatis langsung dikirimkan ke chat Telegram ini segera setelah sistem selesai memproses antrian Anda!</i></blockquote>\n\n"
+                f"{box_body}"
                 f"ℹ <i>Butuh bantuan atau info lebih lanjut? Silakan hubungi admin kami.</i>"
             )
 
