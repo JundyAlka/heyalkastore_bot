@@ -23,7 +23,7 @@ from core.menu_icons import safe_telegram_html, clean_button_text, format_tg_emo
 from config.settings import get_wib_now
 
 
-def format_welcome_message(lang: str = "id", name: str = "", username: str = "") -> str:
+def format_welcome_message(lang: str = "en", name: str = "", username: str = "") -> str:
     """Welcome message supporting rich Telegram HTML panel customization and user variables."""
     from core.bot_panels import get_panel_desc
     return get_panel_desc("main", lang=lang, name=name, username=username)
@@ -155,7 +155,7 @@ def fit_product_title(name: str, duration: str = "", max_chars: int = 34, is_cus
     return clean
 
 
-def format_product_button(product: Product, lang: str = "id", usd_rate: float = 16300.0) -> str:
+def format_product_button(product: Product, lang: str = "en", usd_rate: float = 16300.0) -> str:
     """
     Format product row button with clean, compact layout fitting mobile screens perfectly:
     [ ▶️ YouTube Premium 3M • 46rb [127] ]
@@ -184,7 +184,7 @@ def format_product_button(product: Product, lang: str = "id", usd_rate: float = 
     return f"{emoji} {title} • {price_tag} [{product.stock}]"
 
 
-def format_product_detail(product: Product, lang: str = "id", usd_rate: float = 16300.0) -> str:
+def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 16300.0) -> str:
     """
     Format product card matching authentic Telegram Supplier DS aesthetics:
     Uses native HTML blockquotes with vertical column borders, prominent IDR pricing,
@@ -390,7 +390,7 @@ def format_product_detail(product: Product, lang: str = "id", usd_rate: float = 
     return "\n".join(lines)
 
 
-def format_payment_selection_message(order: Order, product: Product, usd_rate: float = 16200.0, lang: str = "id") -> str:
+def format_payment_selection_message(order: Order, product: Product, usd_rate: float = 16200.0, lang: str = "en") -> str:
     """Message prompting customer to select payment method."""
     import math
     import re
@@ -446,7 +446,7 @@ def format_payment_selection_message(order: Order, product: Product, usd_rate: f
         )
 
 
-def format_payment_details_instruction(order: Order, product: Optional[Product], method: str, settings: dict, lang: str = "id") -> str:
+def format_payment_details_instruction(order: Order, product: Optional[Product], method: str, settings: dict, lang: str = "en") -> str:
     """Detailed payment instructions per method (QRIS, DANA, Bank) in native Telegram HTML."""
     import math
     import re
@@ -617,12 +617,12 @@ def format_restock_broadcast_message(product: Product, diff: int, new_stock: int
 
 
 
-def format_order_history_header(total_count: int, lang: str = "id") -> str:
+def format_order_history_header(total_count: int, lang: str = "en") -> str:
     """Header for order history list matching Screenshot 5."""
     return t("order_history_title", lang, count=total_count)
 
 
-def format_order_item_card(idx: int, order: Order, product_name: str, lang: str = "id", usd_rate: float = 16300.0) -> str:
+def format_order_item_card(idx: int, order: Order, product_name: str, lang: str = "en", usd_rate: float = 16300.0) -> str:
     """Format single order in history list with status badges and clear status notes."""
     number_emojis = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]
     emoji_idx = number_emojis[idx - 1] if 1 <= idx <= len(number_emojis) else f"{idx}."
@@ -713,7 +713,7 @@ def format_order_item_card(idx: int, order: Order, product_name: str, lang: str 
     return "\n".join(lines)
 
 
-def format_order_detail_view(order: Order, product: Product = None, lang: str = "id", usd_rate: float = 16300.0) -> str:
+def format_order_detail_view(order: Order, product: Product = None, lang: str = "en", usd_rate: float = 16300.0) -> str:
     """Full detail view of an order with credentials, status explanation, and actions."""
     is_topup = getattr(order, "supplier_id", "") == "topup" or getattr(order, "product_id", 0) == 0
     if is_topup:
@@ -889,7 +889,7 @@ def format_order_detail_view(order: Order, product: Product = None, lang: str = 
 
 
 def format_delivery_message(order: Order, delivery_data: str,
-                             product: Product = None, lang: str = "id") -> str:
+                             product: Product = None, lang: str = "en") -> str:
     """Format delivery message sent to customer."""
     raw_name = product.display_name() if product else f"Produk #{order.product_id}"
     product_name = translate_product_name(raw_name, lang=lang) if lang == "en" else raw_name

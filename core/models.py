@@ -151,7 +151,7 @@ class Customer:
     joined_at: Optional[datetime] = None
     last_order: Optional[datetime] = None
     is_banned: bool = False
-    lang: str = "id"
+    lang: str = "en"
     balance: float = 0.0
     api_key: str = ""
 

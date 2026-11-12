@@ -12,7 +12,7 @@ from core.menu_icons import get_button_icon
 
 
 def main_menu_keyboard(
-    lang: str = "id",
+    lang: str = "en",
     balance: float = 0.0,
     usd_rate: float = 16300.0,
     has_claimed_canva: bool = False,
@@ -99,7 +99,7 @@ def main_menu_keyboard(
     return InlineKeyboardMarkup(inline_keyboard=keyboard_rows)
 
 
-def canva_promo_claim_keyboard(invite_url: str, already_claimed: bool = False, lang: str = "id") -> InlineKeyboardMarkup:
+def canva_promo_claim_keyboard(invite_url: str, already_claimed: bool = False, lang: str = "en") -> InlineKeyboardMarkup:
     """Keyboard for Canva Pro promo claim screen with direct invite button, ignore option, and return to dashboard."""
     btn_link = "🔗 Buka Link Invite Canva Pro" if lang == "id" else "🔗 Open Canva Pro Invite"
     btn_catalog = "🛍️ Jelajahi Produk Toko" if lang == "id" else "🛍️ Explore Store Catalog"
@@ -116,7 +116,7 @@ def canva_promo_claim_keyboard(invite_url: str, already_claimed: bool = False, l
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def capcut_promo_claim_keyboard(invite_url: str = "", already_claimed: bool = False, lang: str = "id") -> InlineKeyboardMarkup:
+def capcut_promo_claim_keyboard(invite_url: str = "", already_claimed: bool = False, lang: str = "en") -> InlineKeyboardMarkup:
     """Keyboard for CapCut Pro promo claim screen with direct invite button, ignore option, and return to dashboard."""
     btn_link = "🌐 Buka Aplikasi / Web CapCut" if lang == "id" else "🌐 Open CapCut Web / App"
     btn_catalog = "🛍️ Jelajahi Produk Toko" if lang == "id" else "🛍️ Explore Store Catalog"
@@ -135,7 +135,7 @@ def capcut_promo_claim_keyboard(invite_url: str = "", already_claimed: bool = Fa
 
 
 def products_keyboard(products: list[Product], page: int = 0,
-                      per_page: int = 10, lang: str = "id",
+                      per_page: int = 10, lang: str = "en",
                       usd_rate: float = 16300.0,
                       active_cat: str = "all") -> InlineKeyboardMarkup:
     """
@@ -214,7 +214,7 @@ def products_keyboard(products: list[Product], page: int = 0,
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def product_detail_keyboard(product: Product, lang: str = "id", usd_rate: float = 16300.0, active_cat: str = "all") -> InlineKeyboardMarkup:
+def product_detail_keyboard(product: Product, lang: str = "en", usd_rate: float = 16300.0, active_cat: str = "all") -> InlineKeyboardMarkup:
     """
     Product detail layout with multi-quantity purchase buttons & discount ala Supplier DS:
     [ 🛍️ Beli 1x (Rp 19.000) ]   [ 🛍️ Beli 5x (Rp 90.000) ]
@@ -281,7 +281,7 @@ def product_detail_keyboard(product: Product, lang: str = "id", usd_rate: float 
 
 def order_history_keyboard(orders: list[Order], page: int = 0,
                            total_orders: int = 0, per_page: int = 5,
-                           lang: str = "id") -> InlineKeyboardMarkup:
+                           lang: str = "en") -> InlineKeyboardMarkup:
     """
     Order history keyboard matching Screenshot 5:
     Row 1: [ 1️⃣ ] [ 2️⃣ ] [ 3️⃣ ] [ 4️⃣ ] [ 5️⃣ ]
@@ -328,7 +328,7 @@ def order_history_keyboard(orders: list[Order], page: int = 0,
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def single_order_keyboard(order_id: int, lang: str = "id", order: Order = None) -> InlineKeyboardMarkup:
+def single_order_keyboard(order_id: int, lang: str = "en", order: Order = None) -> InlineKeyboardMarkup:
     """Single order receipt contextual actions matching order status."""
     from core.models import OrderStatus
     buttons = []
@@ -396,13 +396,13 @@ def single_order_keyboard(order_id: int, lang: str = "id", order: Order = None) 
 def language_selection_keyboard() -> InlineKeyboardMarkup:
     """Language switcher keyboard."""
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🇮🇩 Bahasa Indonesia (Default)", callback_data="set_lang:id")],
-        [InlineKeyboardButton(text="🇺🇸 English", callback_data="set_lang:en")],
-        [InlineKeyboardButton(text="↩️ Kembali / Back", callback_data="menu:main")],
+        [InlineKeyboardButton(text="🇺🇸 English (Default)", callback_data="set_lang:en")],
+        [InlineKeyboardButton(text="🇮🇩 Bahasa Indonesia", callback_data="set_lang:id")],
+        [InlineKeyboardButton(text="↩️ Back / Kembali", callback_data="menu:main")],
     ])
 
 
-def reseller_api_keyboard(lang: str = "id", admin_username: str = "heyalkaaaa") -> InlineKeyboardMarkup:
+def reseller_api_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa") -> InlineKeyboardMarkup:
     """Reseller API sub-menu keyboard (Coming Soon)."""
     contact_text = f"💬 Hubungi Admin @{admin_username}" if lang == "id" else f"💬 Contact Admin @{admin_username}"
     home_text = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
@@ -412,7 +412,7 @@ def reseller_api_keyboard(lang: str = "id", admin_username: str = "heyalkaaaa") 
     ])
 
 
-def balance_keyboard(lang: str = "id", admin_username: str = "heyalkaaaa", balance: float = 0.0) -> InlineKeyboardMarkup:
+def balance_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa", balance: float = 0.0) -> InlineKeyboardMarkup:
     """Balance & deposit keyboard with direct shopping CTA."""
     home_text = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
     shop_text = "🛍️ Lanjut Belanja di Katalog" if lang == "id" else "🛍️ Browse Products Catalog"
@@ -440,7 +440,7 @@ def balance_keyboard(lang: str = "id", admin_username: str = "heyalkaaaa", balan
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def topup_nominal_keyboard(lang: str = "id") -> InlineKeyboardMarkup:
+def topup_nominal_keyboard(lang: str = "en") -> InlineKeyboardMarkup:
     """Nominal selection keyboard for balance top-up."""
     home_text = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
     back_wallet = "↩️ Kembali ke Dompet" if lang == "id" else "↩️ Back to Wallet"
@@ -465,7 +465,7 @@ def topup_nominal_keyboard(lang: str = "id") -> InlineKeyboardMarkup:
     ])
 
 
-def topup_methods_keyboard(order_id: int, settings: dict, lang: str = "id") -> InlineKeyboardMarkup:
+def topup_methods_keyboard(order_id: int, settings: dict, lang: str = "en") -> InlineKeyboardMarkup:
     """Choose payment method keyboard for balance top-up."""
     buttons = []
     if settings.get("payment_qris_active", "1") == "1":
@@ -490,7 +490,7 @@ def topup_methods_keyboard(order_id: int, settings: dict, lang: str = "id") -> I
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def support_keyboard(lang: str = "id", admin_username: str = "heyalkaaaa") -> InlineKeyboardMarkup:
+def support_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa") -> InlineKeyboardMarkup:
     """Dedicated Support keyboard with direct Admin Telegram link."""
     home_text = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
     return InlineKeyboardMarkup(inline_keyboard=[
@@ -506,7 +506,7 @@ def support_keyboard(lang: str = "id", admin_username: str = "heyalkaaaa") -> In
     ])
 
 
-def notifications_keyboard(lang: str = "id", restock_enabled: bool = True, sound_enabled: bool = True) -> InlineKeyboardMarkup:
+def notifications_keyboard(lang: str = "en", restock_enabled: bool = True, sound_enabled: bool = True) -> InlineKeyboardMarkup:
     """Interactive notification preferences keyboard."""
     home_text = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
 
@@ -534,7 +534,7 @@ def notifications_keyboard(lang: str = "id", restock_enabled: bool = True, sound
     ])
 
 
-def notification_guide_keyboard(lang: str = "id") -> InlineKeyboardMarkup:
+def notification_guide_keyboard(lang: str = "en") -> InlineKeyboardMarkup:
     """Back button for notification device guide screen."""
     back_text = "↩️ Kembali ke Pengaturan Notifikasi" if lang == "id" else "↩️ Back to Notifications"
     home_text = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
@@ -544,7 +544,7 @@ def notification_guide_keyboard(lang: str = "id") -> InlineKeyboardMarkup:
     ])
 
 
-def payment_keyboard(order_id: int, lang: str = "id") -> InlineKeyboardMarkup:
+def payment_keyboard(order_id: int, lang: str = "en") -> InlineKeyboardMarkup:
     """Payment confirmation buttons."""
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(
@@ -558,7 +558,7 @@ def payment_keyboard(order_id: int, lang: str = "id") -> InlineKeyboardMarkup:
     ])
 
 
-def payment_methods_keyboard(order_id: int, settings: dict, lang: str = "id") -> InlineKeyboardMarkup:
+def payment_methods_keyboard(order_id: int, settings: dict, lang: str = "en") -> InlineKeyboardMarkup:
     """Choose payment method keyboard."""
     buttons = []
 
@@ -618,7 +618,7 @@ def payment_methods_keyboard(order_id: int, settings: dict, lang: str = "id") ->
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def payment_confirm_keyboard(order_id: int, method: str, lang: str = "id") -> InlineKeyboardMarkup:
+def payment_confirm_keyboard(order_id: int, method: str, lang: str = "en") -> InlineKeyboardMarkup:
     """Payment screen with confirmation and change method buttons."""
     buttons = []
     # If customer selected DANA or Bank, give 1-click switch to QRIS
@@ -649,7 +649,7 @@ def payment_confirm_keyboard(order_id: int, method: str, lang: str = "id") -> In
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def customer_order_delivered_keyboard(product_id: Optional[int] = None, lang: str = "id") -> InlineKeyboardMarkup:
+def customer_order_delivered_keyboard(product_id: Optional[int] = None, lang: str = "en") -> InlineKeyboardMarkup:
     """
     Interactive buttons sent below order delivery matching authentic Supplier DS layout:
     [ 🔄 Beli Lagi ]

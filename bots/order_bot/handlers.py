@@ -77,7 +77,7 @@ async def get_lang(user_id: int) -> str:
         lang = await db.get_customer_language(user_id)
         _LANG_CACHE[user_id] = lang
         return lang
-    return "id"
+    return "en"
 
 
 _NOTIFIED_PENDING_ORDERS: set[int] = set()
@@ -287,7 +287,7 @@ async def get_user_balance(user_id: int) -> float:
     return 0.0
 
 
-async def get_user_main_menu_keyboard(user_id: int, lang: str = "id", balance: float = 0.0, usd_rate: float = 16300.0) -> InlineKeyboardMarkup:
+async def get_user_main_menu_keyboard(user_id: int, lang: str = "en", balance: float = 0.0, usd_rate: float = 16300.0) -> InlineKeyboardMarkup:
     """Get main menu keyboard customized with Canva & CapCut Pro claim status for user."""
     try:
         canva_cfg = await db.get_canva_promo_settings()
@@ -324,7 +324,7 @@ async def get_user_main_menu_keyboard(user_id: int, lang: str = "id", balance: f
         return main_menu_keyboard(lang=lang, balance=balance, usd_rate=usd_rate)
 
 
-def format_new_member_welcome_message(name: str = "", username: str = "", lang: str = "id") -> str:
+def format_new_member_welcome_message(name: str = "", username: str = "", lang: str = "en") -> str:
     """Special welcoming banner message for new members before claiming free Canva Pro."""
     if lang == "en":
         return (
@@ -354,7 +354,7 @@ def format_new_member_welcome_message(name: str = "", username: str = "", lang: 
     )
 
 
-async def render_canva_claim_view(user_id: int, user_first_name: str, lang: str = "id", username: str = "", bot: Optional[Bot] = None) -> tuple[str, InlineKeyboardMarkup]:
+async def render_canva_claim_view(user_id: int, user_first_name: str, lang: str = "en", username: str = "", bot: Optional[Bot] = None) -> tuple[str, InlineKeyboardMarkup]:
     """Build text and keyboard for Canva Pro claim view."""
     cfg = await db.get_canva_promo_settings()
     is_enabled = cfg.get("enabled", "1") == "1"
@@ -512,7 +512,7 @@ async def render_canva_claim_view(user_id: int, user_first_name: str, lang: str 
         return text, kb
 
 
-async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str = "id", username: str = "", bot: Optional[Bot] = None) -> tuple[str, InlineKeyboardMarkup]:
+async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str = "en", username: str = "", bot: Optional[Bot] = None) -> tuple[str, InlineKeyboardMarkup]:
     """Build text and keyboard for CapCut Pro claim view with account credentials delivery."""
     cfg = await db.get_capcut_promo_settings()
     is_enabled = cfg.get("enabled", "1") == "1"
@@ -1729,7 +1729,7 @@ async def create_and_send_topup_flow(event, user_id: int, amount_idr: int):
             await event.answer(err_msg)
 
 
-async def render_notifications_view(user_id: int, lang: str = "id") -> tuple[str, InlineKeyboardMarkup]:
+async def render_notifications_view(user_id: int, lang: str = "en") -> tuple[str, InlineKeyboardMarkup]:
     """Render interactive Pusat Notifikasi screen with live customer preferences."""
     prefs = await db.get_user_notif_prefs(user_id)
     restock_on = prefs.get("restock", True)
@@ -1934,7 +1934,7 @@ async def cb_language_menu(callback: CallbackQuery):
 async def cb_set_language(callback: CallbackQuery):
     new_lang = callback.data.split(":")[1]
     if new_lang not in ("id", "en"):
-        new_lang = "id"
+        new_lang = "en"
     _LANG_CACHE[callback.from_user.id] = new_lang
     await db.set_customer_language(callback.from_user.id, new_lang)
     alert_msg = "✅ Bahasa aktif: Bahasa Indonesia 🇮🇩" if new_lang == "id" else "✅ Active language: English 🇺🇸"
@@ -2075,7 +2075,7 @@ async def execute_balance_checkout(
     user_id: int,
     target_message: Optional[Message] = None,
     callback: Optional[CallbackQuery] = None,
-    lang: str = "id"
+    lang: str = "en"
 ) -> bool:
     """
     Safely execute 1-click balance checkout:

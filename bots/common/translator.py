@@ -154,42 +154,42 @@ def translate_to_en(text: str) -> str:
     return res
 
 
-def translate_text(text: str, lang: str = "id") -> str:
+def translate_text(text: str, lang: str = "en") -> str:
     """Translate text if target language is English, else return original."""
     if not text or lang != "en":
         return text
     return translate_to_en(text)
 
 
-def translate_duration(duration: str, lang: str = "id") -> str:
+def translate_duration(duration: str, lang: str = "en") -> str:
     """Translate duration string (e.g. '1 Bulan' -> '1 Month')."""
     if not duration or lang != "en":
         return duration or ""
     return translate_to_en(duration)
 
 
-def translate_product_name(name: str, lang: str = "id") -> str:
+def translate_product_name(name: str, lang: str = "en") -> str:
     """Translate Indonesian terms in product title (e.g. '3 Bulan', 'Akun Baru')."""
     if not name or lang != "en":
         return name or ""
     return translate_to_en(name)
 
 
-def translate_feature_line(line: str, lang: str = "id") -> str:
+def translate_feature_line(line: str, lang: str = "en") -> str:
     """Translate a single feature line, preserving emojis and HTML formatting."""
     if not line or lang != "en":
         return line or ""
     return translate_to_en(line)
 
 
-def translate_description_line(line: str, lang: str = "id") -> str:
+def translate_description_line(line: str, lang: str = "en") -> str:
     """Translate a single bullet description line, preserving bullet symbols and emojis."""
     if not line or lang != "en":
         return line or ""
     return translate_to_en(line)
 
 
-def translate_description(desc: str, lang: str = "id") -> str:
+def translate_description(desc: str, lang: str = "en") -> str:
     """Translate multi-line description, processing line-by-line."""
     if not desc or lang != "en":
         return desc or ""
@@ -198,7 +198,7 @@ def translate_description(desc: str, lang: str = "id") -> str:
     return "\n".join(translated)
 
 
-def translate_category(category: str, lang: str = "id") -> str:
+def translate_category(category: str, lang: str = "en") -> str:
     """Translate category name to English."""
     if not category or lang != "en":
         return category or ""

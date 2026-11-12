@@ -418,7 +418,7 @@ class Database:
                 joined_at TEXT DEFAULT (datetime('now')),
                 last_order TEXT,
                 is_banned INTEGER DEFAULT 0,
-                lang TEXT DEFAULT 'id',
+                lang TEXT DEFAULT 'en',
                 balance REAL DEFAULT 0.0,
                 api_key TEXT DEFAULT ''
             );
@@ -517,7 +517,7 @@ class Database:
             pass
 
         for col, dtype in [
-            ("lang", "TEXT DEFAULT 'id'"),
+            ("lang", "TEXT DEFAULT 'en'"),
             ("balance", "REAL DEFAULT 0.0"),
             ("api_key", "TEXT DEFAULT ''"),
         ]:
@@ -1485,7 +1485,7 @@ class Database:
                 username=excluded.username,
                 first_name=excluded.first_name,
                 lang=COALESCE(excluded.lang, customers.lang)
-        """, (customer.id, customer.username, customer.first_name, customer.lang or "id"))
+        """, (customer.id, customer.username, customer.first_name, customer.lang or "en"))
         await self.db.commit()
 
     async def get_customer_language(self, customer_id: int) -> str:
@@ -1493,7 +1493,7 @@ class Database:
         row = await cursor.fetchone()
         if row and row["lang"]:
             return row["lang"]
-        return "id"
+        return "en"
 
     async def set_customer_language(self, customer_id: int, lang: str):
         await self.db.execute("UPDATE customers SET lang=? WHERE id=?", (lang, customer_id))
@@ -1822,7 +1822,7 @@ class Database:
 
     @staticmethod
     def _row_to_customer(row) -> Customer:
-        lang = "id"
+        lang = "en"
         if "lang" in row.keys() and row["lang"]:
             lang = row["lang"]
         balance = 0.0

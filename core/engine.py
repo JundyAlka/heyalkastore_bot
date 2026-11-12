@@ -221,19 +221,33 @@ class OrderEngine:
                     total_idr = int(math.ceil(new_bal * usd_rate / 1000.0) * 1000)
                     total_str = f"Rp {total_idr:,}".replace(",", ".")
 
-                    msg = (
-                        f"🎉 <b>TOP-UP SALDO BERHASIL!</b>\n"
-                        f"━━━━━━━━━━━━━━━━━━━━\n"
-                        f"🧾 <b>ID Transaksi:</b> <code>#TOPUP-{order.id:06d}</code>\n"
-                        f"➕ <b>Nominal Masuk:</b> <b>+{idr_str}</b>\n"
-                        f"💰 <b>Total Saldo Anda Sekarang:</b> <b>{total_str}</b>\n"
-                        f"━━━━━━━━━━━━━━━━━━━━\n\n"
-                        f"⚡ <i>Saldo Anda sudah aktif dan dapat langsung digunakan untuk berbelanja produk di Heyalk Store tanpa perlu transfer manual lagi!</i>"
-                    )
+                    cust_lang = await self.db.get_customer_language(order.customer_id)
+                    if cust_lang == "id":
+                        msg = (
+                            f"🎉 <b>TOP-UP SALDO BERHASIL!</b>\n"
+                            f"━━━━━━━━━━━━━━━━━━━━\n"
+                            f"🧾 <b>ID Transaksi:</b> <code>#TOPUP-{order.id:06d}</code>\n"
+                            f"➕ <b>Nominal Masuk:</b> <b>+{idr_str}</b>\n"
+                            f"💰 <b>Total Saldo Anda Sekarang:</b> <b>{total_str}</b>\n"
+                            f"━━━━━━━━━━━━━━━━━━━━\n\n"
+                            f"⚡ <i>Saldo Anda sudah aktif dan dapat langsung digunakan untuk berbelanja produk di Heyalk Store tanpa perlu transfer manual lagi!</i>"
+                        )
+                        btn_shop, btn_bal = "🛍️ Buka Katalog Toko", "💳 Cek Dompet Saldo"
+                    else:
+                        msg = (
+                            f"🎉 <b>BALANCE TOP-UP SUCCESSFUL!</b>\n"
+                            f"━━━━━━━━━━━━━━━━━━━━\n"
+                            f"🧾 <b>Transaction ID:</b> <code>#TOPUP-{order.id:06d}</code>\n"
+                            f"➕ <b>Amount Added:</b> <b>+{idr_str}</b>\n"
+                            f"💰 <b>Your Current Balance:</b> <b>{total_str}</b>\n"
+                            f"━━━━━━━━━━━━━━━━━━━━\n\n"
+                            f"⚡ <i>Your balance is now active and ready for instant 1-click checkout at Heyalk Store!</i>"
+                        )
+                        btn_shop, btn_bal = "🛍️ Browse Catalog", "💳 Check Wallet Balance"
                     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
                     kb = InlineKeyboardMarkup(inline_keyboard=[
-                        [InlineKeyboardButton(text="🛍️ Buka Katalog Toko", callback_data="menu:browse")],
-                        [InlineKeyboardButton(text="💳 Cek Dompet Saldo", callback_data="menu:balance")],
+                        [InlineKeyboardButton(text=btn_shop, callback_data="menu:browse")],
+                        [InlineKeyboardButton(text=btn_bal, callback_data="menu:balance")],
                     ])
                     await self._order_bot.send_message(order.customer_id, msg, reply_markup=kb, parse_mode="HTML")
                 except Exception as e:
@@ -572,41 +586,70 @@ class OrderEngine:
 
             settings = await self.db.get_payment_settings()
             admin_username = settings.get("admin_contact_username", "heyalkaaaa").lstrip("@")
+            cust_lang = await self.db.get_customer_language(order.customer_id)
 
-            if is_preorder:
-                title_banner = "⏳ <b>PEMBAYARAN DITERIMA — PRE-ORDER (PO 1–3 HARI)</b>"
-                box_body = (
-                    f"<blockquote>⏳ <b>INFORMASI PRE-ORDER (PO):</b>\n"
-                    f"Pembayaran Anda telah berhasil kami terima. Pesanan Pre-Order Anda saat ini sedang diproses secara manual oleh Admin.\n\n"
-                    f"📦 <i>Estimasi pengiriman <b>1–3 hari kerja</b> (Format: Email—Pass—2FA). Data akun akan langsung dikirimkan otomatis ke chat Telegram ini segera setelah siap!</i></blockquote>\n\n"
+            if cust_lang == "id":
+                if is_preorder:
+                    title_banner = "⏳ <b>PEMBAYARAN DITERIMA — PRE-ORDER (PO 1–3 HARI)</b>"
+                    box_body = (
+                        f"<blockquote>⏳ <b>INFORMASI PRE-ORDER (PO):</b>\n"
+                        f"Pembayaran Anda telah berhasil kami terima. Pesanan Pre-Order Anda saat ini sedang diproses secara manual oleh Admin.\n\n"
+                        f"📦 <i>Estimasi pengiriman <b>1–3 hari kerja</b> (Format: Email—Pass—2FA). Data akun akan langsung dikirimkan otomatis ke chat Telegram ini segera setelah siap!</i></blockquote>\n\n"
+                    )
+                else:
+                    title_banner = "⏳ <b>PEMBAYARAN DITERIMA — PESANAN DALAM ANTRIAN</b>"
+                    box_body = (
+                        f"<blockquote>📲 <b>INFORMASI PEMROSESAN AKUN / LISENSI:</b>\n"
+                        f"Pembayaran Anda telah berhasil kami terima. Saat ini pesanan Anda telah <b>masuk ke dalam antrian sistem</b> dan sedang disiapkan oleh server kami.\n\n"
+                        f"⏳ <i>Mohon menunggu sebentar (estimasi 5–15 menit). Data lisensi / akun resmi akan otomatis langsung dikirimkan ke chat Telegram ini segera setelah sistem selesai memproses antrian Anda!</i></blockquote>\n\n"
+                    )
+                msg = (
+                    f"{title_banner}\n"
+                    f"━━━━━━━━━━━━━━━━━━━━\n"
+                    f"🧾 <b>ID Pesanan:</b> <code>#ORD-{order.id:06d}</code>\n"
+                    f"📦 <b>Produk:</b> <b>{html.escape(prod_name)}</b>\n"
+                    f"💰 <b>Total Pembayaran:</b> <b>{amt_str}</b> (<code>${order.our_price:.2f} USD</code>)\n"
+                    f"⚡ <b>Status:</b> <b>✅ Pembayaran Berhasil &amp; Terverifikasi</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━\n\n"
+                    f"{box_body}"
+                    f"ℹ <i>Butuh bantuan atau info lebih lanjut? Silakan hubungi admin kami.</i>"
                 )
+                btn_admin, btn_home = "💬 Hubungi Admin", "🏠 Menu Utama"
             else:
-                title_banner = "⏳ <b>PEMBAYARAN DITERIMA — PESANAN DALAM ANTRIAN</b>"
-                box_body = (
-                    f"<blockquote>📲 <b>INFORMASI PEMROSESAN AKUN / LISENSI:</b>\n"
-                    f"Pembayaran Anda telah berhasil kami terima. Saat ini pesanan Anda telah <b>masuk ke dalam antrian sistem</b> dan sedang disiapkan oleh server kami.\n\n"
-                    f"⏳ <i>Mohon menunggu sebentar (estimasi 5–15 menit). Data lisensi / akun resmi akan otomatis langsung dikirimkan ke chat Telegram ini segera setelah sistem selesai memproses antrian Anda!</i></blockquote>\n\n"
+                if is_preorder:
+                    title_banner = "⏳ <b>PAYMENT RECEIVED — PRE-ORDER (PO 1–3 DAYS)</b>"
+                    box_body = (
+                        f"<blockquote>⏳ <b>PRE-ORDER (PO) INFORMATION:</b>\n"
+                        f"Your payment has been received. Your Pre-Order is currently being processed manually by our Admin.\n\n"
+                        f"📦 <i>Estimated delivery: <b>1–3 business days</b> (Format: Email—Pass—2FA). Account credentials will be sent automatically to this Telegram chat as soon as ready!</i></blockquote>\n\n"
+                    )
+                else:
+                    title_banner = "⏳ <b>PAYMENT RECEIVED — ORDER IN QUEUE</b>"
+                    box_body = (
+                        f"<blockquote>📲 <b>ACCOUNT / LICENSE PROCESSING:</b>\n"
+                        f"Your payment has been received. Your order is currently <b>queued in our system</b> and being prepared.\n\n"
+                        f"⏳ <i>Please wait briefly (estimated 5–15 minutes). Your official license / account credentials will be sent directly to this chat once ready!</i></blockquote>\n\n"
+                    )
+                msg = (
+                    f"{title_banner}\n"
+                    f"━━━━━━━━━━━━━━━━━━━━\n"
+                    f"🧾 <b>Order ID:</b> <code>#ORD-{order.id:06d}</code>\n"
+                    f"📦 <b>Product:</b> <b>{html.escape(prod_name)}</b>\n"
+                    f"💰 <b>Total Paid:</b> <b>{amt_str}</b> (<code>${order.our_price:.2f} USD</code>)\n"
+                    f"⚡ <b>Status:</b> <b>✅ Payment Verified</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━\n\n"
+                    f"{box_body}"
+                    f"ℹ <i>Need assistance or updates? Feel free to contact our admin.</i>"
                 )
-
-            msg = (
-                f"{title_banner}\n"
-                f"━━━━━━━━━━━━━━━━━━━━\n"
-                f"🧾 <b>ID Pesanan:</b> <code>#ORD-{order.id:06d}</code>\n"
-                f"📦 <b>Produk:</b> <b>{html.escape(prod_name)}</b>\n"
-                f"💰 <b>Total Pembayaran:</b> <b>{amt_str}</b> (<code>${order.our_price:.2f} USD</code>)\n"
-                f"⚡ <b>Status:</b> <b>✅ Pembayaran Berhasil &amp; Terverifikasi</b>\n"
-                f"━━━━━━━━━━━━━━━━━━━━\n\n"
-                f"{box_body}"
-                f"ℹ <i>Butuh bantuan atau info lebih lanjut? Silakan hubungi admin kami.</i>"
-            )
+                btn_admin, btn_home = "💬 Contact Admin", "🏠 Main Menu"
 
             from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
             kb = InlineKeyboardMarkup(inline_keyboard=[
                 [
-                    InlineKeyboardButton(text="💬 Hubungi Admin", url=f"https://t.me/{admin_username}"),
+                    InlineKeyboardButton(text=btn_admin, url=f"https://t.me/{admin_username}"),
                 ],
                 [
-                    InlineKeyboardButton(text="🏠 Menu Utama", callback_data="menu:home"),
+                    InlineKeyboardButton(text=btn_home, callback_data="menu:home"),
                 ]
             ])
 

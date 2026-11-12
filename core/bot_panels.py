@@ -254,7 +254,7 @@ def get_all_panels_sync() -> Dict[str, Dict[str, str]]:
     return res
 
 
-def get_panel_btn_text(panel_key: str, lang: str = "id") -> str:
+def get_panel_btn_text(panel_key: str, lang: str = "en") -> str:
     """Get clean button text for inline keyboards."""
     if lang == "en":
         en_map = {
@@ -286,7 +286,7 @@ def get_panel_icon(panel_key: str, for_button: bool = True) -> str:
     return safe_telegram_html(raw) or PANEL_DEFINITIONS.get(panel_key, {}).get("default_icon", "")
 
 
-def get_panel_desc(panel_key: str, lang: str = "id", **kwargs) -> str:
+def get_panel_desc(panel_key: str, lang: str = "en", **kwargs) -> str:
     """
     Get formatted description for a panel, safely interpolating kwargs and escaping HTML.
     Supports <tg-emoji>, <b>, <i>, <code>, <blockquote>.

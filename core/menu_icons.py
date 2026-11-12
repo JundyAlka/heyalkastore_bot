@@ -170,7 +170,7 @@ def get_welcome_text() -> Optional[str]:
     """Get custom main menu welcome text if set."""
     try:
         from core.bot_panels import get_panel_desc
-        desc = get_panel_desc("main", lang="id")
+        desc = get_panel_desc("main", lang="en")
         if desc and desc.strip():
             return desc
     except Exception:

@@ -343,12 +343,12 @@ STRINGS = {
 }
 
 
-def t(key: str, lang: str = "id", **kwargs) -> str:
-    """Retrieve localized string with fallback to Indonesian ('id')."""
+def t(key: str, lang: str = "en", **kwargs) -> str:
+    """Retrieve localized string with fallback to English ('en')."""
     if not lang or lang not in STRINGS:
-        lang = "id"
-    lang_dict = STRINGS.get(lang, STRINGS["id"])
-    text = lang_dict.get(key, STRINGS["id"].get(key, key))
+        lang = "en"
+    lang_dict = STRINGS.get(lang, STRINGS["en"])
+    text = lang_dict.get(key, STRINGS["en"].get(key, STRINGS["id"].get(key, key)))
     if kwargs:
         try:
             return text.format(**kwargs)
