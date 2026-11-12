@@ -453,7 +453,7 @@ async def main():
         try:
             bot_desc = (
                 "👑 HEYALK STORE — OFFICIAL DIGITAL MARKET\n"
-                "💎 Amanah • 🛡️ Terpercaya • ⚡ Cepat & Instan\n\n"
+                "⚡ Cepat & Instan • 🛡️ Terpercaya\n\n"
                 "Pusat akun digital & lisensi resmi terlengkap bergaransi:\n"
                 "🤖 Akun AI: ChatGPT Plus, Claude Pro, Gemini Pro\n"
                 "🎬 Streaming: YouTube Premium, Netflix, Spotify\n"
@@ -462,7 +462,7 @@ async def main():
                 "⚡ Transaksi mudah via QRIS, DANA, & Transfer Bank\n"
                 "🚀 Pengiriman akun otomatis dalam 1 detik 24/7!"
             )
-            bot_short_desc = "👑 HeyAlk Store • 💎 Amanah • 🛡️ Terpercaya • ⚡ Cepat & Instan 24/7. Akun AI, Streaming, VPN & Tools Digital."
+            bot_short_desc = "👑 HeyAlk Store • ⚡ Cepat & Instan • 🛡️ Terpercaya 24/7. Akun AI, Streaming, VPN & Tools Digital."
             await order_bot.set_my_description(description=bot_desc)
             await order_bot.set_my_short_description(short_description=bot_short_desc)
 

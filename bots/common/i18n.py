@@ -8,7 +8,7 @@ STRINGS = {
     "id": {
         "welcome": (
             "👑 <b>HEYALK STORE — OFFICIAL DIGITAL MARKET</b>\n"
-            "💎 <b>Amanah • 🛡️ Terpercaya • ⚡ Cepat &amp; Instan</b>\n"
+            "⚡ <b>Cepat &amp; Instan • 🛡️ Terpercaya</b>\n"
             "━━━━━━━━━━━━━━━━━━━━\n"
             "<blockquote>✨ <b>Pusat Akun &amp; Lisensi Digital Premium Terlengkap 24/7:</b>\n"
             "• 🤖 <b>AI Tools:</b> Claude Pro, ChatGPT Plus, Gemini Pro, Lovable\n"

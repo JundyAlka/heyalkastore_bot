@@ -58,8 +58,9 @@ def safe_telegram_html(text: str) -> str:
     if not text:
         return ""
 
-        text = text.replace('&amp;', '&')
-# Convert shorthand formats if user entered them:
+    while "&amp;" in text:
+        text = text.replace("&amp;", "&")
+    # Convert shorthand formats if user entered them:
     # 1. [emoji:123456789:⚡] -> <tg-emoji emoji-id="123456789">⚡</tg-emoji>
     text = re.sub(
         r'\[emoji:(\d+):?([^\]]*)\]',

@@ -302,6 +302,14 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
 
     # Column 2: Detailed description bullets
     raw_desc = (product.description or "").strip()
+    if raw_desc:
+        raw_desc = re.sub(
+            r"\s*\bvia\s+(?:nexvora|blaze(?:\s+ott)?|prime(?:\s+digital(?:\s+ai)?)?|digitalcore)(?:\s+digital|\s+shop)?(?:\s+api)?\b",
+            "",
+            raw_desc,
+            flags=re.IGNORECASE,
+        ).strip()
+        raw_desc = raw_desc.replace(" .", ".")
 
     # If raw_desc is empty or dummy symbol, try authentic supplier terms
     if not raw_desc or raw_desc in ("⚡", "⚡️") or len(re.sub(r"[^\w\d]", "", raw_desc)) < 2:

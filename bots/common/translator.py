@@ -56,6 +56,9 @@ PHRASE_RULES = [
     # Main / Home Dashboard Translations
     (r"\bAmanah\s*•\s*🛡️\s*Terpercaya\s*•\s*⚡\s*Cepat\s*&\s*(?:amp;\s*)?Instan\b", "Trusted • 🛡️ Reliable • ⚡ Fast & Instant"),
     (r"\bAmanah\s*•\s*Terpercaya\s*•\s*Cepat\s*&\s*(?:amp;\s*)?Instan\b", "Trusted • Reliable • Fast & Instant"),
+    (r"⚡\s*<b>\s*Cepat\s*&\s*(?:amp;\s*)?Instan\s*•\s*🛡️\s*Terpercaya\s*</b>", "💎 <b>Trusted • 🛡️ Reliable • ⚡ Fast & Instant</b>"),
+    (r"\bCepat\s*&\s*(?:amp;\s*)?Instan\s*•\s*🛡️\s*Terpercaya\b", "Trusted • 🛡️ Reliable • ⚡ Fast & Instant"),
+    (r"\bCepat\s*&\s*(?:amp;\s*)?Instan\s*•\s*Terpercaya\b", "Trusted • Reliable • Fast & Instant"),
     (r"\bPusat\s*Akun\s*&\s*(?:Produk|Lisensi)\s*Digital\s*Premium\s*Terlengkap\s*24/7:?\b", "Your #1 Trusted Destination for Premium Digital Accounts 24/7:"),
     (r"\bGaransi\s*Aktivasi\s*&\s*(?:amp;\s*)?Pengiriman\s*Otomatis\s*Instan\s*24/7!?\b", "Active Warranty & 24/7 Automated Instant Delivery!"),
     (r"\bGaransi\s*Resmi\s*Aktif\s*&\s*(?:amp;\s*)?Pengiriman\s*Otomatis\s*Instan\s*24/7!?\b", "Official Active Warranty & 24/7 Automated Instant Delivery!"),

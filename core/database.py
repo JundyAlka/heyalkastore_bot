@@ -588,6 +588,21 @@ class Database:
                     ELSE products.supplier_description 
                 END,
                 description=CASE 
+                    WHEN products.supplier_id != 'manual'
+                         AND excluded.supplier_description IS NOT NULL
+                         AND excluded.supplier_description != ''
+                         AND (
+                             products.description IS NULL
+                             OR products.description = ''
+                             OR products.description IN ('⚡', '⚡️')
+                             OR products.description LIKE '• Layanan resmi %'
+                             OR lower(products.description) LIKE '%via nexvora%'
+                             OR lower(products.description) LIKE '%via blaze%'
+                             OR lower(products.description) LIKE '%via prime%'
+                             OR lower(products.description) LIKE '%via digitalcore%'
+                             OR COALESCE(products.description, '') = COALESCE(products.supplier_description, '')
+                         )
+                    THEN excluded.supplier_description
                     WHEN products.description IS NOT NULL 
                          AND products.description != '' 
                          AND products.description != '⚡' 

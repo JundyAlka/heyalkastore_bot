@@ -386,6 +386,26 @@ class NexvoraClient:
             sup_cat = str(item.get("category_id", ""))
             emoji, category, duration = categorize_nexvora_product(name, sup_cat)
 
+            if not raw_desc or "nexvora" in raw_desc.lower():
+                try:
+                    detail = await self.get_product(slug)
+                    if detail and detail.get("description"):
+                        det_desc = detail["description"].strip()
+                        if det_desc and "nexvora" not in det_desc.lower():
+                            raw_desc = det_desc
+                except Exception:
+                    pass
+
+            # Remove leaked supplier API branding (e.g. 'Instant automated digital delivery via Nexvora API.')
+            import re as _re
+            raw_desc = _re.sub(
+                r"\s*\bvia\s+nexvora(?:\s+digital)?(?:\s+shop)?(?:\s+api)?\b",
+                "",
+                raw_desc,
+                flags=_re.IGNORECASE,
+            ).strip()
+            raw_desc = _re.sub(r"\s{2,}", " ", raw_desc).replace(" .", ".")
+
             supplier_desc = raw_desc.strip()
             if not supplier_desc or supplier_desc in ("⚡", "⚡️"):
                 supplier_desc = f"• Layanan resmi {name} ({duration or 'Original'})\n• Data kredensial / akun dikirim otomatis instan"
