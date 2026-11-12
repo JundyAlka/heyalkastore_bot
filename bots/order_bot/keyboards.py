@@ -63,14 +63,11 @@ def main_menu_keyboard(
 
     keyboard_rows = []
 
-    # 1. Promo Canva Pro Free Claim Banner Button
+    # 1. Promo Canva Pro Free Claim Banner Button (stays visible after claim; only hidden if ignored or disabled)
     if canva_enabled and not has_ignored_canva:
-        if not has_claimed_canva:
-            default_txt = "🎁 KLAIM CANVA PRO GRATIS" if lang == "id" else "🎁 CLAIM FREE CANVA PRO"
-            claim_text = custom_btn_text.strip() if custom_btn_text and custom_btn_text.strip() else default_txt
-            keyboard_rows.append([InlineKeyboardButton(text=claim_text, callback_data="promo:claim_canva")])
-        # Hide after claim
-        pass
+        default_txt = "🎁 KLAIM CANVA PRO GRATIS" if lang == "id" else "🎁 CLAIM FREE CANVA PRO"
+        claim_text = custom_btn_text.strip() if custom_btn_text and custom_btn_text.strip() else default_txt
+        keyboard_rows.append([InlineKeyboardButton(text=claim_text, callback_data="promo:claim_canva")])
 
     # 2. Promo CapCut Pro Free Claim Banner Button
     if capcut_enabled and not has_ignored_capcut:

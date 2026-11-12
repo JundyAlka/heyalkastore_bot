@@ -916,6 +916,7 @@ async def cmd_support(message: Message):
 # ── Callback: Main Navigation ──────────────────────────────
 
 @router.callback_query(F.data == "menu:main")
+@router.callback_query(F.data == "menu:home")
 async def cb_main_menu(callback: CallbackQuery):
     await callback.answer()
     user_topup_sessions.pop(callback.from_user.id, None)
@@ -969,9 +970,10 @@ async def cb_claim_canva(callback: CallbackQuery):
 async def cb_ignore_canva(callback: CallbackQuery):
     """Handle user clicking 'Abaikan' on Canva Pro promo."""
     await db.ignore_promo(callback.from_user.id, "canva_pro")
-    await callback.answer("✅ Promo diabaikan. Kembali ke Dashboard Utama.", show_alert=False)
-
     lang = await get_lang(callback.from_user.id)
+    toast_msg = "✅ Promo hidden. Returning to Main Menu." if lang == "en" else "✅ Promo diabaikan. Kembali ke Menu Utama."
+    await callback.answer(toast_msg, show_alert=False)
+
     balance = await get_user_balance(callback.from_user.id)
     first_name = callback.from_user.first_name or callback.from_user.full_name or "Sobat"
     username = f"@{callback.from_user.username}" if callback.from_user.username else first_name
