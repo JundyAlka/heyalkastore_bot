@@ -238,21 +238,28 @@ def resolve_synced_product_enabled(existing: Optional[Product], name: str, stock
     return True
 
 
-def _extract_similar_brand(p: Product) -> tuple[int, str, float]:
-    """Return grouping key so similar products sit adjacent inside their catalog section."""
+def _extract_brand_group(p: Product) -> tuple[int, int, str]:
+    """Return (section_group, sub_order, brand_key) classifying product by use-case and brand.
+
+    section_group:
+      0 -> Consumer products (10..19 Design/Video/CAD, 20..29 Office/PDF/Notes/Dev,
+           30..39 Research AI/Study/Edu, 40..69 Streaming/Work/Mail)
+      1 -> API & Tokens (trailing penultimate pages)
+      2 -> VPN & Proxy (final trailing pages)
+    """
     c = (p.category or "").lower()
     n = re.sub(r"<[^>]+>", " ", (p.name or "")).lower().strip()
 
     if is_vpn_product(p):
-        if "nord" in n: sub = (1, "nordvpn")
-        elif "surfshark" in n: sub = (2, "surfshark")
-        elif "express" in n: sub = (3, "expressvpn")
-        elif "hma" in n: sub = (4, "hma")
-        elif "avira" in n: sub = (5, "avira")
-        elif "v2ray" in n or "trojan" in n: sub = (6, "v2ray")
-        elif "proxy" in n: sub = (7, "proxy")
-        else: sub = (8, n[:16])
-        return (2, sub[0], sub[1], p.our_price)
+        if "nord" in n: sub = (1, "vpn_nordvpn")
+        elif "surfshark" in n: sub = (2, "vpn_surfshark")
+        elif "express" in n: sub = (3, "vpn_expressvpn")
+        elif "hma" in n: sub = (4, "vpn_hma")
+        elif "avira" in n: sub = (5, "vpn_avira")
+        elif "v2ray" in n or "trojan" in n: sub = (6, "vpn_v2ray")
+        elif "proxy" in n: sub = (7, "vpn_proxy")
+        else: sub = (8, f"vpn_{n[:16]}")
+        return (2, sub[0], sub[1])
 
     if is_api_token_product(p):
         if "claude" in n: sub = (1, "api_claude")
@@ -260,63 +267,79 @@ def _extract_similar_brand(p: Product) -> tuple[int, str, float]:
         elif "kimi" in n or "deepseek" in n: sub = (3, "api_kimi_deepseek")
         elif "eleven" in n: sub = (4, "api_elevenlabs")
         elif "muse" in n: sub = (5, "api_muse")
-        else: sub = (6, n[:16])
-        return (1, sub[0], sub[1], p.our_price)
+        else: sub = (6, f"api_{n[:16]}")
+        return (1, sub[0], sub[1])
 
-    # Consumer products grouped cleanly by section and brand
-    if c == "ai tools" or any(k in n for k in ("gemini", "lovable", "chatgpt", "gpt", "claude", "eleven", "perplexity")):
-        if "gemini" in n: b_ord = (1, "gemini")
-        elif "lovable" in n: b_ord = (2, "lovable")
-        elif "chatgpt" in n or "gpt" in n: b_ord = (3, "gpt")
-        elif "claude" in n: b_ord = (4, "claude")
-        elif "eleven" in n: b_ord = (5, "eleven")
-        else: b_ord = (6, n[:16])
-        return (0, 10 + b_ord[0], b_ord[1], p.our_price)
+    # 1) Student Design, Video Editing, UI/UX & Engineering (Priority on Page 3+)
+    if c == "design" or any(k in n for k in ("canva", "capcut", "adobe", "picsart", "figma", "miro", "framer", "autodesk")):
+        if "canva" in n: return (0, 11, "canva")
+        if "capcut" in n: return (0, 12, "capcut")
+        if "adobe" in n: return (0, 13, "adobe")
+        if "picsart" in n: return (0, 14, "picsart")
+        if "figma" in n: return (0, 15, "figma")
+        if "miro" in n: return (0, 16, "miro")
+        if "framer" in n: return (0, 17, "framer")
+        if "autodesk" in n: return (0, 18, "autodesk")
+        return (0, 19, f"design_{n[:16]}")
 
-    if c == "streaming" or any(k in n for k in ("youtube", "spotify", "netflix", "prime video", "amazon", "apple tv", "crunchyroll", "tidal", "shahid", "disney")):
-        if "youtube" in n: b_ord = (1, "youtube")
-        elif "netflix" in n: b_ord = (2, "netflix")
-        elif "spotify" in n: b_ord = (3, "spotify")
-        elif "prime video" in n or "amazon" in n: b_ord = (4, "amazon")
-        elif "apple" in n: b_ord = (5, "apple")
-        elif "crunchyroll" in n: b_ord = (6, "crunchyroll")
-        elif "tidal" in n: b_ord = (7, "tidal")
-        else: b_ord = (8, n[:16])
-        return (0, 20 + b_ord[0], b_ord[1], p.our_price)
+    # 2) Student Docs, Office, PDF, Meetings, Notes & Coding
+    if any(k in n for k in ("office", "ms365", "ilovepdf", "notion", "zoom", "linear", "jetbrains", "replit", "grammarly", "quillbot", "turnitin", "camscanner")):
+        if "office" in n or "ms365" in n: return (0, 21, "ms365")
+        if "ilovepdf" in n: return (0, 22, "ilovepdf")
+        if "notion" in n: return (0, 23, "notion")
+        if "zoom" in n: return (0, 24, "zoom")
+        if "grammarly" in n or "quillbot" in n or "turnitin" in n: return (0, 25, "writing_study")
+        if "linear" in n or "jetbrains" in n or "replit" in n: return (0, 26, "dev_student")
+        return (0, 29, f"prod_{n[:16]}")
 
-    if c == "design" or any(k in n for k in ("capcut", "canva", "adobe", "autodesk", "figma", "framer", "miro", "picsart")):
-        if "capcut" in n: b_ord = (1, "capcut")
-        elif "canva" in n: b_ord = (2, "canva")
-        elif "adobe" in n: b_ord = (3, "adobe")
-        elif "autodesk" in n: b_ord = (4, "autodesk")
-        elif "figma" in n: b_ord = (5, "figma")
-        elif "framer" in n: b_ord = (6, "framer")
-        elif "miro" in n: b_ord = (7, "miro")
-        elif "picsart" in n: b_ord = (8, "picsart")
-        else: b_ord = (9, n[:16])
-        return (0, 30 + b_ord[0], b_ord[1], p.our_price)
+    # 3) Research AI, Study Platforms & Education
+    if c in ("ai tools", "education") or any(k in n for k in (
+        "gemini", "lovable", "chatgpt", "gpt", "claude", "perplexity", "eleven",
+        "coursera", "edx", "scribd", "duolingo", "edu email", "udemy", "skillshare", "chegg",
+    )):
+        if "gemini" in n: return (0, 31, "gemini")
+        if "lovable" in n: return (0, 32, "lovable")
+        if "chatgpt" in n or "gpt" in n: return (0, 33, "gpt")
+        if "claude" in n: return (0, 34, "claude")
+        if "perplexity" in n: return (0, 35, "perplexity")
+        if "eleven" in n: return (0, 36, "eleven")
+        if "coursera" in n: return (0, 37, "coursera")
+        if "edx" in n: return (0, 38, "edx")
+        if "scribd" in n: return (0, 39, "scribd")
+        if "duolingo" in n: return (0, 40, "duolingo")
+        if "edu email" in n: return (0, 41, "edu_email")
+        if "pocket fm" in n: return (0, 59, "pocket_fm")
+        return (0, 42, f"study_{n[:16]}")
 
-    if c == "education" or any(k in n for k in ("duolingo", "coursera", "edx", "scribd", "pocket fm")):
-        if "duolingo" in n: b_ord = (1, "duolingo")
-        elif "coursera" in n: b_ord = (2, "coursera")
-        elif "edx" in n: b_ord = (3, "edx")
-        elif "scribd" in n: b_ord = (4, "scribd")
-        else: b_ord = (5, n[:16])
-        return (0, 40 + b_ord[0], b_ord[1], p.our_price)
+    # 4) Streaming, Music & Entertainment
+    if c == "streaming" or any(k in n for k in ("youtube", "spotify", "netflix", "prime video", "amazon", "apple tv", "crunchyroll", "tidal", "shahid", "disney", "pocket fm")):
+        if "youtube" in n: return (0, 51, "youtube")
+        if "spotify" in n: return (0, 52, "spotify")
+        if "netflix" in n: return (0, 53, "netflix")
+        if "prime video" in n or "amazon" in n: return (0, 54, "amazon")
+        if "apple" in n: return (0, 55, "apple")
+        if "crunchyroll" in n: return (0, 56, "crunchyroll")
+        if "tidal" in n: return (0, 57, "tidal")
+        if "shahid" in n: return (0, 58, "shahid")
+        if "pocket fm" in n: return (0, 59, "pocket_fm")
+        return (0, 60, f"stream_{n[:16]}")
 
-    if any(k in n for k in ("gmail", "outlook", "hotmail", "edu email")):
-        if "outlook" in n or "hotmail" in n: b_ord = (1, "outlook")
-        elif "gmail" in n: b_ord = (2, "gmail")
-        else: b_ord = (3, "edu_mail")
-        return (0, 60 + b_ord[0], b_ord[1], p.our_price)
+    # 5) Career, Mail & Community Accounts
+    if "linkedin" in n: return (0, 61, "linkedin")
+    if "outlook" in n or "hotmail" in n: return (0, 62, "outlook")
+    if "gmail" in n: return (0, 63, "gmail")
+    if "telegram" in n: return (0, 64, "telegram")
+    return (0, 69, f"misc_{n[:16]}")
 
-    if "notion" in n: b_ord = (1, "notion")
-    elif "office" in n or "ms365" in n: b_ord = (2, "ms365")
-    elif "linear" in n or "jetbrains" in n or "replit" in n: b_ord = (3, "dev")
-    elif "ilovepdf" in n or "zoom" in n or "linkedin" in n: b_ord = (4, "work")
-    elif "telegram" in n: b_ord = (5, "telegram")
-    else: b_ord = (6, n[:16])
-    return (0, 50 + b_ord[0], b_ord[1], p.our_price)
+
+def _extract_similar_brand(p: Product, brand_in_stock: Optional[set[str]] = None) -> tuple:
+    """Return grouping key prioritizing in-stock student/assignment tools on Page 3+, then streaming/mail, then API & VPN."""
+    section_group, sub_order, brand_key = _extract_brand_group(p)
+    stock_item_rank = 0 if p.stock > 0 else 1
+    if section_group == 0:
+        has_brand_stock = 0 if (brand_in_stock is None or brand_key in brand_in_stock) else 1
+        return (0, has_brand_stock, sub_order, brand_key, stock_item_rank, p.our_price)
+    return (section_group, sub_order, brand_key, stock_item_rank, p.our_price)
 
 
 class Database:
@@ -613,12 +636,15 @@ class Database:
         row = await cursor.fetchone()
         new_prod_id = row["id"] if row else 0
 
-        # Ensure pinned "always enabled even when out of stock" products stay enabled
+        # Ensure pinned "always enabled even when out of stock" and Page 1-2 products stay enabled
         if new_prod_id:
             always_ids = await self.get_always_enabled_ids()
             if new_prod_id in always_ids:
                 await self.db.execute(
-                    "UPDATE products SET enabled=1, auto_disabled_reason='' WHERE id=? AND (enabled=0 OR COALESCE(auto_disabled_reason, '') != '')",
+                    """UPDATE products SET enabled=1, auto_disabled_reason=''
+                       WHERE id=?
+                         AND COALESCE(auto_disabled_reason, '') NOT IN ('manual', 'smart_router')
+                         AND (enabled=0 OR COALESCE(auto_disabled_reason, '') != '')""",
                     (new_prod_id,)
                 )
                 await self.db.commit()
@@ -692,7 +718,8 @@ class Database:
     async def reorganize_catalog_preserving_top(self, fixed_top_slots: int = 20) -> dict:
         """
         Preserve Pages 1-2 (first fixed_top_slots non-API/non-VPN products), group Pages 3+
-        by similar brand/category, and move all API Token and VPN products to trailing pages.
+        with student/assignment accounts first followed by entertainment & mail, and move
+        all API Token and VPN products to trailing pages.
         """
         all_prods = await self.get_all_products(enabled_only=False)
         active = [p for p in all_prods if p.enabled]
@@ -703,7 +730,15 @@ class Database:
         fixed_ids = {p.id for p in fixed_top}
 
         rest_active = [p for p in active if p.id not in fixed_ids]
-        rest_sorted = sorted(rest_active, key=_extract_similar_brand)
+        brand_in_stock = {
+            _extract_brand_group(p)[2]
+            for p in rest_active
+            if p.stock > 0
+        }
+        rest_sorted = sorted(
+            rest_active,
+            key=lambda p: _extract_similar_brand(p, brand_in_stock=brand_in_stock),
+        )
 
         # Backfill Page 2 if any API/VPN product was previously inside slots #1..#20
         while len(fixed_top) < fixed_top_slots:
@@ -719,6 +754,7 @@ class Database:
         final_pins = [p.id for p in final_active] + [p.id for p in disabled]
         await self.set_setting("catalog_custom_pins", json.dumps(final_pins))
         await self.set_setting("catalog_order_preset", "custom")
+        await self.set_fixed_top_pin_ids([p.id for p in fixed_top])
         self.clear_products_cache()
 
         return {
@@ -758,6 +794,7 @@ class Database:
                 final_pins = enabled_ids + disabled_ids
                 await self.set_setting("catalog_custom_pins", json.dumps(final_pins))
                 await self.set_setting("catalog_order_preset", "custom")
+                await self.set_fixed_top_pin_ids(enabled_ids[:20])
                 self.clear_products_cache()
 
             return True, old_position, new_position
@@ -928,6 +965,36 @@ class Database:
         await self.db.commit()
         self._products_cache.clear()
 
+    async def get_fixed_top_pin_ids(self) -> list[int]:
+        """Return ordered product IDs pinned to Pages 1-2 (slots #1..#20)."""
+        raw = await self.get_setting("fixed_top_pin_ids", "[]")
+        try:
+            data = json.loads(raw) if raw else []
+            seen: set[int] = set()
+            result: list[int] = []
+            for pid in data:
+                ip = int(pid)
+                if ip not in seen:
+                    result.append(ip)
+                    seen.add(ip)
+            return result
+        except Exception:
+            return []
+
+    async def set_fixed_top_pin_ids(self, pin_ids: list[int], max_slots: int = 20):
+        """Persist ordered Page 1-2 locked product IDs."""
+        seen: set[int] = set()
+        cleaned: list[int] = []
+        for pid in pin_ids:
+            ip = int(pid)
+            if ip not in seen:
+                cleaned.append(ip)
+                seen.add(ip)
+            if len(cleaned) >= max_slots:
+                break
+        await self.set_setting("fixed_top_pin_ids", json.dumps(cleaned))
+        self.clear_products_cache()
+
     async def update_product_status(self, product_id: int, enabled: bool, reason: str = ""):
         clean_reason = "" if enabled else (reason or "")
         await self.db.execute(
@@ -935,20 +1002,27 @@ class Database:
             (1 if enabled else 0, clean_reason, product_id)
         )
         await self.db.commit()
+        if (not enabled) and clean_reason == "manual":
+            fixed_ids = await self.get_fixed_top_pin_ids()
+            if int(product_id) in fixed_ids:
+                await self.set_fixed_top_pin_ids([pid for pid in fixed_ids if pid != int(product_id)])
         self._products_cache.clear()
 
-    async def get_always_enabled_ids(self) -> set[int]:
-        """Return set of product IDs that must remain enabled even when stock hits 0."""
+    async def get_always_enabled_ids(self, include_fixed_top: bool = True) -> set[int]:
+        """Return product IDs that must stay enabled at stock=0 (explicit + locked Page 1-2 slots)."""
         raw = await self.get_setting("always_enabled_product_ids", "[]")
         try:
             data = json.loads(raw) if raw else []
-            return {int(pid) for pid in data}
+            ids = {int(pid) for pid in data}
         except Exception:
-            return set()
+            ids = set()
+        if include_fixed_top:
+            ids.update(await self.get_fixed_top_pin_ids())
+        return ids
 
     async def set_product_always_enabled(self, product_id: int, always_enabled: bool = True):
         """Pin/unpin a product ID so sync/orphan cleanup never auto-disables it when out of stock."""
-        ids = await self.get_always_enabled_ids()
+        ids = await self.get_always_enabled_ids(include_fixed_top=False)
         if always_enabled:
             ids.add(int(product_id))
             await self.update_product_status(product_id, True, reason="")
@@ -961,7 +1035,7 @@ class Database:
         """
         Mark products from supplier_id not present in valid_slugs as out-of-stock (0) & orphaned.
         Preserves manual/smart_router disabled reasons so only orphaned items auto-recover upon restock,
-        and keeps always_enabled_product_ids active (enabled=1) even at stock=0.
+        and keeps always_enabled + Page 1-2 locked products active (enabled=1) even at stock=0.
         """
         if not valid_slugs:
             return 0
@@ -973,7 +1047,8 @@ class Database:
             await self.db.execute(
                 f"""UPDATE products SET stock=0, enabled=1, auto_disabled_reason=''
                     WHERE supplier_id=? AND supplier_product_id NOT IN ({placeholders})
-                      AND id IN ({aid_ph})""",
+                      AND id IN ({aid_ph})
+                      AND COALESCE(auto_disabled_reason, '') NOT IN ('manual', 'smart_router')""",
                 (supplier_id, *valid_slugs, *always_ids),
             )
             cursor = await self.db.execute(

@@ -5,6 +5,7 @@ Blaze OTT, Nexvora) as well as same-supplier duplicates, prioritizes the lowest 
 (cheapest modal/HPP), and automatically activates a substitute if the active supplier runs out of stock.
 """
 import re
+import json
 import logging
 from typing import Optional
 from core.database import Database
@@ -306,6 +307,15 @@ async def run_smart_routing_optimization(db: Database) -> dict:
 
     all_prods = await db.get_all_products(enabled_only=False)
     always_ids = await db.get_always_enabled_ids()
+    fixed_top_ids = await db.get_fixed_top_pin_ids()
+    fixed_top_set = set(fixed_top_ids)
+    pins_raw = await db.get_setting("catalog_custom_pins", "[]")
+    try:
+        pins = [int(x) for x in json.loads(pins_raw)] if pins_raw else []
+    except Exception:
+        pins = []
+    pins_dirty = False
+    fixed_dirty = False
     clusters_map: dict[str, list[Product]] = {}
 
     for p in all_prods:
@@ -328,7 +338,10 @@ async def run_smart_routing_optimization(db: Database) -> dict:
         ]
         if len(eligible_prods) == 1:
             solo = eligible_prods[0]
-            if (not solo.enabled) and getattr(solo, "auto_disabled_reason", "") == "smart_router":
+            if (not solo.enabled) and (
+                getattr(solo, "auto_disabled_reason", "") == "smart_router"
+                or solo.id in always_ids
+            ):
                 await db.update_product_status(solo.id, True, reason="")
                 solo.enabled = True
             continue
@@ -337,7 +350,10 @@ async def run_smart_routing_optimization(db: Database) -> dict:
 
         in_stock_variants = [p for p in eligible_prods if p.stock > 0]
         in_stock_variants.sort(key=lambda x: (x.supplier_price if x.supplier_price > 0 else 9999.0, x.our_price))
-        always_variants = [p for p in eligible_prods if p.id in always_ids]
+        always_variants = sorted(
+            [p for p in eligible_prods if p.id in always_ids],
+            key=lambda x: (0 if x.id in fixed_top_set else 1, x.id),
+        )
 
         cheapest_overall = min(
             eligible_prods,
@@ -346,7 +362,7 @@ async def run_smart_routing_optimization(db: Database) -> dict:
         if in_stock_variants:
             winner = in_stock_variants[0]
         elif always_variants:
-            # Keep admin-designated always-on product active even when all variants hit stock=0
+            # Keep admin-designated always-on / Page 1-2 product active even when all variants hit stock=0
             winner = always_variants[0]
         else:
             winner = cheapest_overall
@@ -379,12 +395,38 @@ async def run_smart_routing_optimization(db: Database) -> dict:
             RECENT_FAILOVERS.insert(0, act)
             RECENT_FAILOVERS = RECENT_FAILOVERS[:30]
 
+        # Preserve Page 1-2 slot lock during supplier failover by swapping winner into top_variant's exact slot
+        if winner.id not in fixed_top_set:
+            top_variant = next((p for p in eligible_prods if p.id in fixed_top_set), None)
+            if top_variant:
+                if top_variant.id in pins:
+                    t_idx = pins.index(top_variant.id)
+                    if winner.id in pins:
+                        w_idx = pins.index(winner.id)
+                        pins[t_idx], pins[w_idx] = winner.id, top_variant.id
+                    else:
+                        pins[t_idx] = winner.id
+                        pins.append(top_variant.id)
+                    pins_dirty = True
+                if top_variant.id in fixed_top_ids:
+                    ft_idx = fixed_top_ids.index(top_variant.id)
+                    fixed_top_ids[ft_idx] = winner.id
+                    fixed_top_set.discard(top_variant.id)
+                    fixed_top_set.add(winner.id)
+                    fixed_dirty = True
+
         # Disable all duplicate variants in this cluster so catalog stays clean
         for other in eligible_prods:
             if other.id != winner.id and (other.enabled or getattr(other, "auto_disabled_reason", "") != "smart_router"):
                 await db.update_product_status(other.id, False, reason="smart_router")
                 other.enabled = False
                 other.auto_disabled_reason = "smart_router"
+
+    if pins_dirty and pins:
+        await db.set_setting("catalog_custom_pins", json.dumps(pins))
+        db.clear_products_cache()
+    if fixed_dirty and fixed_top_ids:
+        await db.set_fixed_top_pin_ids(fixed_top_ids)
 
     logger.info(f"Smart routing optimization finished: {len(actions)} auto-switch/failover actions taken.")
     return {
