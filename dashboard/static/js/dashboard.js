@@ -172,15 +172,39 @@ let overviewCashFlowInstance = null;
 let overviewCategoryInstance = null;
 let overviewOrderInstance = null;
 
+function getAuroraChartPalette() {
+    if (window.AuroraTheme && typeof window.AuroraTheme.getChartTokens === 'function') {
+        return window.AuroraTheme.getChartTokens();
+    }
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    return {
+        isDark,
+        text: isDark ? '#8e9cb8' : '#475569',
+        title: isDark ? '#f8fafc' : '#0f172a',
+        grid: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.07)',
+        tooltipBg: isDark ? 'rgba(10, 16, 36, 0.95)' : 'rgba(255, 255, 255, 0.97)',
+        tooltipBorder: isDark ? 'rgba(74, 118, 255, 0.35)' : 'rgba(37, 76, 230, 0.22)',
+        tooltipTitle: isDark ? '#f8fafc' : '#0f172a',
+        tooltipBody: isDark ? '#cbd5e1' : '#334155',
+        donutBorder: isDark ? '#0a1236' : '#ffffff',
+        accent: isDark ? '#2b55ff' : '#254ce6',
+        cyan: isDark ? '#22d3ee' : '#0284c7',
+        purple: isDark ? '#8faeff' : '#6d28d9',
+        green: isDark ? '#10b981' : '#059669',
+        emptyDonut: isDark ? '#1e293b' : '#e2e8f0',
+    };
+}
+
 function initOverviewCashFlowChart(labels, revenueData, expenseData) {
     const canvas = document.getElementById('overviewCashFlowChart');
     if (!canvas || typeof Chart === 'undefined') return;
 
     if (overviewCashFlowInstance) overviewCashFlowInstance.destroy();
 
+    const t = getAuroraChartPalette();
     const ctx = canvas.getContext('2d');
-    const revGrad = createGradientFill(ctx, 'rgba(34, 211, 238, 0.35)', 'rgba(34, 211, 238, 0.01)');
-    const expGrad = createGradientFill(ctx, 'rgba(168, 85, 247, 0.28)', 'rgba(168, 85, 247, 0.01)');
+    const revGrad = createGradientFill(ctx, 'rgba(43, 85, 255, 0.34)', 'rgba(43, 85, 255, 0.01)');
+    const expGrad = createGradientFill(ctx, 'rgba(143, 174, 255, 0.26)', 'rgba(143, 174, 255, 0.01)');
 
     overviewCashFlowInstance = new Chart(ctx, {
         type: 'line',
@@ -190,28 +214,28 @@ function initOverviewCashFlowChart(labels, revenueData, expenseData) {
                 {
                     label: 'Omset Penjualan (Income)',
                     data: revenueData,
-                    borderColor: '#22d3ee',
+                    borderColor: t.cyan,
                     backgroundColor: revGrad,
                     borderWidth: 2.8,
                     fill: true,
                     tension: 0.42,
                     pointRadius: 3.5,
-                    pointBackgroundColor: '#22d3ee',
-                    pointBorderColor: '#0a0e1a',
+                    pointBackgroundColor: t.cyan,
+                    pointBorderColor: t.donutBorder,
                     pointBorderWidth: 2,
                     pointHoverRadius: 6,
                 },
                 {
                     label: 'Modal Supplier (Cost HPP)',
                     data: expenseData,
-                    borderColor: '#a855f7',
+                    borderColor: t.purple,
                     backgroundColor: expGrad,
                     borderWidth: 2.2,
                     fill: true,
                     tension: 0.42,
                     pointRadius: 3.5,
-                    pointBackgroundColor: '#a855f7',
-                    pointBorderColor: '#0a0e1a',
+                    pointBackgroundColor: t.purple,
+                    pointBorderColor: t.donutBorder,
                     pointBorderWidth: 2,
                     pointHoverRadius: 6,
                 },
@@ -224,8 +248,10 @@ function initOverviewCashFlowChart(labels, revenueData, expenseData) {
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: 'rgba(10, 16, 35, 0.94)',
-                    borderColor: 'rgba(99, 102, 241, 0.4)',
+                    backgroundColor: t.tooltipBg,
+                    borderColor: t.tooltipBorder,
+                    titleColor: t.tooltipTitle,
+                    bodyColor: t.tooltipBody,
                     borderWidth: 1,
                     padding: 12,
                     titleFont: { weight: '700', size: 12 },
@@ -238,12 +264,12 @@ function initOverviewCashFlowChart(labels, revenueData, expenseData) {
             scales: {
                 x: {
                     grid: { display: false },
-                    ticks: { color: '#8b95b0', font: { size: 10 } },
+                    ticks: { color: t.text, font: { size: 10 } },
                 },
                 y: {
-                    grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                    grid: { color: t.grid },
                     ticks: {
-                        color: '#8b95b0',
+                        color: t.text,
                         callback: v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v >= 1000 ? (v / 1000).toFixed(0) + 'K' : v,
                         font: { size: 10 },
                     },
@@ -259,8 +285,9 @@ function initOverviewCategoryChart(categories, counts) {
 
     if (overviewCategoryInstance) overviewCategoryInstance.destroy();
 
+    const t = getAuroraChartPalette();
     const ctx = canvas.getContext('2d');
-    const colors = ['#22d3ee', '#6366f1', '#a855f7', '#ec4899', '#10b981', '#f97316', '#eab308'];
+    const colors = ['#2b55ff', '#22d3ee', '#8faeff', '#10b981', '#a855f7', '#f97316', '#eab308'];
     const total = counts.reduce((a, b) => a + b, 0);
 
     overviewCategoryInstance = new Chart(ctx, {
@@ -270,7 +297,7 @@ function initOverviewCategoryChart(categories, counts) {
             datasets: [{
                 data: counts,
                 backgroundColor: colors.slice(0, categories.length),
-                borderColor: '#0a0e1a',
+                borderColor: t.donutBorder,
                 borderWidth: 2.5,
                 hoverOffset: 6,
             }],
@@ -282,13 +309,21 @@ function initOverviewCategoryChart(categories, counts) {
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: { color: '#8b95b0', padding: 8, font: { size: 10 }, boxWidth: 10 },
+                    labels: { color: t.text, padding: 8, font: { size: 10 }, boxWidth: 10 },
+                },
+                tooltip: {
+                    backgroundColor: t.tooltipBg,
+                    borderColor: t.tooltipBorder,
+                    titleColor: t.tooltipTitle,
+                    bodyColor: t.tooltipBody,
+                    borderWidth: 1,
                 },
             },
         },
         plugins: [{
             id: 'overviewCenterCat',
             afterDraw(chart) {
+                const pal = getAuroraChartPalette();
                 const { width, height, ctx } = chart;
                 ctx.save();
                 ctx.textAlign = 'center';
@@ -296,10 +331,10 @@ function initOverviewCategoryChart(categories, counts) {
                 const cx = width / 2;
                 const cy = height / 2 - 12;
                 ctx.font = "800 18px 'Inter', sans-serif";
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = pal.title;
                 ctx.fillText(total, cx, cy - 4);
                 ctx.font = "500 9px 'Inter', sans-serif";
-                ctx.fillStyle = '#8b95b0';
+                ctx.fillStyle = pal.text;
                 ctx.fillText('PRODUK', cx, cy + 12);
                 ctx.restore();
             },
@@ -313,6 +348,7 @@ function initOverviewOrderDonut(delivered, pending, processing, failed) {
 
     if (overviewOrderInstance) overviewOrderInstance.destroy();
 
+    const t = getAuroraChartPalette();
     const ctx = canvas.getContext('2d');
     const total = delivered + pending + processing + failed;
 
@@ -322,8 +358,8 @@ function initOverviewOrderDonut(delivered, pending, processing, failed) {
             labels: ['Sukses', 'Menunggu', 'Proses', 'Gagal'],
             datasets: [{
                 data: [delivered, pending, processing, failed],
-                backgroundColor: ['#10b981', '#eab308', '#6366f1', '#f43f5e'],
-                borderColor: '#0a0e1a',
+                backgroundColor: ['#10b981', '#eab308', '#2b55ff', '#f43f5e'],
+                borderColor: t.donutBorder,
                 borderWidth: 2.5,
                 hoverOffset: 6,
             }],
@@ -335,13 +371,21 @@ function initOverviewOrderDonut(delivered, pending, processing, failed) {
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: { color: '#8b95b0', padding: 8, font: { size: 10 }, boxWidth: 10 },
+                    labels: { color: t.text, padding: 8, font: { size: 10 }, boxWidth: 10 },
+                },
+                tooltip: {
+                    backgroundColor: t.tooltipBg,
+                    borderColor: t.tooltipBorder,
+                    titleColor: t.tooltipTitle,
+                    bodyColor: t.tooltipBody,
+                    borderWidth: 1,
                 },
             },
         },
         plugins: [{
             id: 'overviewCenterOrder',
             afterDraw(chart) {
+                const pal = getAuroraChartPalette();
                 const { width, height, ctx } = chart;
                 ctx.save();
                 ctx.textAlign = 'center';
@@ -349,10 +393,10 @@ function initOverviewOrderDonut(delivered, pending, processing, failed) {
                 const cx = width / 2;
                 const cy = height / 2 - 12;
                 ctx.font = "800 18px 'Inter', sans-serif";
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = pal.title;
                 ctx.fillText(total, cx, cy - 4);
                 ctx.font = "500 9px 'Inter', sans-serif";
-                ctx.fillStyle = '#8b95b0';
+                ctx.fillStyle = pal.text;
                 ctx.fillText('ORDERS', cx, cy + 12);
                 ctx.restore();
             },
@@ -715,7 +759,7 @@ function handleGlobalSearch(e) {
         dropdown.innerHTML = `
             <div class="search-no-results">
                 <div style="font-size: 24px;">🔍</div>
-                <div style="font-size: 13px; font-weight: 600; color: #ffffff;">Tidak ada hasil ditemukan</div>
+                <div style="font-size: 13px; font-weight: 600; color: var(--aurora-text);">Tidak ada hasil ditemukan</div>
                 <div style="font-size: 11px;">Tidak ada produk, order, atau supplier yang cocok dengan "<b>${escapeHtml(raw)}</b>"</div>
             </div>
         `;
@@ -1093,9 +1137,9 @@ function renderCompareModal() {
 
     if (displayedGroups.length === 0) {
         container.innerHTML = `
-        <div style="text-align: center; padding: 36px 16px; background: rgba(15, 23, 42, 0.4); border-radius: 12px; border: 1px dashed rgba(255,255,255,0.1);">
+        <div style="text-align: center; padding: 36px 16px; background: var(--aurora-surface-subtle); border-radius: 12px; border: 1px dashed var(--aurora-border-strong);">
             <div style="font-size: 32px; margin-bottom: 8px;">🎉</div>
-            <div style="font-size: 14px; font-weight: 700; color: #ffffff;">Tidak ada grup yang cocok dengan filter.</div>
+            <div style="font-size: 14px; font-weight: 700; color: var(--aurora-text);">Tidak ada grup yang cocok dengan filter.</div>
             <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Semua produk multi-supplier sudah rapi atau tidak ada hasil pencarian.</div>
         </div>`;
         return;
@@ -1156,7 +1200,7 @@ function renderCompareModal() {
                     </div>
                 </td>
                 <td>
-                    <div style="font-weight: 700; font-size: 13px; color: #ffffff;">${p.name}</div>
+                    <div style="font-weight: 700; font-size: 13px; color: var(--aurora-text);">${p.name}</div>
                     <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">Durasi Supplier: <b>${p.duration || '-'}</b></div>
                 </td>
                 <td>
@@ -1199,7 +1243,7 @@ function renderCompareModal() {
                         <div class="cmp-group-tags" style="margin-top: 4px;">
                             ${conflictBadge}
                             ${savingsBadge}
-                            <span class="badge" style="background: rgba(255,255,255,0.06); font-size: 10.5px; color: var(--text-secondary);">${group.items.length} Opsi Supplier</span>
+                            <span class="badge" style="background: var(--aurora-surface-subtle); font-size: 10.5px; color: var(--aurora-text-muted);">${group.items.length} Opsi Supplier</span>
                         </div>
                     </div>
                 </div>
@@ -1436,11 +1480,11 @@ function renderProductsTable() {
         <tr id="prod-row-${p.id}">
             <td>
                 <div style="display: flex; align-items: flex-start; gap: 12px; min-width: 250px;">
-                    <span style="font-size: 24px; line-height: 1; flex-shrink: 0; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;">${p.emoji || '📦'}</span>
+                    <span style="font-size: 24px; line-height: 1; flex-shrink: 0; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; background: var(--aurora-surface-subtle); border: 1px solid var(--aurora-border); border-radius: 10px;">${p.emoji || '📦'}</span>
                     <div style="min-width: 0; flex: 1;">
-                        <div style="font-weight: 800; font-size: 14.5px; color: #ffffff; line-height: 1.4; white-space: normal; word-break: break-word; cursor: pointer;" onclick="openProductEditModal(${p.id})" title="Klik untuk edit">${p.name}</div>
+                        <div style="font-weight: 800; font-size: 14.5px; color: var(--aurora-text); line-height: 1.4; white-space: normal; word-break: break-word; cursor: pointer;" onclick="openProductEditModal(${p.id})" title="Klik untuk edit">${p.name}</div>
                         <div style="display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap;">
-                            <span style="font-size: 11px; color: #94a3b8; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); padding: 2px 7px; border-radius: 4px; font-weight: 600;">⏱️ ${p.duration || '-'}</span>
+                            <span style="font-size: 11px; color: var(--aurora-text-muted); background: var(--aurora-surface-subtle); border: 1px solid var(--aurora-border); padding: 2px 7px; border-radius: 4px; font-weight: 600;">⏱️ ${p.duration || '-'}</span>
                             ${dupBadge}
                             <button class="quick-btn" onclick="openProductEditModal(${p.id})" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; font-weight: 700; padding: 2px 7px; border-radius: 6px; font-size: 11px;">📝 Edit</button>
                             ${descBtn}
@@ -4686,9 +4730,9 @@ async function loadOrchestrator() {
                     const titleText = a.name ? `${a.emoji || '📦'} ${a.name}${durStr}` : a.product;
 
                     html += `
-                        <div class="low-stock-card" style="background: rgba(15, 23, 42, 0.65); border: 1px solid ${isZero ? 'rgba(239, 68, 68, 0.3)' : 'rgba(245, 158, 11, 0.25)'}; border-left: 3.5px solid ${isZero ? '#ef4444' : '#f59e0b'}; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; transition: transform 0.15s, border-color 0.15s;">
+                        <div class="low-stock-card" style="background: var(--aurora-surface-subtle); border: 1px solid ${isZero ? 'rgba(239, 68, 68, 0.3)' : 'rgba(245, 158, 11, 0.25)'}; border-left: 3.5px solid ${isZero ? '#ef4444' : '#f59e0b'}; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; transition: transform 0.15s, border-color 0.15s;">
                             <div style="min-width: 0; flex: 1;">
-                                <div style="font-size: 13px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(titleText)}">
+                                <div style="font-size: 13px; font-weight: 700; color: var(--aurora-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(titleText)}">
                                     ${escapeHtml(titleText)}
                                 </div>
                                 <div style="display: flex; gap: 6px; align-items: center; margin-top: 4px; font-size: 11px;">
@@ -4869,10 +4913,11 @@ let revenueChartInstance = null;
 let orderDonutChartInstance = null;
 let categoryBarChartInstance = null;
 
-// Chart.js global defaults for glassmorphism theme
+// Chart.js global defaults for Midnight Aurora / Frosted Periwinkle theme
 if (typeof Chart !== 'undefined') {
-    Chart.defaults.color = '#8b95b0';
-    Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.04)';
+    const pal = getAuroraChartPalette();
+    Chart.defaults.color = pal.text;
+    Chart.defaults.borderColor = pal.grid;
     Chart.defaults.font.family = "'Inter', sans-serif";
     Chart.defaults.font.size = 11;
     Chart.defaults.plugins.legend.labels.usePointStyle = true;
@@ -4893,8 +4938,9 @@ function initRevenueChart(labels, revenueData, profitData) {
     
     if (revenueChartInstance) revenueChartInstance.destroy();
     
+    const t = getAuroraChartPalette();
     const ctx = canvas.getContext('2d');
-    const revGrad = createGradientFill(ctx, 'rgba(108, 99, 255, 0.3)', 'rgba(108, 99, 255, 0.02)');
+    const revGrad = createGradientFill(ctx, 'rgba(43, 85, 255, 0.32)', 'rgba(43, 85, 255, 0.02)');
     const profGrad = createGradientFill(ctx, 'rgba(16, 185, 129, 0.25)', 'rgba(16, 185, 129, 0.02)');
     
     revenueChartInstance = new Chart(ctx, {
@@ -4905,28 +4951,28 @@ function initRevenueChart(labels, revenueData, profitData) {
                 {
                     label: 'Revenue (IDR)',
                     data: revenueData,
-                    borderColor: '#6c63ff',
+                    borderColor: t.accent,
                     backgroundColor: revGrad,
                     borderWidth: 2.5,
                     fill: true,
                     tension: 0.4,
                     pointRadius: 3,
-                    pointBackgroundColor: '#6c63ff',
-                    pointBorderColor: '#0a0e1a',
+                    pointBackgroundColor: t.accent,
+                    pointBorderColor: t.donutBorder,
                     pointBorderWidth: 2,
                     pointHoverRadius: 6,
                 },
                 {
                     label: 'Profit (IDR)',
                     data: profitData,
-                    borderColor: '#10b981',
+                    borderColor: t.green,
                     backgroundColor: profGrad,
                     borderWidth: 2,
                     fill: true,
                     tension: 0.4,
                     pointRadius: 3,
-                    pointBackgroundColor: '#10b981',
-                    pointBorderColor: '#0a0e1a',
+                    pointBackgroundColor: t.green,
+                    pointBorderColor: t.donutBorder,
                     pointBorderWidth: 2,
                     pointHoverRadius: 6,
                 },
@@ -4937,10 +4983,12 @@ function initRevenueChart(labels, revenueData, profitData) {
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
-                legend: { position: 'top', align: 'end' },
+                legend: { position: 'top', align: 'end', labels: { color: t.text } },
                 tooltip: {
-                    backgroundColor: 'rgba(10, 15, 30, 0.92)',
-                    borderColor: 'rgba(108, 99, 255, 0.3)',
+                    backgroundColor: t.tooltipBg,
+                    borderColor: t.tooltipBorder,
+                    titleColor: t.tooltipTitle,
+                    bodyColor: t.tooltipBody,
                     borderWidth: 1,
                     padding: 12,
                     titleFont: { weight: '700' },
@@ -4952,11 +5000,12 @@ function initRevenueChart(labels, revenueData, profitData) {
             scales: {
                 x: {
                     grid: { display: false },
-                    ticks: { font: { size: 10 } },
+                    ticks: { color: t.text, font: { size: 10 } },
                 },
                 y: {
-                    grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                    grid: { color: t.grid },
                     ticks: {
+                        color: t.text,
                         callback: v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v >= 1000 ? (v / 1000).toFixed(0) + 'K' : v,
                         font: { size: 10 },
                     },
@@ -4972,6 +5021,7 @@ function initOrderDonutChart(delivered, pending, failed, processing) {
     
     if (orderDonutChartInstance) orderDonutChartInstance.destroy();
     
+    const t = getAuroraChartPalette();
     const ctx = canvas.getContext('2d');
     const total = delivered + pending + failed + processing;
     
@@ -4981,8 +5031,8 @@ function initOrderDonutChart(delivered, pending, failed, processing) {
             labels: ['Delivered', 'Pending', 'Processing', 'Failed'],
             datasets: [{
                 data: [delivered, pending, processing, failed],
-                backgroundColor: ['#22d3ee', '#eab308', '#6c63ff', '#f43f5e'],
-                borderColor: '#0a0e1a',
+                backgroundColor: ['#22d3ee', '#eab308', '#2b55ff', '#f43f5e'],
+                borderColor: t.donutBorder,
                 borderWidth: 3,
                 hoverBorderWidth: 0,
                 hoverOffset: 8,
@@ -4995,11 +5045,13 @@ function initOrderDonutChart(delivered, pending, failed, processing) {
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: { padding: 14, font: { size: 11 } },
+                    labels: { color: t.text, padding: 14, font: { size: 11 } },
                 },
                 tooltip: {
-                    backgroundColor: 'rgba(10, 15, 30, 0.92)',
-                    borderColor: 'rgba(108, 99, 255, 0.3)',
+                    backgroundColor: t.tooltipBg,
+                    borderColor: t.tooltipBorder,
+                    titleColor: t.tooltipTitle,
+                    bodyColor: t.tooltipBody,
                     borderWidth: 1,
                     padding: 10,
                     callbacks: {
@@ -5014,6 +5066,7 @@ function initOrderDonutChart(delivered, pending, failed, processing) {
         plugins: [{
             id: 'centerText',
             afterDraw(chart) {
+                const pal = getAuroraChartPalette();
                 const { width, height, ctx } = chart;
                 ctx.save();
                 ctx.textAlign = 'center';
@@ -5021,10 +5074,10 @@ function initOrderDonutChart(delivered, pending, failed, processing) {
                 const cx = width / 2;
                 const cy = height / 2 - 8;
                 ctx.font = "800 22px 'Inter', sans-serif";
-                ctx.fillStyle = '#e8ecf4';
+                ctx.fillStyle = pal.title;
                 ctx.fillText(total, cx, cy);
                 ctx.font = "500 10px 'Inter', sans-serif";
-                ctx.fillStyle = '#4a5575';
+                ctx.fillStyle = pal.text;
                 ctx.fillText('TOTAL', cx, cy + 18);
                 ctx.restore();
             },
@@ -5038,8 +5091,9 @@ function initCategoryBarChart(categories, counts) {
     
     if (categoryBarChartInstance) categoryBarChartInstance.destroy();
     
+    const t = getAuroraChartPalette();
     const ctx = canvas.getContext('2d');
-    const colors = ['#6c63ff', '#a855f7', '#22d3ee', '#10b981', '#f97316', '#eab308', '#ec4899', '#3b82f6'];
+    const colors = ['#2b55ff', '#8faeff', '#22d3ee', '#10b981', '#f97316', '#eab308', '#ec4899', '#3b82f6'];
     
     categoryBarChartInstance = new Chart(ctx, {
         type: 'bar',
@@ -5061,8 +5115,10 @@ function initCategoryBarChart(categories, counts) {
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: 'rgba(10, 15, 30, 0.92)',
-                    borderColor: 'rgba(108, 99, 255, 0.3)',
+                    backgroundColor: t.tooltipBg,
+                    borderColor: t.tooltipBorder,
+                    titleColor: t.tooltipTitle,
+                    bodyColor: t.tooltipBody,
                     borderWidth: 1,
                     padding: 10,
                 },
@@ -5070,12 +5126,12 @@ function initCategoryBarChart(categories, counts) {
             scales: {
                 x: {
                     grid: { display: false },
-                    ticks: { font: { size: 10 } },
+                    ticks: { color: t.text, font: { size: 10 } },
                 },
                 y: {
                     beginAtZero: true,
-                    grid: { color: 'rgba(255, 255, 255, 0.03)' },
-                    ticks: { stepSize: 1, font: { size: 10 } },
+                    grid: { color: t.grid },
+                    ticks: { color: t.text, stepSize: 1, font: { size: 10 } },
                 },
             },
         },
@@ -6038,6 +6094,7 @@ function renderTimelineChart(timeline) {
     const interactions = timeline ? timeline.interactions : [];
     const users = timeline ? timeline.users : [];
 
+    const t = getAuroraChartPalette();
     interactionTimelineChart = new Chart(ctx, {
         type: 'line',
         data: {
@@ -6046,26 +6103,26 @@ function renderTimelineChart(timeline) {
                 {
                     label: 'Aksi Interaksi',
                     data: interactions,
-                    borderColor: '#22d3ee',
+                    borderColor: t.cyan,
                     backgroundColor: 'rgba(34, 211, 238, 0.12)',
                     fill: true,
                     tension: 0.35,
                     borderWidth: 2.2,
                     pointRadius: labels.length > 50 ? 0 : 3,
                     pointHoverRadius: 6,
-                    pointBackgroundColor: '#22d3ee',
+                    pointBackgroundColor: t.cyan,
                 },
                 {
                     label: 'Pengunjung Unik',
                     data: users,
-                    borderColor: '#a855f7',
-                    backgroundColor: 'rgba(168, 85, 247, 0.08)',
+                    borderColor: t.accent,
+                    backgroundColor: 'rgba(43, 85, 255, 0.12)',
                     fill: true,
                     tension: 0.35,
                     borderWidth: 2,
                     pointRadius: labels.length > 50 ? 0 : 2.5,
                     pointHoverRadius: 5,
-                    pointBackgroundColor: '#a855f7',
+                    pointBackgroundColor: t.accent,
                 }
             ]
         },
@@ -6079,10 +6136,10 @@ function renderTimelineChart(timeline) {
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: 'rgba(15, 23, 48, 0.95)',
-                    titleColor: '#e8ecf4',
-                    bodyColor: '#8b95b0',
-                    borderColor: 'rgba(255, 255, 255, 0.12)',
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipTitle,
+                    bodyColor: t.tooltipBody,
+                    borderColor: t.tooltipBorder,
                     borderWidth: 1,
                     padding: 10,
                     cornerRadius: 8,
@@ -6090,9 +6147,9 @@ function renderTimelineChart(timeline) {
             },
             scales: {
                 x: {
-                    grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                    grid: { color: t.grid },
                     ticks: {
-                        color: '#64748b',
+                        color: t.text,
                         font: { size: 10.5 },
                         maxRotation: 0,
                         autoSkip: true,
@@ -6101,9 +6158,9 @@ function renderTimelineChart(timeline) {
                 },
                 y: {
                     beginAtZero: true,
-                    grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                    grid: { color: t.grid },
                     ticks: {
-                        color: '#64748b',
+                        color: t.text,
                         font: { size: 10.5 },
                         precision: 0,
                     }
@@ -6122,10 +6179,11 @@ function renderFeatureDonutAndTable(features, categories) {
             interactionFeatureDonutChart = null;
         }
 
+        const t = getAuroraChartPalette();
         const cats = categories || [];
         const labels = cats.map(c => c.category);
         const dataVals = cats.map(c => c.count);
-        const bgColors = cats.map(c => c.color || '#6c63ff');
+        const bgColors = cats.map(c => c.color || t.accent);
 
         interactionFeatureDonutChart = new Chart(ctx, {
             type: 'doughnut',
@@ -6133,7 +6191,7 @@ function renderFeatureDonutAndTable(features, categories) {
                 labels: labels,
                 datasets: [{
                     data: dataVals.length > 0 ? dataVals : [1],
-                    backgroundColor: dataVals.length > 0 ? bgColors : ['#334155'],
+                    backgroundColor: dataVals.length > 0 ? bgColors : [t.emptyDonut],
                     borderWidth: 0,
                     hoverOffset: 4,
                 }]
@@ -6145,7 +6203,11 @@ function renderFeatureDonutAndTable(features, categories) {
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: 'rgba(15, 23, 48, 0.95)',
+                        backgroundColor: t.tooltipBg,
+                        titleColor: t.tooltipTitle,
+                        bodyColor: t.tooltipBody,
+                        borderColor: t.tooltipBorder,
+                        borderWidth: 1,
                         padding: 8,
                         cornerRadius: 8,
                     }
@@ -6416,7 +6478,7 @@ async function openUserJourneyModal(userId) {
                 elFav.innerHTML = '<span style="color:var(--text-muted);font-size:11px;">Belum ada fitur favorit</span>';
             } else {
                 elFav.innerHTML = data.favorites.map(f => `
-                    <span class="badge" style="background:rgba(255,255,255,0.05);color:var(--text-primary);border:1px solid var(--border);font-size:11px;">
+                    <span class="badge" style="background:var(--aurora-surface-subtle);color:var(--aurora-text);border:1px solid var(--aurora-border);font-size:11px;">
                         ${escapeHtml(f.label)} (${f.count}×)
                     </span>
                 `).join('');
@@ -6599,7 +6661,7 @@ function renderSmartRouter(data) {
                         const noteStr = f.note || f.reason || (f.product_name ? `${f.product_name}: Dialihkan` : 'Pengalihan otomatis aktif');
                         const supStr = f.new_supplier || f.winner_supplier || '';
                         const supBadge = supStr ? ` (Beralih ke <b>${escapeHtml(supStr)}</b>)` : '';
-                        return `<div style="background: rgba(15, 23, 42, 0.6); padding: 7px 12px; border-radius: 6px; border-left: 3px solid #f472b6;">• <b>${escapeHtml(timeStr)}</b>: ${escapeHtml(noteStr)}${supBadge}</div>`;
+                        return `<div style="background: var(--aurora-surface-subtle); padding: 7px 12px; border-radius: 6px; border-left: 3px solid #f472b6;">• <b>${escapeHtml(timeStr)}</b>: ${escapeHtml(noteStr)}${supBadge}</div>`;
                     }).join('')}
                 </div>
             </div>
@@ -6615,10 +6677,10 @@ function renderSmartRouter(data) {
 
         html += `
             <div class="router-cluster-card ${isMulti ? 'is-multi' : ''}" style="background: var(--bg-card); border: 1px solid ${isMulti ? 'rgba(56, 189, 248, 0.35)' : 'var(--border)'}; border-radius: 12px; padding: 16px 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--aurora-border); padding-bottom: 10px;">
                     <div>
                         <div style="display: flex; align-items: center; gap: 8px;">
-                            <span style="font-size: 15px; font-weight: 700; color: #fff;">${escapeHtml(c.title)}</span>
+                            <span style="font-size: 15px; font-weight: 700; color: var(--aurora-text);">${escapeHtml(c.title)}</span>
                             ${isMulti ? `<span class="badge" style="background: rgba(34, 211, 238, 0.15); color: #22d3ee; border: 1px solid rgba(34, 211, 238, 0.3); font-size: 10px; font-weight: 700;">🔄 Multi-Supplier (${c.total_variants} Opsi)</span>` : '<span class="badge" style="background: rgba(148, 163, 184, 0.1); color: #94a3b8; font-size: 10px;">Single Supplier</span>'}
                         </div>
                         <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">
@@ -6635,7 +6697,7 @@ function renderSmartRouter(data) {
                 <div class="router-variants-table-wrap" style="overflow-x: auto;">
                     <table class="table" style="width: 100%; font-size: 12px; margin: 0;">
                         <thead>
-                            <tr style="color: var(--text-muted); border-bottom: 1px solid rgba(255,255,255,0.06);">
+                            <tr style="color: var(--text-muted); border-bottom: 1px solid var(--aurora-border);">
                                 <th style="text-align: left; padding: 6px 10px;">Mitra Supplier</th>
                                 <th style="text-align: left; padding: 6px 10px;">Nama Varian di Supplier</th>
                                 <th style="text-align: right; padding: 6px 10px;">Modal HPP ($)</th>
@@ -6676,7 +6738,7 @@ function renderSmartRouter(data) {
                                         <td style="padding: 8px 10px; font-weight: 600; color: ${item.enabled ? '#fff' : 'var(--text-muted)'};">
                                             ${escapeHtml(item.name)}
                                         </td>
-                                        <td style="padding: 8px 10px; text-align: right; font-weight: 700; color: #fff;">
+                                        <td style="padding: 8px 10px; text-align: right; font-weight: 700; color: var(--aurora-text);">
                                             $${item.supplier_price.toFixed(2)}
                                         </td>
                                         <td style="padding: 8px 10px; text-align: right; font-size: 11px; font-weight: 600; color: ${diffColor};">

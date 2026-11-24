@@ -1,0 +1,229 @@
+/* ══════════════════════════════════════════════════════════════════════════════
+   MIDNIGHT AURORA GLASS (Dark) & FROSTED PERIWINKLE GLASS (Light)
+   Design Tokens & Core Utility Classes — Zero-Lag GPU-Friendly System
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+    /* ── Light Mode — Frosted Periwinkle Glass ── */
+    --aurora-bg: #eef2fa;
+    --aurora-bg-gradient:
+        radial-gradient(ellipse 75% 45% at 50% -6%, rgba(37, 76, 230, 0.09), transparent 65%),
+        radial-gradient(ellipse 45% 35% at 92% 10%, rgba(165, 180, 252, 0.16), transparent 65%),
+        linear-gradient(180deg, #f5f7fc 0%, #eef2fa 55%, #e6ecf8 100%);
+    --aurora-shell: rgba(255, 255, 255, 0.85);
+    --aurora-card: rgba(255, 255, 255, 0.92);
+    --aurora-card-hover: #ffffff;
+    --aurora-surface-subtle: rgba(15, 23, 42, 0.035);
+    --aurora-surface-elevated: #ffffff;
+    --aurora-input: rgba(255, 255, 255, 0.96);
+    --aurora-border: rgba(15, 23, 42, 0.08);
+    --aurora-border-strong: rgba(37, 76, 230, 0.22);
+    --aurora-text: #0f172a;
+    --aurora-text-muted: #475569;
+    --aurora-text-subtle: #64748b;
+    --aurora-accent: #254ce6;
+    --aurora-accent-hover: #1d40cc;
+    --aurora-accent-soft: rgba(37, 76, 230, 0.10);
+    --aurora-accent-glow: rgba(37, 76, 230, 0.22);
+    --aurora-shadow: 0 10px 28px -14px rgba(15, 30, 80, 0.10);
+    --aurora-shadow-card: 0 8px 24px -12px rgba(15, 30, 80, 0.08);
+    --aurora-inset-rim: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --aurora-blur: 10px;
+
+    /* Semantic Accents (Light Mode Tuned for WCAG Contrast) */
+    --aurora-cyan: #0284c7;
+    --aurora-cyan-soft: rgba(2, 132, 199, 0.11);
+    --aurora-green: #059669;
+    --aurora-green-soft: rgba(5, 150, 105, 0.11);
+    --aurora-red: #e11d48;
+    --aurora-red-soft: rgba(225, 29, 72, 0.10);
+    --aurora-amber: #d97706;
+    --aurora-amber-soft: rgba(217, 119, 6, 0.12);
+    --aurora-purple: #6d28d9;
+    --aurora-purple-soft: rgba(109, 40, 217, 0.10);
+
+    /* Bridge Legacy CSS Variables from style.css */
+    --bg-primary: var(--aurora-bg);
+    --bg-secondary: var(--aurora-shell);
+    --bg-card: var(--aurora-card);
+    --bg-card-solid: var(--aurora-surface-elevated);
+    --bg-hover: rgba(37, 76, 230, 0.06);
+    --bg-input: var(--aurora-input);
+    --bg-glass: rgba(255, 255, 255, 0.72);
+    --text-primary: var(--aurora-text);
+    --text-secondary: var(--aurora-text-muted);
+    --text-muted: var(--aurora-text-subtle);
+    --text-color: var(--aurora-text);
+    --accent-blue: var(--aurora-accent);
+    --accent-blue-glow: var(--aurora-accent-glow);
+    --accent-cyan: var(--aurora-cyan);
+    --accent-green: var(--aurora-green);
+    --accent-red: var(--aurora-red);
+    --accent-purple: var(--aurora-purple);
+    --border: var(--aurora-border);
+    --border-light: rgba(15, 23, 42, 0.11);
+    --border-glow: var(--aurora-border-strong);
+    --border-color: var(--aurora-border);
+    --shadow: var(--aurora-shadow-card);
+    --shadow-glow: 0 10px 28px -14px rgba(37, 76, 230, 0.14);
+}
+
+.dark,
+[data-theme="dark"] {
+    /* ── Dark Mode — Midnight Aurora Glass (Primary) ── */
+    --aurora-bg: #080d20;
+    --aurora-bg-gradient:
+        radial-gradient(ellipse 75% 48% at 50% -10%, rgba(43, 85, 255, 0.18), transparent 65%),
+        radial-gradient(ellipse 46% 38% at 90% 10%, rgba(50, 94, 255, 0.10), transparent 70%),
+        linear-gradient(180deg, #070c1f 0%, #080d20 48%, #0c132b 100%);
+    --aurora-shell: rgba(17, 24, 48, 0.84);
+    --aurora-card: rgba(20, 28, 56, 0.74);
+    --aurora-card-hover: rgba(26, 36, 68, 0.88);
+    --aurora-surface-subtle: rgba(13, 20, 44, 0.62);
+    --aurora-surface-elevated: #0f1734;
+    --aurora-input: rgba(10, 16, 36, 0.82);
+    --aurora-border: rgba(255, 255, 255, 0.08);
+    --aurora-border-strong: rgba(74, 118, 255, 0.35);
+    --aurora-text: #f8fafc;
+    --aurora-text-muted: #8e9cb8;
+    --aurora-text-subtle: #5b6885;
+    --aurora-accent: #2b55ff;
+    --aurora-accent-hover: #3e6bff;
+    --aurora-accent-soft: rgba(43, 85, 255, 0.16);
+    --aurora-accent-glow: rgba(43, 85, 255, 0.35);
+    --aurora-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+    --aurora-shadow-card: 0 14px 32px -18px rgba(0, 0, 0, 0.55);
+    --aurora-inset-rim: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --aurora-blur: 10px;
+
+    /* Semantic Accents (Dark Mode Luminous) */
+    --aurora-cyan: #22d3ee;
+    --aurora-cyan-soft: rgba(34, 211, 238, 0.14);
+    --aurora-green: #10b981;
+    --aurora-green-soft: rgba(16, 185, 129, 0.15);
+    --aurora-red: #f43f5e;
+    --aurora-red-soft: rgba(244, 63, 94, 0.15);
+    --aurora-amber: #f59e0b;
+    --aurora-amber-soft: rgba(245, 158, 11, 0.15);
+    --aurora-purple: #a855f7;
+    --aurora-purple-soft: rgba(168, 85, 247, 0.16);
+
+    /* Bridge Legacy CSS Variables from style.css */
+    --bg-primary: var(--aurora-bg);
+    --bg-secondary: var(--aurora-shell);
+    --bg-card: var(--aurora-card);
+    --bg-card-solid: var(--aurora-surface-elevated);
+    --bg-hover: rgba(43, 85, 255, 0.12);
+    --bg-input: var(--aurora-input);
+    --bg-glass: rgba(17, 25, 55, 0.55);
+    --text-primary: var(--aurora-text);
+    --text-secondary: var(--aurora-text-muted);
+    --text-muted: var(--aurora-text-subtle);
+    --text-color: var(--aurora-text);
+    --accent-blue: var(--aurora-accent);
+    --accent-blue-glow: var(--aurora-accent-glow);
+    --accent-cyan: #22d3ee;
+    --accent-green: #10b981;
+    --accent-red: #f43f5e;
+    --accent-purple: #a855f7;
+    --border: var(--aurora-border);
+    --border-light: rgba(255, 255, 255, 0.10);
+    --border-glow: var(--aurora-border-strong);
+    --border-color: var(--aurora-border);
+    --shadow: var(--aurora-shadow);
+    --shadow-glow: 0 0 36px rgba(43, 85, 255, 0.12);
+}
+
+/* ── Lightweight Glass Surface (ONLY static containers / shell / modals) ── */
+.aurora-glass-shell {
+    background: var(--aurora-shell);
+    border: 1px solid var(--aurora-border);
+    box-shadow: var(--aurora-shadow);
+    backdrop-filter: blur(var(--aurora-blur));
+    -webkit-backdrop-filter: blur(var(--aurora-blur));
+}
+
+/* ── Standard Card (NO backdrop-filter -> 60fps scroll on all devices) ── */
+.aurora-card {
+    background: var(--aurora-card);
+    border: 1px solid var(--aurora-border);
+    border-radius: 18px;
+    box-shadow: var(--aurora-inset-rim), var(--aurora-shadow-card);
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Featured Card: Light Mode (Frosted Periwinkle Aurora) ── */
+.aurora-card-featured {
+    background-color: #ffffff;
+    background-image:
+        radial-gradient(ellipse 36% 48% at 8% 100%, rgba(59, 108, 255, 0.15) 0%, rgba(165, 180, 252, 0.16) 45%, transparent 78%),
+        radial-gradient(ellipse 42% 46% at 88% 10%, rgba(165, 180, 252, 0.20) 0%, transparent 75%);
+    border: 1px solid rgba(43, 85, 255, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 28px -16px rgba(37, 76, 230, 0.16);
+}
+
+/* ── Featured Card: Dark Mode (3-Layer Midnight Aurora Mesh, Pure CSS) ── */
+.dark .aurora-card-featured,
+[data-theme="dark"] .aurora-card-featured {
+    background-color: #0a1236;
+    background-image:
+        radial-gradient(ellipse 30% 42% at 6% 102%, rgba(190, 215, 255, 0.72) 0%, rgba(56, 102, 255, 0.58) 38%, transparent 74%),
+        radial-gradient(ellipse 18% 58% at 0% 52%, rgba(45, 92, 255, 0.36) 0%, transparent 72%),
+        radial-gradient(ellipse 36% 42% at 62% 106%, rgba(46, 94, 255, 0.68) 0%, rgba(18, 42, 138, 0.35) 52%, transparent 80%);
+    border: 1px solid rgba(90, 132, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 14px 32px -18px rgba(30, 75, 255, 0.45);
+}
+
+/* ── Highlight Widget: Light Mode (Top Periwinkle Bloom) ── */
+.aurora-card-highlight {
+    background-color: #ffffff;
+    background-image:
+        radial-gradient(ellipse 48% 36% at 68% -4%, rgba(165, 180, 252, 0.26) 0%, rgba(59, 108, 255, 0.11) 48%, transparent 80%),
+        radial-gradient(ellipse 40% 42% at 92% 14%, rgba(59, 108, 255, 0.10) 0%, transparent 76%);
+    border: 1px solid rgba(43, 85, 255, 0.20);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 26px -14px rgba(37, 76, 230, 0.12);
+}
+
+/* ── Highlight Widget: Dark Mode (Top Aurora Bloom) ── */
+.dark .aurora-card-highlight,
+[data-theme="dark"] .aurora-card-highlight {
+    background-color: #0d132b;
+    background-image:
+        radial-gradient(ellipse 28% 36% at 24% 46%, rgba(10, 15, 36, 0.72) 0%, transparent 75%),
+        radial-gradient(ellipse 46% 36% at 62% -4%, rgba(235, 240, 255, 0.75) 0%, rgba(175, 195, 255, 0.42) 42%, transparent 78%),
+        radial-gradient(ellipse 56% 52% at 88% 12%, rgba(62, 104, 255, 0.52) 0%, rgba(28, 56, 175, 0.24) 55%, transparent 82%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 16px 34px -18px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Signature Striped Progress Bar ── */
+.aurora-progress-striped {
+    background: repeating-linear-gradient(
+        -52deg,
+        #8faeff,
+        #8faeff 4px,
+        #4c74ff 4px,
+        #4c74ff 8px
+    );
+}
+
+/* ── Touch & Low-Spec Device Optimization ── */
+@media (max-width: 1024px) and (pointer: coarse) {
+    :root,
+    .dark,
+    [data-theme="dark"] {
+        --aurora-blur: 6px;
+    }
+}
+
+/* ── Accessibility Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

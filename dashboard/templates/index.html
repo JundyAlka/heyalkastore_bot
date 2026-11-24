@@ -1,10 +1,23 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="dark" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HeyAlk Store — Control Center & Orchestrator</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=20261107_v59_custom_products_fix">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('heyalk-aurora-theme');
+                var theme = (saved === 'light' || saved === 'dark') ? saved : 'dark';
+                var html = document.documentElement;
+                html.setAttribute('data-theme', theme);
+                if (theme === 'dark') { html.classList.add('dark'); } else { html.classList.remove('dark'); }
+            } catch (_) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/css/ui/aurora-tokens.css?v=20261124_aurora_v2">
+    <link rel="stylesheet" href="/static/css/style.css?v=20261124_aurora_v2">
+    <link rel="stylesheet" href="/static/css/ui/aurora-components.css?v=20261124_aurora_v2">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
@@ -25,7 +38,10 @@
                         <div class="logo-sub">Dropship & Orchestrator</div>
                     </div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <button type="button" id="btn-theme-toggle-sidebar" class="theme-toggle-btn theme-toggle-btn--compact" data-aurora-theme-toggle onclick="toggleAuroraTheme()" aria-label="Ganti Tema Gelap / Terang" title="Ganti Tema">
+                        <span class="theme-toggle-icon">🌙</span>
+                    </button>
                     <span class="version">v1.4</span>
                     <button class="sidebar-close-btn" onclick="toggleMobileSidebar()" aria-label="Tutup menu">&times;</button>
                 </div>
@@ -45,8 +61,8 @@
                 <li><a href="#" data-section="orchestrator"><span class="nav-icon">🧠</span> Orchestrator AI</a></li>
             </ul>
 
-            <!-- Sidebar Engine Status Widget (Finovate Style) -->
-            <div class="sidebar-engine-card">
+            <!-- Sidebar Engine Status Widget (Midnight Aurora Featured) -->
+            <div class="sidebar-engine-card aurora-card-featured">
                 <div class="engine-card-top">
                     <span class="engine-pulse"></span>
                     <span class="engine-title">Hermes Bot Engine</span>
@@ -108,6 +124,12 @@
                             </button>
                         </div>
 
+                        <!-- Dark / Light Mode Toggle -->
+                        <button type="button" id="btn-theme-toggle" class="theme-toggle-btn" data-aurora-theme-toggle onclick="toggleAuroraTheme()" aria-label="Ganti Tema Gelap / Terang" aria-pressed="false" title="Ganti Tema">
+                            <span class="theme-toggle-icon">🌙</span>
+                            <span class="theme-toggle-label">Midnight</span>
+                        </button>
+
                         <!-- User Profile Badge -->
                         <div class="user-profile-badge">
                             <div class="user-avatar">HA</div>
@@ -152,7 +174,7 @@
             <!-- 1. OVERVIEW SECTION (Finovate Rich Dashboard) -->
             <section id="section-overview" class="section active">
                 <!-- Welcome Banner -->
-                <div class="overview-welcome-banner">
+                <div class="overview-welcome-banner aurora-card-featured">
                     <div class="welcome-left">
                         <div class="welcome-greeting">Good day, HeyAlk Admin 👋</div>
                         <h2 class="welcome-title">Finance & Orchestrator Dashboard</h2>
@@ -295,8 +317,8 @@
                         </div>
                     </div>
 
-                    <!-- Profit & Loss Summary Card (Finovate Style) -->
-                    <div class="card finovate-pnl-card">
+                    <!-- Profit & Loss Summary Card (Aurora Highlight) -->
+                    <div class="card finovate-pnl-card aurora-card-highlight">
                         <div class="pnl-header">
                             <div>
                                 <h3 class="chart-title-text">📊 Profit & Loss Summary</h3>
@@ -379,7 +401,7 @@
                                     <span class="alloc-amount" id="alloc-dc-val">$0.00</span>
                                 </div>
                                 <div class="alloc-track">
-                                    <div class="alloc-bar bar-cyan" id="alloc-dc-bar" style="width: 15%;"></div>
+                                    <div class="alloc-bar bar-cyan aurora-progress-striped" id="alloc-dc-bar" style="width: 15%;"></div>
                                 </div>
                                 <div class="alloc-footnote">Min. deposit rekomendasi: $10.00</div>
                             </div>
@@ -389,7 +411,7 @@
                                     <span class="alloc-amount" id="alloc-prime-val">$0.00</span>
                                 </div>
                                 <div class="alloc-track">
-                                    <div class="alloc-bar bar-purple" id="alloc-prime-bar" style="width: 15%;"></div>
+                                    <div class="alloc-bar bar-purple aurora-progress-striped" id="alloc-prime-bar" style="width: 15%;"></div>
                                 </div>
                                 <div class="alloc-footnote">Min. deposit rekomendasi: $20.00</div>
                             </div>
@@ -399,7 +421,7 @@
                                     <span class="alloc-amount" id="alloc-blaze-val">$0.00</span>
                                 </div>
                                 <div class="alloc-track">
-                                    <div class="alloc-bar bar-orange" id="alloc-blaze-bar" style="width: 15%;"></div>
+                                    <div class="alloc-bar bar-orange aurora-progress-striped" id="alloc-blaze-bar" style="width: 15%;"></div>
                                 </div>
                                 <div class="alloc-footnote">Min. deposit rekomendasi: $10.00</div>
                             </div>
@@ -409,7 +431,7 @@
                                     <span class="alloc-amount" id="alloc-nexvora-val">$0.00</span>
                                 </div>
                                 <div class="alloc-track">
-                                    <div class="alloc-bar bar-emerald" id="alloc-nexvora-bar" style="width: 15%;"></div>
+                                    <div class="alloc-bar bar-emerald aurora-progress-striped" id="alloc-nexvora-bar" style="width: 15%;"></div>
                                 </div>
                                 <div class="alloc-footnote">Min. deposit rekomendasi: $10.00</div>
                             </div>
@@ -682,7 +704,7 @@
 
                     <!-- 1. Mobile Cards View -->
                     <div id="products-mobile-list" class="products-mobile-list" style="display: none;">
-                        <div class="loading-shimmer" style="padding: 24px; text-align: center; border-radius: 12px; background: rgba(15,23,42,0.5);">Loading katalog produk...</div>
+                        <div class="loading-shimmer" style="padding: 24px; text-align: center; border-radius: 12px; background: var(--aurora-surface-subtle);">Loading katalog produk...</div>
                     </div>
 
                     <!-- 1b. Interactive Scrolling Canvas Layout View -->
@@ -691,7 +713,7 @@
                             <div class="canvas-control-left">
                                 <label style="font-size: 12px; font-weight: 700; color: #a78bfa; display: flex; align-items: center; gap: 6px;">
                                     <span>🎯 Preset Susunan:</span>
-                                    <select id="canvas-preset-select" class="form-select" onchange="onCanvasPresetChange(this.value)" style="padding: 5px 10px; font-size: 12px; border-radius: 6px; background: rgba(30,41,59,0.9); border: 1px solid rgba(167,139,250,0.4); color: #fff;">
+                                    <select id="canvas-preset-select" class="form-select" onchange="onCanvasPresetChange(this.value)" style="padding: 5px 10px; font-size: 12px; border-radius: 6px; background: var(--aurora-input); border: 1px solid var(--aurora-border-strong); color: var(--aurora-text);">
                                         <option value="stock_popular">🌟 Rekomendasi Stok Terbanyak (Gemini, Spotify, Lovable, Claude)</option>
                                         <option value="page_segregated">⚡ Alokasi Kategori (Hal 1: AI &amp; Streaming | Hal 2: API &amp; Tokens | Hal 3+: Lainnya)</option>
                                         <option value="ai_hero">🤖 Prioritas AI Hero (ChatGPT, Claude, Gemini, Canva)</option>
@@ -923,7 +945,7 @@
                             <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px;">
                                 <div>
                                     <label class="input-label">Mode Midtrans:</label>
-                                    <select id="set-midtrans-mode" class="search-input" style="width: 100%; box-sizing: border-box; background: var(--bg-card, #1a1a24); color: var(--text-color, #fff);">
+                                    <select id="set-midtrans-mode" class="search-input" style="width: 100%; box-sizing: border-box; background: var(--aurora-input); color: var(--aurora-text);">
                                         <option value="sandbox">🧪 Sandbox (Mode Uji Coba / Simulator Midtrans)</option>
                                         <option value="production">🚀 Production (Mode Live / Uang Nyata ke Rekening)</option>
                                     </select>
@@ -969,7 +991,7 @@
                             <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px;">
                                 <div>
                                     <label class="input-label">Mode Tripay:</label>
-                                    <select id="set-tripay-mode" class="search-input" style="width: 100%; box-sizing: border-box; background: var(--bg-card, #1a1a24); color: var(--text-color, #fff);">
+                                    <select id="set-tripay-mode" class="search-input" style="width: 100%; box-sizing: border-box; background: var(--aurora-input); color: var(--aurora-text);">
                                         <option value="sandbox">🧪 Sandbox (Mode Uji Coba / Testing)</option>
                                         <option value="production">🚀 Production (Mode Live / Uang Nyata)</option>
                                     </select>
@@ -1022,12 +1044,12 @@
                                     <textarea id="set-qris-content" class="search-input qris-code-textarea" rows="3" placeholder="0002010102112657..."></textarea>
                                     <div class="hint-text">💡 Kode QRIS DANA Bisnis resmi Anda. Bot otomatis menyisipkan nominal tagihan pas &amp; kode unik saat checkout!</div>
                                 </div>
-                                <div style="background: rgba(0,0,0,0.25); border: 1px dashed rgba(96, 165, 250, 0.4); border-radius: 8px; padding: 12px;">
+                                <div style="background: var(--aurora-surface-subtle); border: 1px dashed rgba(96, 165, 250, 0.4); border-radius: 8px; padding: 12px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                                         <span style="font-size: 12.5px; font-weight: 700; color: #93c5fd;">📱 URL Webhook Notifikasi HP (MacroDroid):</span>
                                         <button type="button" class="btn btn-secondary btn-sm" onclick="copyDanaWebhook()" style="padding: 2px 8px; font-size: 11px;">📋 Salin URL</button>
                                     </div>
-                                    <input type="text" id="dana-webhook-url" readonly class="search-input" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11px; color: #93c5fd; background: rgba(0,0,0,0.4);" value="https://heyalk-bot.101.32.245.240.nip.io/api/webhook/dana-notif?token=heyalk_dana_sec_2026">
+                                    <input type="text" id="dana-webhook-url" readonly class="search-input" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11px; color: var(--aurora-accent); background: var(--aurora-input);" value="https://heyalk-bot.101.32.245.240.nip.io/api/webhook/dana-notif?token=heyalk_dana_sec_2026">
                                     <div style="display: flex; gap: 8px; margin-top: 8px; align-items: center;">
                                         <input type="text" id="set-dana-secret" class="search-input" style="flex: 1; font-size: 11px;" placeholder="Secret Token" value="heyalk_dana_sec_2026">
                                         <button type="button" class="btn btn-accent btn-sm" onclick="testDanaWebhook()" style="white-space: nowrap; font-size: 11px;">🧪 Tes Webhook</button>
@@ -1152,8 +1174,8 @@
                     </div>
 
                     <!-- 🎁 Promo Canva Pro Gratis (Lead Magnet) Card -->
-                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(236, 72, 153, 0.4); background: rgba(15, 23, 42, 0.75); border-radius: var(--radius-sm); padding: 18px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
+                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(236, 72, 153, 0.4); background: var(--aurora-card); border-radius: var(--radius-sm); padding: 18px 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--aurora-border); padding-bottom: 10px;">
                             <div>
                                 <h3 style="margin: 0; font-size: 15px; color: #f472b6; font-weight: 700; display: flex; align-items: center; gap: 8px;">
                                     🎁 Promo Canva Pro Gratis (Lead Magnet Campaign)
@@ -1203,7 +1225,7 @@
                                 <label class="input-label">Kustom Panduan Aktivasi (Opsional, kosongkan jika ingin pakai standar):</label>
                                 <textarea id="set-canva-guide" class="search-input" rows="4" style="width: 100%; font-family: monospace; font-size: 12px; box-sizing: border-box;" placeholder="1️⃣ Klik link invite&#10;2️⃣ Login akun Canva lama/baru&#10;3️⃣ Selesai!"></textarea>
                             </div>
-                            <div style="grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: rgba(0,0,0,0.25); padding: 10px 14px; border-radius: 6px;">
+                            <div style="grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: var(--aurora-surface-subtle); padding: 10px 14px; border-radius: 6px;">
                                 <div style="font-size: 12px; color: var(--text-secondary);">
                                     🛠️ <b>Reset Jatah Klaim User:</b> Masukkan User ID Telegram untuk mengizinkan klaim ulang.
                                 </div>
@@ -1216,8 +1238,8 @@
                     </div>
 
                     <!-- Kustomisasi Ikon Menu & Navigasi Bot -->
-                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(168, 85, 247, 0.35); background: rgba(15, 23, 42, 0.65); border-radius: var(--radius-sm); padding: 18px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
+                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(168, 85, 247, 0.35); background: var(--aurora-card); border-radius: var(--radius-sm); padding: 18px 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--aurora-border); padding-bottom: 10px;">
                             <div>
                                 <h3 style="margin: 0; font-size: 15px; color: #c084fc; font-weight: 700; display: flex; align-items: center; gap: 8px;">
                                     🎨 Pengaturan Ikon Menu &amp; Navigasi Bot
@@ -1392,8 +1414,8 @@
                     </div>
 
                     <!-- Mode Sistem & Uji Coba (Sandbox Mode) Card -->
-                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(59, 130, 246, 0.35); background: rgba(15, 23, 42, 0.65); border-radius: var(--radius-sm); padding: 18px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
+                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(59, 130, 246, 0.35); background: var(--aurora-card); border-radius: var(--radius-sm); padding: 18px 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--aurora-border); padding-bottom: 10px;">
                             <div>
                                 <h3 style="margin: 0; font-size: 15px; color: #60a5fa; font-weight: 700; display: flex; align-items: center; gap: 8px;">
                                     🧪 Mode Sistem &amp; Uji Coba Bot (Sandbox)
@@ -1406,7 +1428,7 @@
                         </div>
 
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
-                            <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 10px; padding: 14px 16px;">
+                            <div style="background: var(--aurora-surface-subtle); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 10px; padding: 14px 16px;">
                                 <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer;">
                                     <input type="checkbox" id="setting-test-mode" style="width: 20px; height: 20px; margin-top: 2px; accent-color: #3b82f6;">
                                     <div>
@@ -1418,7 +1440,7 @@
                                 </label>
                             </div>
 
-                            <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 10px; padding: 14px 16px;">
+                            <div style="background: var(--aurora-surface-subtle); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 10px; padding: 14px 16px;">
                                 <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer;">
                                     <input type="checkbox" id="setting-auto-confirm" style="width: 20px; height: 20px; margin-top: 2px; accent-color: #10b981;">
                                     <div>
@@ -1433,8 +1455,8 @@
                     </div>
 
                     <!-- Default Product Description Template Card -->
-                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(16, 185, 129, 0.35); background: rgba(15, 23, 42, 0.65); border-radius: var(--radius-sm); padding: 18px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
+                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(16, 185, 129, 0.35); background: var(--aurora-card); border-radius: var(--radius-sm); padding: 18px 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--aurora-border); padding-bottom: 10px;">
                             <div>
                                 <h3 style="margin: 0; font-size: 15px; color: #34d399; font-weight: 700; display: flex; align-items: center; gap: 8px;">
                                     📋 Deskripsi Default Semua Produk (Activation Link Template)
@@ -1478,8 +1500,8 @@
                     </div>
 
                     <!-- Duplikat Fitur / Ikon ke Semua Produk Card -->
-                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(236, 72, 153, 0.35); background: rgba(15, 23, 42, 0.65); border-radius: var(--radius-sm); padding: 18px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
+                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(236, 72, 153, 0.35); background: var(--aurora-card); border-radius: var(--radius-sm); padding: 18px 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--aurora-border); padding-bottom: 10px;">
                             <div>
                                 <h3 style="margin: 0; font-size: 15px; color: #f472b6; font-weight: 700; display: flex; align-items: center; gap: 8px;">
                                     🔁 Duplikat Ikon &amp; Fitur ke Semua Produk
@@ -1517,8 +1539,8 @@
                     </div>
 
                     <!-- Welcome Message & Description Card -->
-                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(245, 158, 11, 0.35); background: rgba(15, 23, 42, 0.65); border-radius: var(--radius-sm); padding: 18px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
+                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(245, 158, 11, 0.35); background: var(--aurora-card); border-radius: var(--radius-sm); padding: 18px 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--aurora-border); padding-bottom: 10px;">
                             <div>
                                 <h3 style="margin: 0; font-size: 15px; color: #fbbf24; font-weight: 700; display: flex; align-items: center; gap: 8px;">
                                     📝 Pengaturan Pesan &amp; Deskripsi Menu Utama Bot
@@ -1585,7 +1607,7 @@
             <section id="section-promo-campaign" class="section">
                 <div class="card settings-main-card canva-promo-card">
                     <!-- Top Header Banner with Unified Title & Tab Pills -->
-                    <div class="canva-header-banner" style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 16px; margin-bottom: 20px;">
+                    <div class="canva-header-banner" style="border-bottom: 1px solid var(--aurora-border); padding-bottom: 16px; margin-bottom: 20px;">
                         <div class="settings-header-text">
                             <h2 class="canva-header-title">
                                 🎯 Campaign Promo
@@ -1660,7 +1682,7 @@
                                 🚀 Tautan Promosi Siap Sebar (Direct Deep Link ke Bot):
                             </label>
                             <div class="canva-input-group">
-                                <input type="text" id="canva-dash-deeplink" class="search-input" readonly style="flex: 1; min-width: 0; font-family: monospace; font-size: 13px; background: rgba(0,0,0,0.35); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.4); padding: 10px 14px; border-radius: 8px;" value="https://t.me/heyalkstore_bot?start=canva">
+                                <input type="text" id="canva-dash-deeplink" class="search-input" readonly style="flex: 1; min-width: 0; font-family: monospace; font-size: 13px; background: var(--aurora-input); color: var(--aurora-accent); border: 1px solid rgba(96, 165, 250, 0.4); padding: 10px 14px; border-radius: 8px;" value="https://t.me/heyalkstore_bot?start=canva">
                                 <button type="button" class="btn btn-accent" onclick="copyCanvaDeepLink()" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); font-weight: 700; flex-shrink: 0; padding: 10px 16px;">
                                     📋 Salin Link Promosi
                                 </button>
@@ -1820,7 +1842,7 @@
                                 🚀 Tautan Promosi Siap Sebar (Direct Deep Link ke Bot):
                             </label>
                             <div class="canva-input-group">
-                                <input type="text" id="capcut-dash-deeplink" class="search-input" readonly style="flex: 1; min-width: 0; font-family: monospace; font-size: 13px; background: rgba(0,0,0,0.35); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.4); padding: 10px 14px; border-radius: 8px;" value="https://t.me/heyalkstore_bot?start=capcut">
+                                <input type="text" id="capcut-dash-deeplink" class="search-input" readonly style="flex: 1; min-width: 0; font-family: monospace; font-size: 13px; background: var(--aurora-input); color: var(--aurora-accent); border: 1px solid rgba(96, 165, 250, 0.4); padding: 10px 14px; border-radius: 8px;" value="https://t.me/heyalkstore_bot?start=capcut">
                                 <button type="button" class="btn btn-accent" onclick="copyCapcutDeepLink()" style="background: linear-gradient(135deg, #0d9488, #0f766e); font-weight: 700; flex-shrink: 0; padding: 10px 16px;">
                                     📋 Salin Link Promosi
                                 </button>
@@ -1957,10 +1979,10 @@
                     <!-- Active Panel Workspace Grid -->
                     <div class="bot-panel-editor-grid" style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; align-items: start;">
                         <!-- Left: Editor Controls -->
-                        <div class="bot-panel-controls-card" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 16px;">
+                        <div class="bot-panel-controls-card" style="background: var(--aurora-surface-subtle); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 16px;">
                             
                             <!-- Panel Info Badge -->
-                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 12px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--aurora-border); padding-bottom: 12px;">
                                 <div>
                                     <span id="bot-panel-badge-name" style="font-size: 16px; font-weight: 700; color: #60a5fa;">🛍️ Katalog Produk</span>
                                     <span id="bot-panel-badge-key" class="badge" style="margin-left: 8px; font-size: 11px; background: rgba(96,165,250,0.15); color: #93c5fd; padding: 3px 8px; border-radius: 6px;">menu:store</span>
@@ -2036,7 +2058,7 @@
                             </div>
 
                             <!-- Panel Bottom Actions -->
-                            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); margin-top: 6px; flex-wrap: wrap; gap: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--aurora-border); margin-top: 6px; flex-wrap: wrap; gap: 8px;">
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="resetCurrentBotPanel()">
                                     🔄 Reset Panel Ini ke Bawaan
                                 </button>
@@ -2047,17 +2069,17 @@
                         </div>
 
                         <!-- Right: Live Telegram Preview Bubble -->
-                        <div class="bot-panel-preview-card" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 12px; padding: 18px; position: sticky; top: 80px;">
+                        <div class="bot-panel-preview-card" style="background: var(--aurora-surface-subtle); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 12px; padding: 18px; position: sticky; top: 80px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                                <span style="font-size: 14px; font-weight: 700; color: #f1f5f9; display: flex; align-items: center; gap: 6px;">
+                                <span style="font-size: 14px; font-weight: 700; color: var(--aurora-text); display: flex; align-items: center; gap: 6px;">
                                     📱 Pratinjau Tampilan Bot Telegram
                                 </span>
-                                <span style="font-size: 11px; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">Live Preview</span>
+                                <span style="font-size: 11px; color: var(--text-muted); background: var(--aurora-surface-subtle); padding: 2px 6px; border-radius: 4px;">Live Preview</span>
                             </div>
 
                             <!-- Telegram Chat Bubble Replica -->
-                            <div class="telegram-preview-bubble" style="background: #18222d; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 14px; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.4); max-height: 520px; overflow-y: auto;">
-                                <div class="tg-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; margin-bottom: 10px;">
+                            <div class="telegram-preview-bubble" style="background: #18222d; border: 1px solid var(--aurora-border); border-radius: 12px; padding: 14px; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.4); max-height: 520px; overflow-y: auto;">
+                                <div class="tg-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.10); padding-bottom: 8px; margin-bottom: 10px;">
                                     <div style="display: flex; align-items: center; gap: 8px;">
                                         <div style="width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 15px;">
                                             🤖
@@ -2081,7 +2103,7 @@
                                 </div>
                             </div>
 
-                            <div style="margin-top: 12px; font-size: 11px; color: #94a3b8; line-height: 1.4; background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: 6px;">
+                            <div style="margin-top: 12px; font-size: 11px; color: #94a3b8; line-height: 1.4; background: var(--aurora-surface-subtle); padding: 8px 12px; border-radius: 6px;">
                                 💡 <b>Tips Tampilan:</b> Variabel seperti <code>{balance}</code> atau <code>{user_id}</code> akan disimulasikan dengan nilai contoh di pratinjau ini. Di bot Telegram asli, nilainya akan diambil otomatis sesuai akun pembeli yang sedang membuka panel.
                             </div>
                         </div>
@@ -2388,7 +2410,7 @@
             <!-- 9. BUYER INTERACTIONS & REALTIME DETECTION SECTION -->
             <section id="section-interactions" class="section">
                 <!-- Live Pulse & Status Banner -->
-                <div class="interactions-banner">
+                <div class="interactions-banner aurora-card-featured">
                     <div class="interactions-banner-left">
                         <div class="interactions-tag">
                             <span class="live-pulse-dot"></span>
@@ -2805,7 +2827,7 @@
         <div class="modal-card modal-quick-price-card" style="max-width: 480px;">
             <button class="modal-close" onclick="closeModal('modal-quick-price')">&times;</button>
             <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
-                <span id="qp-emoji" style="font-size: 30px; background: rgba(255,255,255,0.06); padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">📦</span>
+                <span id="qp-emoji" style="font-size: 30px; background: var(--aurora-surface-subtle); padding: 8px 10px; border-radius: 12px; border: 1px solid var(--aurora-border);">📦</span>
                 <div style="flex: 1; min-width: 0;">
                     <h3 class="modal-title" id="qp-title" style="margin: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Set Harga Cepat</h3>
                     <div style="display: flex; gap: 6px; margin-top: 4px; align-items: center; flex-wrap: wrap;">
@@ -3003,7 +3025,7 @@
                     </div>
 
                     <!-- Quick Emoji Palette -->
-                    <div style="background: rgba(10, 15, 30, 0.5); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px;">
+                    <div style="background: var(--aurora-surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <span style="font-size: 11px; font-weight: 700; color: #8b95b0;">🎨 Pilih Ikon Asli Produk (1-Klik):</span>
                             <span style="font-size: 10.5px; color: #22d3ee; cursor: pointer; font-weight: 600;" onclick="autoDetectCurrentEditEmoji()">⚡ Auto-Pilih Ikon Sesuai Nama</span>
@@ -3070,12 +3092,12 @@
                         </div>
                     </div>
 
-                    <div style="margin-bottom: 12px; font-size: 12px; color: var(--text-muted); background: rgba(10, 15, 30, 0.4); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border);" id="edit-prod-margin-preview">
+                    <div style="margin-bottom: 12px; font-size: 12px; color: var(--text-muted); background: var(--aurora-surface-subtle); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border);" id="edit-prod-margin-preview">
                         Margin: <b>0%</b> • Profit Bersih: <b>+$0.00</b> (Rp 0)
                     </div>
 
                     <!-- Section A: Fitur Utama (Kotak 1 ala Supplier DS) -->
-                    <div style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(239, 68, 68, 0.25); border-left: 3.5px solid #ef4444; border-radius: 8px; padding: 10px 12px;">
+                    <div style="margin-bottom: 12px; background: var(--aurora-surface-subtle); border: 1px solid rgba(239, 68, 68, 0.25); border-left: 3.5px solid #ef4444; border-radius: 8px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
                             <label class="input-label" style="margin: 0; color: #fca5a5; font-weight: 700;">🔹 Fitur &amp; Ikon Utama Produk (Kotak 1 ala DS):</label>
                             <span style="font-size: 10px; color: var(--text-muted);">1 baris per fitur</span>
@@ -3091,7 +3113,7 @@
                         <textarea id="edit-prod-features" class="search-input" rows="3" style="width: 100%; font-size: 12px; font-family: monospace; line-height: 1.45;"
                                   placeholder="☑️ Activation Link&#10;⚡ Instant Delivery&#10;🌐 Global" oninput="updateEditLivePreview()"></textarea>
 
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; flex-wrap: wrap; gap: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; flex-wrap: wrap; gap: 8px; padding-top: 6px; border-top: 1px solid var(--aurora-border);">
                             <span style="font-size: 11px; color: #94a3b8;">💡 Ikon animasi Telegram (contoh: <code>&lt;tg-emoji emoji-id="..."&gt;⚡&lt;/tg-emoji&gt;</code>) didukung penuh!</span>
                             <button type="button" class="btn btn-xs" style="background: rgba(34, 197, 94, 0.2); border: 1px solid rgba(34, 197, 94, 0.5); color: #86efac; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer;" onclick="duplicateFeaturesToAllProducts()" title="Duplikat dan terapkan template ikon/fitur produk ini ke SEMUA produk lain tanpa mengubah deskripsi masing-masing">
                                 📋 Terapkan Template Ikon ini ke Semua Produk
@@ -3100,7 +3122,7 @@
                     </div>
 
                     <!-- Section B: Rincian Produk (Kotak 2 ala Supplier DS) -->
-                    <div style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(239, 68, 68, 0.25); border-left: 3.5px solid #ef4444; border-radius: 8px; padding: 10px 12px;">
+                    <div style="margin-bottom: 12px; background: var(--aurora-surface-subtle); border: 1px solid rgba(239, 68, 68, 0.25); border-left: 3.5px solid #ef4444; border-radius: 8px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <label class="input-label" style="margin: 0; color: #fca5a5; font-weight: 700;">📝 Rincian Detail Produk (Kotak 2 ala DS):</label>
                             <span style="font-size: 10px; color: var(--text-muted);">Format bullet poin •</span>
@@ -3116,7 +3138,7 @@
                         </div>
                         <textarea id="edit-prod-desc" class="search-input" rows="4" style="width: 100%; font-size: 12px; font-family: monospace; line-height: 1.5;"
                                   placeholder="Masukkan rincian spesifikasi produk atau klik 'Restore Deskripsi Supplier'..." oninput="updateEditLivePreview()"></textarea>
-                        <div id="edit-supplier-desc-hint" style="margin-top: 6px; font-size: 11px; color: #94a3b8; background: rgba(0,0,0,0.3); padding: 6px 10px; border-radius: 6px; border-left: 3px solid #38bdf8; display: none;"></div>
+                        <div id="edit-supplier-desc-hint" style="margin-top: 6px; font-size: 11px; color: var(--aurora-text-muted); background: var(--aurora-surface-subtle); padding: 6px 10px; border-radius: 6px; border-left: 3px solid #38bdf8; display: none;"></div>
                     </div>
 
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 8px;">
@@ -3224,7 +3246,7 @@
                     </div>
 
                     <!-- Quick Emoji Palette -->
-                    <div style="background: rgba(10, 15, 30, 0.5); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px;">
+                    <div style="background: var(--aurora-surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <span style="font-size: 11px; font-weight: 700; color: #8b95b0;">🎨 Pilih Ikon Cepat (1-Klik):</span>
                             <span style="font-size: 10.5px; color: #22d3ee; cursor: pointer; font-weight: 600;" onclick="autoDetectAddEmoji()">⚡ Auto-Pilih Ikon Sesuai Nama</span>
@@ -3285,12 +3307,12 @@
                     </div>
 
                     <!-- Realtime Profit & Margin Pill -->
-                    <div style="margin-bottom: 12px; font-size: 12px; color: var(--text-muted); background: rgba(10, 15, 30, 0.4); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border);" id="add-prod-margin-preview">
+                    <div style="margin-bottom: 12px; font-size: 12px; color: var(--text-muted); background: var(--aurora-surface-subtle); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border);" id="add-prod-margin-preview">
                         Margin: <b>0%</b> • Profit Bersih: <b>Rp 0</b> (+$0.00)
                     </div>
 
                     <!-- Section A: Fitur Utama (Kotak 1 ala Supplier DS) -->
-                    <div style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(16, 185, 129, 0.25); border-left: 3.5px solid #10b981; border-radius: 8px; padding: 10px 12px;">
+                    <div style="margin-bottom: 12px; background: var(--aurora-surface-subtle); border: 1px solid rgba(16, 185, 129, 0.25); border-left: 3.5px solid #10b981; border-radius: 8px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
                             <label class="input-label" style="margin: 0; color: #6ee7b7; font-weight: 700;">🔹 Fitur &amp; Poin Keunggulan (Kotak 1 ala DS):</label>
                             <span style="font-size: 10px; color: var(--text-muted);">1 baris per poin</span>
@@ -3307,7 +3329,7 @@
                     </div>
 
                     <!-- Section B: Rincian Produk (Kotak 2 ala Supplier DS) -->
-                    <div style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(56, 189, 248, 0.25); border-left: 3.5px solid #38bdf8; border-radius: 8px; padding: 10px 12px;">
+                    <div style="margin-bottom: 12px; background: var(--aurora-surface-subtle); border: 1px solid rgba(56, 189, 248, 0.25); border-left: 3.5px solid #38bdf8; border-radius: 8px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <label class="input-label" style="margin: 0; color: #7dd3fc; font-weight: 700;">📝 Spesifikasi &amp; Rincian Detail Produk (Kotak 2 ala DS):</label>
                             <span style="font-size: 10px; color: var(--text-muted);">Format bullet poin •</span>
@@ -3323,7 +3345,7 @@
                     </div>
 
                     <!-- Section C: Template Pengiriman Otomatis (Opsional) -->
-                    <div style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(168, 85, 247, 0.25); border-left: 3.5px solid #a855f7; border-radius: 8px; padding: 10px 12px;">
+                    <div style="margin-bottom: 12px; background: var(--aurora-surface-subtle); border: 1px solid rgba(168, 85, 247, 0.25); border-left: 3.5px solid #a855f7; border-radius: 8px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                             <label class="input-label" style="margin: 0; color: #d8b4fe; font-weight: 700;">🚀 Data Akun / Link Pengiriman Otomatis (Opsional):</label>
                             <span style="font-size: 10px; color: var(--text-muted);">Kirim otomatis saat lunas</span>
@@ -3427,7 +3449,7 @@
             </p>
 
             <!-- DigitalCore Section -->
-            <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+            <div style="background: var(--aurora-surface-subtle); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <div style="font-weight: 600; font-size: 13px; color: var(--text-primary);">⚡ DigitalCore Reseller</div>
                     <span class="badge badge-success" id="badge-status-dc">Aktif</span>
@@ -3442,7 +3464,7 @@
             </div>
 
             <!-- Prime Digital Section -->
-            <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+            <div style="background: var(--aurora-surface-subtle); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <div style="font-weight: 600; font-size: 13px; color: var(--text-primary);">💎 Prime Digital AI Reseller</div>
                     <span class="badge badge-success" id="badge-status-prime">Aktif</span>
@@ -3457,7 +3479,7 @@
             </div>
 
             <!-- Blaze OTT Section -->
-            <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+            <div style="background: var(--aurora-surface-subtle); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <div style="font-weight: 600; font-size: 13px; color: var(--text-primary);">🔥 Blaze OTT Shop Reseller</div>
                     <span class="badge badge-success" id="badge-status-blaze">Aktif</span>
@@ -3472,7 +3494,7 @@
             </div>
 
             <!-- Nexvora Digital Shop Section -->
-            <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+            <div style="background: var(--aurora-surface-subtle); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <div style="font-weight: 600; font-size: 13px; color: var(--text-primary);">🌐 Nexvora Digital Shop Reseller</div>
                     <span class="badge badge-success" id="badge-status-nexvora">Aktif</span>
@@ -3584,7 +3606,7 @@
             </h3>
             <div style="padding: 10px 0 16px;">
                 <input type="hidden" id="fulfill-order-id">
-                <div style="background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px;">
+                <div style="background: var(--aurora-surface-subtle); border: 1px solid var(--aurora-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px;">
                     <div><b>ID Pesanan:</b> <span id="fulfill-order-id-label" style="color: #60a5fa; font-family: monospace;">-</span></div>
                     <div><b>Produk:</b> <span id="fulfill-product-label" style="font-weight: 600;">-</span></div>
                 </div>
@@ -3612,7 +3634,7 @@
     <div id="modal-view-delivered" class="modal-backdrop">
         <div class="modal-card" style="max-width: 820px; width: 95%; max-height: 92vh; overflow-y: auto;">
             <button class="modal-close" onclick="closeModal('modal-view-delivered')">&times;</button>
-            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px;">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--aurora-border); padding-bottom: 12px;">
                 <div>
                     <h3 class="modal-title" style="color: #34d399; display: flex; align-items: center; gap: 8px; margin: 0 0 4px;">
                         📄 Detail & File .txt Pesanan Terkirim
@@ -3629,7 +3651,7 @@
             </div>
 
             <!-- Financial & Product Summary Pill -->
-            <div id="view-delivered-meta-box" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; background: rgba(30, 41, 59, 0.45); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 12px;">
+            <div id="view-delivered-meta-box" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; background: var(--aurora-surface-subtle); border: 1px solid var(--aurora-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 12px;">
                 <div><span style="color:var(--text-muted);">Produk:</span> <b id="vd-meta-prod">-</b></div>
                 <div><span style="color:var(--text-muted);">Pembeli:</span> <b id="vd-meta-buyer" style="color:#60a5fa;">-</b></div>
                 <div><span style="color:var(--text-muted);">Metode:</span> <b id="vd-meta-method">-</b></div>
@@ -3698,14 +3720,14 @@
 
             <!-- TAB 3: Tailored Product Guidelines & Supplier Info -->
             <div id="tab-pane-guide-info" style="display: none;">
-                <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 14px; margin-bottom: 12px;">
+                <div style="background: var(--aurora-surface-subtle); border: 1px solid var(--aurora-border); border-radius: 8px; padding: 14px; margin-bottom: 12px;">
                     <h4 style="margin: 0 0 8px; font-size: 13.5px; color: #f59e0b; display: flex; align-items: center; gap: 6px;">
                         🔑 Kredensial / Akun Terkirim
                     </h4>
-                    <pre id="view-delivered-content" style="background: #090e17; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 10px; font-size: 12px; color: #67e8f9; white-space: pre-wrap; word-break: break-all; font-family: monospace; margin: 0;"></pre>
+                    <pre id="view-delivered-content" style="background: #090e17; border: 1px solid var(--aurora-border); border-radius: 6px; padding: 10px; font-size: 12px; color: #67e8f9; white-space: pre-wrap; word-break: break-all; font-family: monospace; margin: 0;"></pre>
                 </div>
 
-                <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 14px;">
+                <div style="background: var(--aurora-surface-subtle); border: 1px solid var(--aurora-border); border-radius: 8px; padding: 14px;">
                     <h4 style="margin: 0 0 8px; font-size: 13.5px; color: #34d399; display: flex; align-items: center; gap: 6px;">
                         📦 Spesifikasi & Ketentuan Asli dari Supplier Database
                     </h4>
@@ -3716,7 +3738,7 @@
             </div>
 
             <!-- Modal Bottom Actions -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; pt: 12px; border-top: 1px solid rgba(255,255,255,0.08);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--aurora-border);">
                 <div style="display: flex; gap: 8px;">
                     <button type="button" class="btn btn-sm btn-secondary" onclick="copyRawCredentialsOnly()">
                         🔑 Salin Kredensial Saja
@@ -3925,6 +3947,7 @@
         </div>
     </div>
 
-    <script src="/static/js/dashboard.js?v=20261107_v59_custom_products_fix"></script>
+    <script src="/static/js/ui/aurora-theme.js?v=20261124_aurora_v2"></script>
+    <script src="/static/js/dashboard.js?v=20261124_aurora_v2"></script>
 </body>
 </html>
