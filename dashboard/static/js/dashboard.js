@@ -1442,18 +1442,18 @@ function renderProductsTable() {
 
     tbody.innerHTML = filtered.map(p => {
         const supplierBadge = p.supplier_id === 'prime_digital'
-            ? '<span class="badge" style="background: rgba(168,85,247,0.18); color: #c084fc; border: 1px solid rgba(168,85,247,0.35); font-weight: 600;">💎 Prime</span>'
+            ? '<span class="badge badge-accent" style="font-weight: 600;">💎 Prime</span>'
             : p.supplier_id === 'digitalcore'
-            ? '<span class="badge" style="background: rgba(59,130,246,0.18); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35); font-weight: 600;">⚡ DC</span>'
+            ? '<span class="badge" style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.34); font-weight: 600;">⚡ DC</span>'
             : p.supplier_id === 'blaze_ott'
-            ? '<span class="badge" style="background: rgba(249,115,22,0.18); color: #fb923c; border: 1px solid rgba(249,115,22,0.35); font-weight: 600;">🔥 Blaze</span>'
+            ? '<span class="badge" style="background: rgba(249, 115, 22, 0.14); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.34); font-weight: 600;">🔥 Blaze</span>'
             : p.supplier_id === 'nexvora'
-            ? '<span class="badge" style="background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.35); font-weight: 600;">🌐 Nexvora</span>'
-            : `<span class="badge" style="background: var(--bg-hover); color: var(--text-secondary);">${p.supplier_id}</span>`;
+            ? '<span class="badge" style="background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.34); font-weight: 600;">🌐 Nexvora</span>'
+            : `<span class="badge" style="background: var(--aurora-surface-subtle); color: var(--aurora-text-muted);">${p.supplier_id}</span>`;
 
         const hasDesc = p.description && p.description.trim().length > 0;
         const descBtn = hasDesc
-            ? `<button class="desc-badge-active" onclick="openDescPreviewModal(${p.id})" title="Klik untuk melihat pratinjau deskripsi pembeli">👁️ Preview</button>`
+            ? ''
             : `<button class="desc-badge-empty" onclick="openProductEditModal(${p.id})" title="Belum ada deskripsi khusus. Klik untuk menulis">+ Deskripsi</button>`;
 
         const stockBadge = p.stock > 5
@@ -1486,7 +1486,6 @@ function renderProductsTable() {
                         <div style="display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap;">
                             <span style="font-size: 11px; color: var(--aurora-text-muted); background: var(--aurora-surface-subtle); border: 1px solid var(--aurora-border); padding: 2px 7px; border-radius: 4px; font-weight: 600;">⏱️ ${p.duration || '-'}</span>
                             ${dupBadge}
-                            <button class="quick-btn" onclick="openProductEditModal(${p.id})" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; font-weight: 700; padding: 2px 7px; border-radius: 6px; font-size: 11px;">📝 Edit</button>
                             ${descBtn}
                         </div>
                     </div>
@@ -1551,9 +1550,9 @@ function renderProductsTable() {
                 </label>
             </td>
             <td>
-                <div style="display: flex; gap: 6px; min-width: 160px;">
-                    <button class="quick-btn" onclick="openDescPreviewModal(${p.id})" title="Lihat Pratinjau Tampilan Pembeli di Telegram" style="background: rgba(34, 211, 238, 0.15); border-color: rgba(34, 211, 238, 0.35); color: #22d3ee; font-weight: 600;">👁️ Preview</button>
-                    <button class="quick-btn" onclick="openProductEditModal(${p.id})" title="Edit Detail & Deskripsi Khusus" style="background: rgba(168, 85, 247, 0.18); border-color: rgba(168, 85, 247, 0.4); color: #c084fc; font-weight: 600;">📝 Edit</button>
+                <div style="display: flex; gap: 6px; min-width: 156px;">
+                    <button class="quick-btn btn-glass-preview" onclick="openDescPreviewModal(${p.id})" title="Lihat Pratinjau Tampilan Pembeli di Telegram">👁️ Preview</button>
+                    <button class="quick-btn btn-glass-edit" onclick="openProductEditModal(${p.id})" title="Edit Detail & Deskripsi Khusus">📝 Edit</button>
                 </div>
             </td>
         </tr>
@@ -3501,13 +3500,13 @@ function switchCampaignTab(tab) {
             btnCanva.classList.remove('btn-accent');
             btnCanva.classList.add('btn-secondary');
             btnCanva.style.background = '';
-            btnCanva.style.color = '#f472b6';
+            btnCanva.style.color = '';
         }
         if (btnCapcut) {
             btnCapcut.classList.remove('btn-secondary');
             btnCapcut.classList.add('btn-accent');
-            btnCapcut.style.background = 'linear-gradient(135deg, #0d9488, #0f766e)';
-            btnCapcut.style.color = '#fff';
+            btnCapcut.style.background = '';
+            btnCapcut.style.color = '';
         }
         loadCapcutPromoSettings();
     } else {
@@ -3516,14 +3515,14 @@ function switchCampaignTab(tab) {
         if (btnCanva) {
             btnCanva.classList.remove('btn-secondary');
             btnCanva.classList.add('btn-accent');
-            btnCanva.style.background = 'linear-gradient(135deg, #ec4899, #be185d)';
-            btnCanva.style.color = '#fff';
+            btnCanva.style.background = '';
+            btnCanva.style.color = '';
         }
         if (btnCapcut) {
             btnCapcut.classList.remove('btn-accent');
             btnCapcut.classList.add('btn-secondary');
             btnCapcut.style.background = '';
-            btnCapcut.style.color = '#2dd4bf';
+            btnCapcut.style.color = '';
         }
         loadCanvaPromoSettings();
     }
@@ -5280,13 +5279,23 @@ fetchCurrencyRate();
 loadPromoCampaignSettings();
 
 const validSections = ['overview', 'products', 'suppliers', 'smart-router', 'settings', 'bot-panels', 'promo-campaign', 'promo-canva', 'broadcast', 'orders', 'interactions', 'analytics', 'orchestrator'];
-const initialHash = (window.location.hash || '').replace('#', '').trim();
-const savedSection = localStorage.getItem('heyalk_active_section');
-const startSection = (initialHash && validSections.includes(initialHash))
-    ? initialHash
-    : (savedSection && validSections.includes(savedSection) ? savedSection : 'overview');
 
-setActiveSection(startSection);
+function bootInitialSection() {
+    const initialHash = (window.location.hash || '').replace('#', '').trim();
+    const savedSection = localStorage.getItem('heyalk_active_section');
+    const startSection = (initialHash && validSections.includes(initialHash))
+        ? initialHash
+        : (savedSection && validSections.includes(savedSection) ? savedSection : 'overview');
+
+    setActiveSection(startSection);
+}
+
+// Defer initial section activation until after all top-level `let` declarations in dashboard.js are initialized
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootInitialSection);
+} else {
+    setTimeout(bootInitialSection, 0);
+}
 
 window.addEventListener('hashchange', () => {
     const hash = (window.location.hash || '').replace('#', '').trim();

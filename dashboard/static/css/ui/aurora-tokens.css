@@ -1,36 +1,52 @@
 /* ══════════════════════════════════════════════════════════════════════════════
-   MIDNIGHT AURORA GLASS (Dark) & FROSTED PERIWINKLE GLASS (Light)
-   Design Tokens & Core Utility Classes — Zero-Lag GPU-Friendly System
+   MIDNIGHT BLUE AURORA GLASS (Dark) & FROSTED PERIWINKLE GLASS (Light)
+   Design Tokens & Crystal Blue Glass Utility System — Zero-Lag 60fps
    ══════════════════════════════════════════════════════════════════════════════ */
 
 :root {
-    /* ── Light Mode — Frosted Periwinkle Glass ── */
-    --aurora-bg: #eef2fa;
+    /* ── Light Mode — Frosted Periwinkle Blue Glass ── */
+    --aurora-bg: #eaf0fb;
     --aurora-bg-gradient:
-        radial-gradient(ellipse 75% 45% at 50% -6%, rgba(37, 76, 230, 0.09), transparent 65%),
-        radial-gradient(ellipse 45% 35% at 92% 10%, rgba(165, 180, 252, 0.16), transparent 65%),
-        linear-gradient(180deg, #f5f7fc 0%, #eef2fa 55%, #e6ecf8 100%);
-    --aurora-shell: rgba(255, 255, 255, 0.85);
-    --aurora-card: rgba(255, 255, 255, 0.92);
+        radial-gradient(ellipse 75% 48% at 50% -6%, rgba(37, 92, 245, 0.14), transparent 65%),
+        radial-gradient(ellipse 48% 38% at 92% 12%, rgba(96, 165, 250, 0.16), transparent 68%),
+        radial-gradient(ellipse 40% 35% at 8% 85%, rgba(59, 130, 246, 0.10), transparent 70%),
+        linear-gradient(180deg, #f3f7ff 0%, #eaf0fb 55%, #e1eaf9 100%);
+    --aurora-shell: linear-gradient(165deg, rgba(255, 255, 255, 0.90) 0%, rgba(238, 244, 255, 0.88) 100%);
+    --aurora-card: rgba(255, 255, 255, 0.90);
+    --aurora-card-gradient:
+        radial-gradient(ellipse 68% 44% at 14% 0%, rgba(59, 118, 255, 0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 46% 36% at 94% 100%, rgba(56, 189, 248, 0.08) 0%, transparent 72%),
+        linear-gradient(168deg, rgba(255, 255, 255, 0.95) 0%, rgba(238, 245, 255, 0.88) 100%);
+    --aurora-subcard-gradient:
+        radial-gradient(ellipse 60% 45% at 10% 0%, rgba(37, 99, 235, 0.07) 0%, transparent 72%),
+        linear-gradient(168deg, rgba(255, 255, 255, 0.92) 0%, rgba(234, 242, 255, 0.84) 100%);
+    --aurora-modal-gradient:
+        radial-gradient(ellipse 72% 38% at 50% -6%, rgba(59, 130, 246, 0.16) 0%, transparent 68%),
+        radial-gradient(ellipse 48% 40% at 95% 100%, rgba(56, 189, 248, 0.10) 0%, transparent 70%),
+        linear-gradient(168deg, rgba(255, 255, 255, 0.98) 0%, rgba(238, 245, 255, 0.96) 100%);
+    --aurora-header-banner-gradient:
+        radial-gradient(ellipse 46% 75% at 8% 100%, rgba(59, 130, 246, 0.16) 0%, transparent 72%),
+        radial-gradient(ellipse 42% 65% at 92% 0%, rgba(56, 189, 248, 0.12) 0%, transparent 70%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(232, 241, 255, 0.88) 100%);
     --aurora-card-hover: #ffffff;
-    --aurora-surface-subtle: rgba(15, 23, 42, 0.035);
+    --aurora-surface-subtle: rgba(37, 85, 230, 0.055);
     --aurora-surface-elevated: #ffffff;
     --aurora-input: rgba(255, 255, 255, 0.96);
-    --aurora-border: rgba(15, 23, 42, 0.08);
-    --aurora-border-strong: rgba(37, 76, 230, 0.22);
+    --aurora-border: rgba(59, 112, 255, 0.18);
+    --aurora-border-strong: rgba(37, 85, 235, 0.34);
     --aurora-text: #0f172a;
     --aurora-text-muted: #475569;
     --aurora-text-subtle: #64748b;
-    --aurora-accent: #254ce6;
-    --aurora-accent-hover: #1d40cc;
-    --aurora-accent-soft: rgba(37, 76, 230, 0.10);
-    --aurora-accent-glow: rgba(37, 76, 230, 0.22);
-    --aurora-shadow: 0 10px 28px -14px rgba(15, 30, 80, 0.10);
-    --aurora-shadow-card: 0 8px 24px -12px rgba(15, 30, 80, 0.08);
-    --aurora-inset-rim: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    --aurora-blur: 10px;
+    --aurora-accent: #2554e8;
+    --aurora-accent-hover: #1d44cc;
+    --aurora-accent-soft: rgba(37, 84, 232, 0.11);
+    --aurora-accent-glow: rgba(37, 84, 232, 0.28);
+    --aurora-shadow: 0 12px 30px -14px rgba(20, 48, 120, 0.14);
+    --aurora-shadow-card: 0 8px 24px -12px rgba(20, 48, 120, 0.11);
+    --aurora-inset-rim: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(37, 84, 232, 0.06);
+    --aurora-blur: 12px;
 
-    /* Semantic Accents (Light Mode Tuned for WCAG Contrast) */
+    /* Semantic Accents (Light Mode Tuned for Contrast) */
     --aurora-cyan: #0284c7;
     --aurora-cyan-soft: rgba(2, 132, 199, 0.11);
     --aurora-green: #059669;
@@ -39,17 +55,17 @@
     --aurora-red-soft: rgba(225, 29, 72, 0.10);
     --aurora-amber: #d97706;
     --aurora-amber-soft: rgba(217, 119, 6, 0.12);
-    --aurora-purple: #6d28d9;
-    --aurora-purple-soft: rgba(109, 40, 217, 0.10);
+    --aurora-purple: #4f46e5;
+    --aurora-purple-soft: rgba(79, 70, 229, 0.10);
 
-    /* Bridge Legacy CSS Variables from style.css */
+    /* Bridge Legacy CSS Variables */
     --bg-primary: var(--aurora-bg);
-    --bg-secondary: var(--aurora-shell);
+    --bg-secondary: rgba(255, 255, 255, 0.88);
     --bg-card: var(--aurora-card);
     --bg-card-solid: var(--aurora-surface-elevated);
-    --bg-hover: rgba(37, 76, 230, 0.06);
+    --bg-hover: rgba(37, 84, 232, 0.07);
     --bg-input: var(--aurora-input);
-    --bg-glass: rgba(255, 255, 255, 0.72);
+    --bg-glass: rgba(242, 247, 255, 0.80);
     --text-primary: var(--aurora-text);
     --text-secondary: var(--aurora-text-muted);
     --text-muted: var(--aurora-text-subtle);
@@ -61,139 +77,159 @@
     --accent-red: var(--aurora-red);
     --accent-purple: var(--aurora-purple);
     --border: var(--aurora-border);
-    --border-light: rgba(15, 23, 42, 0.11);
+    --border-light: rgba(59, 112, 255, 0.24);
     --border-glow: var(--aurora-border-strong);
     --border-color: var(--aurora-border);
     --shadow: var(--aurora-shadow-card);
-    --shadow-glow: 0 10px 28px -14px rgba(37, 76, 230, 0.14);
+    --shadow-glow: 0 10px 28px -14px rgba(37, 84, 232, 0.18);
 }
 
 .dark,
 [data-theme="dark"] {
-    /* ── Dark Mode — Midnight Aurora Glass (Primary) ── */
-    --aurora-bg: #080d20;
+    /* ── Dark Mode — Midnight Blue Aurora Crystal Glass (Primary) ── */
+    --aurora-bg: #050b1e;
     --aurora-bg-gradient:
-        radial-gradient(ellipse 75% 48% at 50% -10%, rgba(43, 85, 255, 0.18), transparent 65%),
-        radial-gradient(ellipse 46% 38% at 90% 10%, rgba(50, 94, 255, 0.10), transparent 70%),
-        linear-gradient(180deg, #070c1f 0%, #080d20 48%, #0c132b 100%);
-    --aurora-shell: rgba(17, 24, 48, 0.84);
-    --aurora-card: rgba(20, 28, 56, 0.74);
-    --aurora-card-hover: rgba(26, 36, 68, 0.88);
-    --aurora-surface-subtle: rgba(13, 20, 44, 0.62);
-    --aurora-surface-elevated: #0f1734;
-    --aurora-input: rgba(10, 16, 36, 0.82);
-    --aurora-border: rgba(255, 255, 255, 0.08);
-    --aurora-border-strong: rgba(74, 118, 255, 0.35);
+        radial-gradient(ellipse 75% 48% at 50% -10%, rgba(38, 92, 255, 0.24), transparent 65%),
+        radial-gradient(ellipse 48% 38% at 92% 10%, rgba(56, 189, 248, 0.12), transparent 70%),
+        radial-gradient(ellipse 42% 36% at 8% 88%, rgba(29, 72, 216, 0.16), transparent 72%),
+        linear-gradient(180deg, #04091a 0%, #07112c 52%, #0a1638 100%);
+    --aurora-shell: linear-gradient(160deg, rgba(16, 32, 80, 0.84) 0%, rgba(9, 18, 46, 0.88) 55%, rgba(16, 38, 96, 0.82) 100%);
+    --aurora-card: rgba(12, 24, 60, 0.76);
+    --aurora-card-gradient:
+        radial-gradient(ellipse 68% 44% at 14% 0%, rgba(58, 122, 255, 0.19) 0%, transparent 70%),
+        radial-gradient(ellipse 52% 42% at 92% 100%, rgba(38, 168, 255, 0.11) 0%, transparent 72%),
+        linear-gradient(168deg, rgba(24, 48, 112, 0.58) 0%, rgba(11, 21, 52, 0.80) 55%, rgba(14, 30, 74, 0.76) 100%);
+    --aurora-subcard-gradient:
+        radial-gradient(ellipse 60% 45% at 10% 0%, rgba(56, 120, 255, 0.14) 0%, transparent 72%),
+        linear-gradient(168deg, rgba(20, 40, 94, 0.52) 0%, rgba(9, 18, 44, 0.72) 100%);
+    --aurora-modal-gradient:
+        radial-gradient(ellipse 72% 38% at 50% -6%, rgba(66, 132, 255, 0.34) 0%, transparent 68%),
+        radial-gradient(ellipse 48% 40% at 95% 100%, rgba(34, 178, 255, 0.15) 0%, transparent 70%),
+        linear-gradient(168deg, rgba(18, 36, 88, 0.95) 0%, rgba(9, 18, 46, 0.97) 60%, rgba(14, 30, 74, 0.96) 100%);
+    --aurora-header-banner-gradient:
+        radial-gradient(ellipse 46% 75% at 8% 100%, rgba(68, 132, 255, 0.34) 0%, transparent 72%),
+        radial-gradient(ellipse 42% 65% at 92% 0%, rgba(56, 189, 248, 0.20) 0%, transparent 70%),
+        linear-gradient(135deg, rgba(18, 38, 94, 0.78) 0%, rgba(11, 22, 56, 0.84) 100%);
+    --aurora-card-hover: rgba(20, 40, 92, 0.88);
+    --aurora-surface-subtle: rgba(16, 34, 82, 0.52);
+    --aurora-surface-elevated: #0c183d;
+    --aurora-input: rgba(8, 16, 42, 0.80);
+    --aurora-border: rgba(112, 168, 255, 0.22);
+    --aurora-border-strong: rgba(130, 185, 255, 0.44);
     --aurora-text: #f8fafc;
-    --aurora-text-muted: #8e9cb8;
-    --aurora-text-subtle: #5b6885;
-    --aurora-accent: #2b55ff;
-    --aurora-accent-hover: #3e6bff;
-    --aurora-accent-soft: rgba(43, 85, 255, 0.16);
-    --aurora-accent-glow: rgba(43, 85, 255, 0.35);
-    --aurora-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
-    --aurora-shadow-card: 0 14px 32px -18px rgba(0, 0, 0, 0.55);
-    --aurora-inset-rim: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    --aurora-blur: 10px;
+    --aurora-text-muted: #9cb0d4;
+    --aurora-text-subtle: #687ea8;
+    --aurora-accent: #2b5eff;
+    --aurora-accent-hover: #3e74ff;
+    --aurora-accent-soft: rgba(43, 94, 255, 0.20);
+    --aurora-accent-glow: rgba(43, 94, 255, 0.42);
+    --aurora-shadow: 0 20px 44px -18px rgba(2, 6, 23, 0.78);
+    --aurora-shadow-card: 0 14px 32px -18px rgba(2, 6, 23, 0.65);
+    --aurora-inset-rim: inset 0 1px 0 rgba(210, 232, 255, 0.22), inset 0 -1px 0 rgba(56, 118, 255, 0.08);
+    --aurora-blur: 12px;
 
     /* Semantic Accents (Dark Mode Luminous) */
-    --aurora-cyan: #22d3ee;
-    --aurora-cyan-soft: rgba(34, 211, 238, 0.14);
+    --aurora-cyan: #38bdf8;
+    --aurora-cyan-soft: rgba(56, 189, 248, 0.16);
     --aurora-green: #10b981;
-    --aurora-green-soft: rgba(16, 185, 129, 0.15);
+    --aurora-green-soft: rgba(16, 185, 129, 0.16);
     --aurora-red: #f43f5e;
-    --aurora-red-soft: rgba(244, 63, 94, 0.15);
+    --aurora-red-soft: rgba(244, 63, 94, 0.16);
     --aurora-amber: #f59e0b;
-    --aurora-amber-soft: rgba(245, 158, 11, 0.15);
-    --aurora-purple: #a855f7;
-    --aurora-purple-soft: rgba(168, 85, 247, 0.16);
+    --aurora-amber-soft: rgba(245, 158, 11, 0.16);
+    --aurora-purple: #818cf8;
+    --aurora-purple-soft: rgba(129, 140, 248, 0.18);
 
-    /* Bridge Legacy CSS Variables from style.css */
+    /* Bridge Legacy CSS Variables */
     --bg-primary: var(--aurora-bg);
-    --bg-secondary: var(--aurora-shell);
+    --bg-secondary: rgba(13, 25, 62, 0.84);
     --bg-card: var(--aurora-card);
     --bg-card-solid: var(--aurora-surface-elevated);
-    --bg-hover: rgba(43, 85, 255, 0.12);
+    --bg-hover: rgba(43, 94, 255, 0.16);
     --bg-input: var(--aurora-input);
-    --bg-glass: rgba(17, 25, 55, 0.55);
+    --bg-glass: rgba(18, 36, 86, 0.62);
     --text-primary: var(--aurora-text);
     --text-secondary: var(--aurora-text-muted);
     --text-muted: var(--aurora-text-subtle);
     --text-color: var(--aurora-text);
     --accent-blue: var(--aurora-accent);
     --accent-blue-glow: var(--aurora-accent-glow);
-    --accent-cyan: #22d3ee;
+    --accent-cyan: #38bdf8;
     --accent-green: #10b981;
     --accent-red: #f43f5e;
-    --accent-purple: #a855f7;
+    --accent-purple: #818cf8;
     --border: var(--aurora-border);
-    --border-light: rgba(255, 255, 255, 0.10);
+    --border-light: rgba(120, 175, 255, 0.24);
     --border-glow: var(--aurora-border-strong);
     --border-color: var(--aurora-border);
     --shadow: var(--aurora-shadow);
-    --shadow-glow: 0 0 36px rgba(43, 85, 255, 0.12);
+    --shadow-glow: 0 0 36px rgba(43, 94, 255, 0.18);
 }
 
 /* ── Lightweight Glass Surface (ONLY static containers / shell / modals) ── */
 .aurora-glass-shell {
     background: var(--aurora-shell);
     border: 1px solid var(--aurora-border);
-    box-shadow: var(--aurora-shadow);
+    box-shadow: var(--aurora-inset-rim), var(--aurora-shadow);
     backdrop-filter: blur(var(--aurora-blur));
     -webkit-backdrop-filter: blur(var(--aurora-blur));
 }
 
-/* ── Standard Card (NO backdrop-filter -> 60fps scroll on all devices) ── */
+/* ── Standard Blue Glass Card (NO backdrop-filter -> 60fps scroll) ── */
 .aurora-card {
-    background: var(--aurora-card);
+    background-color: var(--aurora-card);
+    background-image: var(--aurora-card-gradient);
     border: 1px solid var(--aurora-border);
     border-radius: 18px;
     box-shadow: var(--aurora-inset-rim), var(--aurora-shadow-card);
     transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ── Featured Card: Light Mode (Frosted Periwinkle Aurora) ── */
+/* ── Featured Card: Light Mode (Frosted Periwinkle Blue Aurora) ── */
 .aurora-card-featured {
     background-color: #ffffff;
     background-image:
-        radial-gradient(ellipse 36% 48% at 8% 100%, rgba(59, 108, 255, 0.15) 0%, rgba(165, 180, 252, 0.16) 45%, transparent 78%),
-        radial-gradient(ellipse 42% 46% at 88% 10%, rgba(165, 180, 252, 0.20) 0%, transparent 75%);
-    border: 1px solid rgba(43, 85, 255, 0.22);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 28px -16px rgba(37, 76, 230, 0.16);
+        radial-gradient(ellipse 40% 52% at 8% 100%, rgba(59, 118, 255, 0.18) 0%, rgba(165, 192, 255, 0.18) 46%, transparent 78%),
+        radial-gradient(ellipse 44% 48% at 90% 8%, rgba(147, 197, 253, 0.24) 0%, transparent 75%),
+        linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(235, 243, 255, 0.92) 100%);
+    border: 1px solid rgba(37, 84, 232, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 12px 28px -16px rgba(37, 84, 232, 0.20);
 }
 
-/* ── Featured Card: Dark Mode (3-Layer Midnight Aurora Mesh, Pure CSS) ── */
+/* ── Featured Card: Dark Mode (3-Layer Midnight Blue Aurora Mesh) ── */
 .dark .aurora-card-featured,
 [data-theme="dark"] .aurora-card-featured {
-    background-color: #0a1236;
+    background-color: #091338;
     background-image:
-        radial-gradient(ellipse 30% 42% at 6% 102%, rgba(190, 215, 255, 0.72) 0%, rgba(56, 102, 255, 0.58) 38%, transparent 74%),
-        radial-gradient(ellipse 18% 58% at 0% 52%, rgba(45, 92, 255, 0.36) 0%, transparent 72%),
-        radial-gradient(ellipse 36% 42% at 62% 106%, rgba(46, 94, 255, 0.68) 0%, rgba(18, 42, 138, 0.35) 52%, transparent 80%);
-    border: 1px solid rgba(90, 132, 255, 0.28);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 14px 32px -18px rgba(30, 75, 255, 0.45);
+        radial-gradient(ellipse 32% 46% at 6% 102%, rgba(185, 218, 255, 0.68) 0%, rgba(56, 112, 255, 0.56) 38%, transparent 74%),
+        radial-gradient(ellipse 20% 60% at 0% 52%, rgba(45, 102, 255, 0.38) 0%, transparent 72%),
+        radial-gradient(ellipse 38% 46% at 64% 106%, rgba(46, 108, 255, 0.65) 0%, rgba(18, 48, 152, 0.35) 52%, transparent 80%),
+        linear-gradient(160deg, rgba(16, 36, 94, 0.85) 0%, rgba(8, 17, 46, 0.92) 100%);
+    border: 1px solid rgba(115, 165, 255, 0.38);
+    box-shadow: inset 0 1px 0 rgba(210, 232, 255, 0.22), 0 16px 36px -18px rgba(30, 85, 255, 0.48);
 }
 
-/* ── Highlight Widget: Light Mode (Top Periwinkle Bloom) ── */
+/* ── Highlight Widget: Light Mode ── */
 .aurora-card-highlight {
     background-color: #ffffff;
     background-image:
-        radial-gradient(ellipse 48% 36% at 68% -4%, rgba(165, 180, 252, 0.26) 0%, rgba(59, 108, 255, 0.11) 48%, transparent 80%),
-        radial-gradient(ellipse 40% 42% at 92% 14%, rgba(59, 108, 255, 0.10) 0%, transparent 76%);
-    border: 1px solid rgba(43, 85, 255, 0.20);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 26px -14px rgba(37, 76, 230, 0.12);
+        radial-gradient(ellipse 48% 36% at 68% -4%, rgba(147, 197, 253, 0.30) 0%, rgba(59, 118, 255, 0.12) 48%, transparent 80%),
+        radial-gradient(ellipse 40% 42% at 92% 14%, rgba(59, 118, 255, 0.10) 0%, transparent 76%),
+        linear-gradient(168deg, rgba(255, 255, 255, 0.96) 0%, rgba(236, 243, 255, 0.90) 100%);
+    border: 1px solid rgba(37, 84, 232, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 10px 26px -14px rgba(37, 84, 232, 0.15);
 }
 
-/* ── Highlight Widget: Dark Mode (Top Aurora Bloom) ── */
+/* ── Highlight Widget: Dark Mode ── */
 .dark .aurora-card-highlight,
 [data-theme="dark"] .aurora-card-highlight {
-    background-color: #0d132b;
+    background-color: #0b1436;
     background-image:
-        radial-gradient(ellipse 28% 36% at 24% 46%, rgba(10, 15, 36, 0.72) 0%, transparent 75%),
-        radial-gradient(ellipse 46% 36% at 62% -4%, rgba(235, 240, 255, 0.75) 0%, rgba(175, 195, 255, 0.42) 42%, transparent 78%),
-        radial-gradient(ellipse 56% 52% at 88% 12%, rgba(62, 104, 255, 0.52) 0%, rgba(28, 56, 175, 0.24) 55%, transparent 82%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 16px 34px -18px rgba(0, 0, 0, 0.6);
+        radial-gradient(ellipse 28% 36% at 24% 46%, rgba(10, 18, 46, 0.72) 0%, transparent 75%),
+        radial-gradient(ellipse 46% 36% at 62% -4%, rgba(225, 238, 255, 0.68) 0%, rgba(160, 195, 255, 0.38) 42%, transparent 78%),
+        radial-gradient(ellipse 56% 52% at 88% 12%, rgba(58, 112, 255, 0.54) 0%, rgba(28, 62, 185, 0.24) 55%, transparent 82%);
+    border: 1px solid rgba(130, 180, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(210, 232, 255, 0.20), 0 16px 34px -18px rgba(0, 0, 0, 0.62);
 }
 
 /* ── Signature Striped Progress Bar ── */
@@ -202,9 +238,24 @@
         -52deg,
         #8faeff,
         #8faeff 4px,
-        #4c74ff 4px,
-        #4c74ff 8px
+        #3b6eff 4px,
+        #3b6eff 8px
     );
+}
+
+/* ── Reusable Section Header Banner ── */
+.aurora-section-banner {
+    background-image: var(--aurora-header-banner-gradient);
+    border: 1px solid var(--aurora-border-strong);
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    box-shadow: var(--aurora-inset-rim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
 /* ── Touch & Low-Spec Device Optimization ── */
