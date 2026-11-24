@@ -16,7 +16,7 @@ function Deploy-Bot {
     Set-Location $LOCAL_DIR
     if (Test-Path "dropship_deploy.tar.gz") { Remove-Item "dropship_deploy.tar.gz" }
     
-    tar --exclude=".venv" --exclude="__pycache__" --exclude="*.pyc" --exclude="*.log" -czf dropship_deploy.tar.gz bots config core dashboard scheduler userbot main.py requirements.txt README.md
+    tar --exclude=".venv" --exclude="__pycache__" --exclude="*.pyc" --exclude="*.log" --exclude="config/.env" -czf dropship_deploy.tar.gz bots config core dashboard scheduler userbot main.py requirements.txt README.md
     
     Write-Host "[2/4] Mengunggah ke VPS ($VPS_HOST)..." -ForegroundColor Cyan
     scp -i $SSH_KEY -o BatchMode=yes dropship_deploy.tar.gz "$VPS_HOST`:/home/ubuntu/dropship_deploy.tar.gz"

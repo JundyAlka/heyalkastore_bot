@@ -288,13 +288,9 @@ async def main():
         logger.warning("Configuration notice:")
         for err in errors:
             logger.warning(f"  [!] {err}")
-        logger.warning("")
         logger.warning("To run live Telegram bots, please fill in config/.env")
-        logger.warning("Tip: You can test the system right now by running:")
-        logger.warning("  python main.py --test            (Runs full system verification)")
-        logger.warning("  python main.py --dashboard-only  (Opens web dashboard on http://localhost:8080)")
+        logger.warning("Continuing with supplier sync & Web Dashboard startup...")
         logger.warning("-" * 60)
-        sys.exit(1)
 
     # ── Initialize Core Components ──────────────────────────
     engine = OrderEngine(db)
@@ -372,8 +368,25 @@ async def main():
     # ── Initialize Bots ─────────────────────────────────────
     logger.info("Initializing Telegram bots...")
 
-    order_bot = Bot(token=ORDER_BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
-    stock_bot = Bot(token=STOCK_BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
+    try:
+        order_bot = Bot(token=ORDER_BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
+        stock_bot = Bot(token=STOCK_BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
+    except Exception as tok_err:
+        logger.error(
+            f"Telegram Bot token invalid or placeholder ({tok_err}). "
+            f"Starting Web Dashboard in standalone mode on port {DASHBOARD_PORT} — "
+            f"update ORDER_BOT_TOKEN & STOCK_BOT_TOKEN in config/.env to resume Telegram bot polling."
+        )
+        try:
+            await run_dashboard_only(
+                db, orchestrator, logger,
+                digitalcore_client, prime_client,
+                blaze_client=blaze_client, nexvora_client=nexvora_client,
+            )
+        finally:
+            await db.close()
+        return
+
     engine.set_order_bot(order_bot)
 
     order_dp = Dispatcher()
