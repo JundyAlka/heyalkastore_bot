@@ -27,6 +27,19 @@ from core.sync import get_last_sync_time_str
 from core.menu_icons import load_menu_icons, invalidate_icons_cache, DEFAULT_ICONS
 from core.bot_panels import load_bot_panels, save_bot_panel, reset_bot_panel, get_all_panels_sync
 from core.interaction_tracker import tracker as interaction_tracker
+from core.channel_gate import (
+    DEFAULT_CHANNEL_BIO,
+    DEFAULT_CHANNEL_TITLE,
+    build_admin_deep_link,
+    build_auto_stock_promo_broadcast,
+    build_welcome_pin_broadcast,
+    get_bot_username,
+    get_broadcast_history,
+    get_channel_gate_config,
+    probe_channel_bot_health,
+    save_channel_gate_config,
+    send_rich_channel_broadcast,
+)
 from config.settings import DASHBOARD_HOST, DASHBOARD_PORT, DASHBOARD_USERNAME, DASHBOARD_PASSWORD, ADMIN_USER_ID, get_wib_now
 
 logger = logging.getLogger("dropship.dashboard")
@@ -196,6 +209,12 @@ class Dashboard:
         self.app.router.add_post("/api/webhook/dana-notif", self.api_dana_notification)
         self.app.router.add_get("/api/payment/dana/notification", self.api_dana_notification_test)
         self.app.router.add_get("/api/webhook/dana-notif", self.api_dana_notification_test)
+        self.app.router.add_get("/api/channel/config", self.api_get_channel_config)
+        self.app.router.add_post("/api/channel/config", self.api_save_channel_config)
+        self.app.router.add_get("/api/channel/health", self.api_check_channel_health)
+        self.app.router.add_get("/api/broadcast/templates", self.api_get_broadcast_templates)
+        self.app.router.add_post("/api/broadcast/auto-stock", self.api_broadcast_auto_stock)
+        self.app.router.add_post("/api/broadcast/welcome-pin", self.api_broadcast_welcome_pin)
         self.app.router.add_post("/api/broadcast", self.api_broadcast_channel)
         self.app.router.add_post("/api/broadcast/test", self.api_test_broadcast_channel)
         self.app.router.add_post("/api/product/{id}/price", self.api_update_price)
@@ -1203,6 +1222,11 @@ class Dashboard:
         for k in allowed_keys:
             if k in data:
                 val = str(data[k]).strip()
+                if k == "payment_store_channel":
+                    if not val or val.lower() in ("none", "off", "disable", "disabled", "false", "@none"):
+                        val = "none"
+                    from core.channel_gate import clear_verification_cache
+                    clear_verification_cache()
                 if k == "payment_bank_name" and val:
                     if not val.lower().startswith("bank ") and val.lower() in ("bca", "bri", "bni", "mandiri", "cimb", "bsi", "permata", "jago", "seabank"):
                         val = f"Bank {val.upper()}"
@@ -2084,107 +2108,177 @@ class Dashboard:
             }
         })
 
+    async def api_get_channel_config(self, request):
+        cfg = await get_channel_gate_config(self.db)
+        history = await get_broadcast_history(self.db)
+        order_uname = await get_bot_username(self.order_bot, "heyalkstore_bot")
+        stock_uname = await get_bot_username(self.stock_bot, "heyalk_bot")
+        return web.json_response({
+            "config": cfg,
+            "history": history,
+            "bots": {
+                "order_username": f"@{order_uname}",
+                "stock_username": f"@{stock_uname}",
+                "order_admin_url": build_admin_deep_link(order_uname),
+                "stock_admin_url": build_admin_deep_link(stock_uname),
+                "order_online": self.order_bot is not None,
+                "stock_online": self.stock_bot is not None,
+            },
+        })
+
+    async def api_save_channel_config(self, request):
+        try:
+            data = await request.json()
+        except Exception:
+            return web.json_response({"error": "Invalid JSON"}, status=400)
+        cfg = await save_channel_gate_config(self.db, data or {})
+        return web.json_response({"success": True, "config": cfg})
+
+    async def api_check_channel_health(self, request):
+        report = await probe_channel_bot_health(
+            self.db, order_bot=self.order_bot, stock_bot=self.stock_bot
+        )
+        return web.json_response(report)
+
+    async def api_get_broadcast_templates(self, request):
+        store_uname = await get_bot_username(self.order_bot, "heyalkstore_bot")
+        cfg = await get_channel_gate_config(self.db)
+        stock_text, _ = await build_auto_stock_promo_broadcast(self.db, store_bot_username=store_uname)
+        welcome_text, _ = await build_welcome_pin_broadcast(cfg, store_bot_username=store_uname)
+        return web.json_response({
+            "templates": {
+                "stock_live": stock_text,
+                "welcome_pin": welcome_text,
+                "promo": (
+                    "🔥 <b>PROMO SPESIAL MEMBER CHANNEL!</b>\n\n"
+                    "Nikmati harga termurah &amp; stok resmi bergaransi penuh:\n"
+                    "• ✨ Gemini Pro / ChatGPT Plus\n"
+                    "• ▶️ YouTube &amp; Spotify Premium\n"
+                    "• 🎁 Klaim Gratis Canva Pro &amp; CapCut Pro langsung di bot!\n\n"
+                    "⚡ <i>Order 24/7 otomatis via QRIS &amp; DANA tanpa antri admin!</i>"
+                ),
+                "restock": (
+                    "📦 <b>RESTOCK BESAR-BESARAN HARI INI!</b>\n\n"
+                    "Akun favorit Anda baru saja diisi ulang stoknya dan siap kirim instan:\n"
+                    "• ✅ Proses otomatis 3–5 detik setelah bayar\n"
+                    "• 🛡️ Garansi penuh sesuai durasi paket\n\n"
+                    "Klik tombol di bawah untuk langsung cek stok di bot ⚡"
+                ),
+                "free_claims": (
+                    "🎁 <b>EVENT KLAIM GRATIS MEMBER CHANNEL!</b>\n\n"
+                    "Khusus kamu yang sudah bergabung di <b>Channel Stok &amp; Promo Informasi</b>:\n"
+                    "🎨 <b>Canva Pro Official Team</b> — GRATIS!\n"
+                    "🎬 <b>CapCut Pro Premium</b> — GRATIS!\n\n"
+                    "👉 Tekan tombol klaim di bawah sebelum kuota batch hari ini penuh!"
+                ),
+                "info": (
+                    "📢 <b>PENGUMUMAN LAYANAN HEYALK STORE</b>\n\n"
+                    "Pembayaran QRIS Dinamis, DANA, &amp; Saldo Dompet aktif 24/7 otomatis.\n"
+                    "Pastikan tetap berada di channel ini untuk info harga turun &amp; restock tercepat! 🌟"
+                ),
+            }
+        })
+
+    async def api_broadcast_auto_stock(self, request):
+        try:
+            data = await request.json()
+        except Exception:
+            data = {}
+        channel_input = (data.get("channel") or "").strip()
+        pin_message = bool(data.get("pin_message", False))
+        preferred_bot = (data.get("preferred_bot") or "").strip()
+        store_uname = await get_bot_username(self.order_bot, "heyalkstore_bot")
+        stock_text, _ = await build_auto_stock_promo_broadcast(self.db, store_bot_username=store_uname)
+        res = await send_rich_channel_broadcast(
+            self.db,
+            text=stock_text,
+            order_bot=self.order_bot,
+            stock_bot=self.stock_bot,
+            channel_override=channel_input,
+            cta_mode="all_promos",
+            pin_message=pin_message,
+            preferred_bot=preferred_bot,
+            wrap_header=False,
+            content_is_html=True,
+        )
+        if not res.get("success"):
+            return web.json_response({"error": res.get("error", "Gagal broadcast")}, status=400)
+        res["history"] = await get_broadcast_history(self.db)
+        return web.json_response(res)
+
+    async def api_broadcast_welcome_pin(self, request):
+        try:
+            data = await request.json()
+        except Exception:
+            data = {}
+        channel_input = (data.get("channel") or "").strip()
+        preferred_bot = (data.get("preferred_bot") or "").strip()
+        cfg = await get_channel_gate_config(self.db)
+        store_uname = await get_bot_username(self.order_bot, "heyalkstore_bot")
+        welcome_text, _ = await build_welcome_pin_broadcast(cfg, store_bot_username=store_uname)
+        res = await send_rich_channel_broadcast(
+            self.db,
+            text=welcome_text,
+            order_bot=self.order_bot,
+            stock_bot=self.stock_bot,
+            channel_override=channel_input,
+            cta_mode="all_promos",
+            pin_message=True,
+            preferred_bot=preferred_bot,
+            wrap_header=False,
+            content_is_html=True,
+        )
+        if not res.get("success"):
+            return web.json_response({"error": res.get("error", "Gagal memposting sambutan")}, status=400)
+        res["history"] = await get_broadcast_history(self.db)
+        return web.json_response(res)
+
     async def api_broadcast_channel(self, request):
         try:
             data = await request.json()
         except Exception:
             return web.json_response({"error": "Invalid JSON"}, status=400)
 
-        message_text = data.get("message", "").strip()
+        message_text = (data.get("message") or "").strip()
         if not message_text:
             return web.json_response({"error": "Pesan siaran tidak boleh kosong"}, status=400)
 
         channel_input = (data.get("channel") or "").strip()
-        settings = await self.db.get_payment_settings()
-        raw_channel = channel_input or settings.get("payment_store_channel", "@heyalk_store")
-
-        # Auto-persist channel in DB if specified
         if channel_input:
+            await save_channel_gate_config(self.db, {"channel": channel_input})
+
+        image_url = (data.get("image_url") or "").strip()
+        cta_mode = (data.get("cta_mode") or "store").strip()
+        pin_message = bool(data.get("pin_message", False))
+        preferred_bot = (data.get("preferred_bot") or "").strip()
+        wrap_header = bool(data.get("wrap_header", True))
+        content_is_html = bool(data.get("is_html", False)) or ("<b>" in message_text or "<i>" in message_text or "<code>" in message_text)
+
+        product_id = None
+        if data.get("product_id"):
             try:
-                await self.db.set_setting("payment_store_channel", channel_input)
-            except Exception as se:
-                logger.warning(f"Could not save payment_store_channel: {se}")
+                product_id = int(data["product_id"])
+            except Exception:
+                product_id = None
 
-        from bots.common.formatters import normalize_telegram_channel
-        from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-        from aiogram.enums import ParseMode
-
-        target_channel = normalize_telegram_channel(raw_channel)
-
-        bots_to_try = []
-        if self.order_bot:
-            bots_to_try.append(("Order Bot (@heyalkstore_bot)", self.order_bot))
-        if self.stock_bot:
-            bots_to_try.append(("Stock Admin Bot", self.stock_bot))
-
-        if not bots_to_try:
-            return web.json_response({"error": "Tidak ada bot Telegram yang aktif di server saat ini"}, status=500)
-
-        formatted_msg = (
-            f"📢 *PENGUMUMAN RESMI HEYALK STORE*\n"
-            f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"{message_text}\n\n"
-            f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"🛍️ *Belanja Langsung di Bot:* @heyalkstore_bot"
+        res = await send_rich_channel_broadcast(
+            self.db,
+            text=message_text,
+            order_bot=self.order_bot,
+            stock_bot=self.stock_bot,
+            channel_override=channel_input,
+            image_url=image_url,
+            cta_mode=cta_mode,
+            product_id=product_id,
+            pin_message=pin_message,
+            preferred_bot=preferred_bot,
+            wrap_header=wrap_header,
+            content_is_html=content_is_html,
         )
-        plain_msg = (
-            f"📢 PENGUMUMAN RESMI HEYALK STORE\n"
-            f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"{message_text}\n\n"
-            f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"🛍️ Belanja Langsung di Bot: @heyalkstore_bot"
-        )
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🛍️ Buka Toko @heyalkstore_bot", url="https://t.me/heyalkstore_bot")]
-        ])
-
-        sent_ok = False
-        last_err = ""
-        bot_used = ""
-
-        for b_name, b_inst in bots_to_try:
-            try:
-                await b_inst.send_message(
-                    target_channel,
-                    formatted_msg,
-                    reply_markup=kb,
-                    parse_mode=ParseMode.MARKDOWN,
-                )
-                sent_ok = True
-                bot_used = b_name
-                break
-            except Exception as md_err:
-                logger.warning(f"Markdown broadcast with {b_name} failed ({md_err}), retrying plain text...")
-                try:
-                    await b_inst.send_message(
-                        target_channel,
-                        plain_msg,
-                        reply_markup=kb,
-                        parse_mode=None,
-                    )
-                    sent_ok = True
-                    bot_used = b_name
-                    break
-                except Exception as plain_err:
-                    last_err = str(plain_err)
-                    logger.warning(f"Broadcast with {b_name} failed: {plain_err}")
-
-        if sent_ok:
-            return web.json_response({
-                "success": True,
-                "channel": str(target_channel),
-                "bot_used": bot_used,
-                "message": f"Pesan berhasil disiarkan ke {target_channel} via {bot_used}!"
-            })
-        else:
-            return web.json_response({
-                "error": (
-                    f"Gagal mengirim ke channel '{target_channel}': {last_err}.\n\n"
-                    f"💡 PANDUAN SETUP TELEGRAM:\n"
-                    f"1. Channel Publik: Tambahkan bot @heyalkstore_bot ke channel dan jadikan ADMINISTRATOR dengan izin 'Post Messages'.\n"
-                    f"2. Channel Privat: Telegram mewajibkan Chat ID angka (contoh: -1002345678901) dan bot tetap harus menjadi Administrator."
-                )
-            }, status=400)
+        if not res.get("success"):
+            return web.json_response({"error": res.get("error", "Gagal mengirim siaran")}, status=400)
+        res["history"] = await get_broadcast_history(self.db)
+        return web.json_response(res)
 
     async def api_test_broadcast_channel(self, request):
         try:
@@ -2193,70 +2287,34 @@ class Dashboard:
             data = {}
 
         channel_input = (data.get("channel") or "").strip()
-        settings = await self.db.get_payment_settings()
-        raw_channel = channel_input or settings.get("payment_store_channel", "@heyalk_store")
-
+        preferred_bot = (data.get("preferred_bot") or "").strip()
         if channel_input:
-            try:
-                await self.db.set_setting("payment_store_channel", channel_input)
-            except Exception:
-                pass
+            await save_channel_gate_config(self.db, {"channel": channel_input})
 
-        from bots.common.formatters import normalize_telegram_channel
-        from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-        from aiogram.enums import ParseMode
-
-        target_channel = normalize_telegram_channel(raw_channel)
-
-        bots_to_try = []
-        if self.order_bot:
-            bots_to_try.append(("Order Bot (@heyalkstore_bot)", self.order_bot))
-        if self.stock_bot:
-            bots_to_try.append(("Stock Admin Bot", self.stock_bot))
-
-        if not bots_to_try:
-            return web.json_response({"error": "Tidak ada bot Telegram yang aktif di server saat ini"}, status=500)
-
+        cfg = await get_channel_gate_config(self.db)
         test_msg = (
-            f"⚡ <b>TES KONEKSI BROADCAST RESMI HEYALK STORE</b>\n"
+            f"⚡ <b>TES KONEKSI CHANNEL — {html.escape(cfg.get('channel_title') or DEFAULT_CHANNEL_TITLE)}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"✅ <b>Channel ini terhubung dengan sukses!</b>\n"
-            f"Bot memiliki izin untuk memposting pesan siaran, promo, dan info restock otomatis.\n\n"
-            f"🛍️ <b>Toko Online:</b> @heyalkstore_bot"
+            f"✅ <b>Koneksi Bot Utama &amp; Channel Berhasil!</b>\n"
+            f"Siaran promo, daftar stok otomatis, dan Gate Wajib Join siap digunakan.\n\n"
+            f"🛍️ <b>Toko Resmi:</b> @heyalkstore_bot"
         )
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🛍️ Buka Toko @heyalkstore_bot", url="https://t.me/heyalkstore_bot")]
-        ])
-
-        sent_ok = False
-        last_err = ""
-        bot_used = ""
-
-        for b_name, b_inst in bots_to_try:
-            try:
-                await b_inst.send_message(target_channel, test_msg, reply_markup=kb, parse_mode=ParseMode.HTML)
-                sent_ok = True
-                bot_used = b_name
-                break
-            except Exception as e:
-                last_err = str(e)
-
-        if sent_ok:
-            return web.json_response({
-                "success": True,
-                "channel": str(target_channel),
-                "bot_used": bot_used,
-                "message": f"Koneksi sukses! Pesan tes telah terkirim ke {target_channel} via {bot_used}."
-            })
-        else:
-            return web.json_response({
-                "error": (
-                    f"Gagal mengirim tes ke channel '{target_channel}': {last_err}.\n\n"
-                    f"💡 PANDUAN SETUP:\n"
-                    f"1. Jika channel publik: Tambahkan bot @heyalkstore_bot sebagai ADMINISTRATOR di channel dengan izin 'Post Messages'.\n"
-                    f"2. Jika channel privat: Gunakan ID angka channel (contoh: -1002345678901)."
-                )
-            }, status=400)
+        res = await send_rich_channel_broadcast(
+            self.db,
+            text=test_msg,
+            order_bot=self.order_bot,
+            stock_bot=self.stock_bot,
+            channel_override=channel_input,
+            cta_mode="all_promos",
+            pin_message=False,
+            preferred_bot=preferred_bot,
+            wrap_header=False,
+            content_is_html=True,
+        )
+        if not res.get("success"):
+            return web.json_response({"error": res.get("error", "Gagal mengirim tes")}, status=400)
+        res["history"] = await get_broadcast_history(self.db)
+        return web.json_response(res)
 
 
     async def api_get_currency_rate(self, request):

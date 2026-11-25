@@ -9,9 +9,24 @@ import logging
 import html
 from datetime import datetime
 from aiogram import Router, F, Bot
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, BufferedInputFile
+from aiogram.types import Message, CallbackQuery, ChatMemberUpdated, InlineKeyboardMarkup, InlineKeyboardButton, BufferedInputFile
 from aiogram.filters import Command, CommandStart
+from aiogram.filters.chat_member_updated import ChatMemberUpdatedFilter, IS_ADMIN
 from aiogram.enums import ParseMode
+from core.channel_gate import (
+    DEFAULT_CHANNEL_BIO,
+    DEFAULT_CHANNEL_TITLE,
+    build_admin_deep_link,
+    build_auto_stock_promo_broadcast,
+    build_welcome_pin_broadcast,
+    clear_verification_cache,
+    ensure_channel_invite_link,
+    get_bot_username,
+    get_channel_gate_config,
+    is_channel_configured,
+    probe_channel_bot_health,
+    send_rich_channel_broadcast,
+)
 
 from core.database import Database
 from core.orchestrator import Orchestrator
@@ -919,15 +934,28 @@ async def cmd_enable_products(message: Message):
 
 # ── Smart Message Listener for Adding Suppliers & Pending Actions ──
 
-@router.message((F.text | F.document | F.sticker | F.animation) & ~(F.text.startswith("/") if F.text else False))
+@router.message(F.text | F.photo | F.document | F.sticker | F.animation)
 async def on_smart_supplier_input(message: Message):
     """Detect pending inputs (manual delivery, edit description, broadcast, settings) or supplier inputs."""
     if not is_admin(message.from_user.id):
         return
+    if message.text and message.text.startswith("/"):
+        return
 
     user_id = message.from_user.id
-    raw_html = message.html_text or message.text or ""
+    raw_html = message.html_text or getattr(message, "caption", None) or message.text or ""
     text = raw_html.strip()
+    photo_bytes: bytes | None = None
+
+    # If photo uploaded by admin (e.g. photo broadcast banner), download bytes so cross-bot fallback works
+    if message.photo:
+        try:
+            largest = message.photo[-1]
+            tg_file = await message.bot.get_file(largest.file_id)
+            stream = await message.bot.download_file(tg_file.file_path)
+            photo_bytes = stream.read() if hasattr(stream, "read") else stream
+        except Exception as e:
+            logger.error(f"Error downloading admin photo for broadcast: {e}")
 
     # If document (.txt) sent, read content as text
     if message.document:
@@ -941,7 +969,7 @@ async def on_smart_supplier_input(message: Message):
         except Exception as e:
             logger.error(f"Error reading admin uploaded document: {e}")
 
-    logger.info(f"[INPUT_DEBUG] user={user_id} raw_text={repr(message.text)} len_text={len(text)}")
+    logger.info(f"[INPUT_DEBUG] user={user_id} raw_text={repr(message.text)} len_text={len(text)} has_photo={bool(photo_bytes)}")
 
     # 1. Check if admin has a pending interactive action
     if user_id in admin_pending_input:
@@ -1473,13 +1501,9 @@ async def on_smart_supplier_input(message: Message):
             return
 
         elif action == "broadcast":
-            from bots.common.formatters import normalize_telegram_channel
-            settings = await db.get_payment_settings()
-            raw_channel = (settings.get("payment_store_channel") or "").strip()
-            if not raw_channel or raw_channel.lower() in ("none", "off", "disable", "disabled", "false", "@none") or raw_channel.lower().endswith("bot"):
-                if raw_channel and raw_channel.lower().endswith("bot"):
-                    await db.set_setting("payment_store_channel", "none")
-                # Seamlessly route to customer broadcast!
+            cfg_bc = await get_channel_gate_config(db)
+            if not cfg_bc["is_configured"]:
+                # Seamlessly route to customer broadcast if no channel configured!
                 safe_text = safe_telegram_html(text)
                 formatted_msg = (
                     f"📢 <b>PENGUMUMAN RESMI TOKO</b>\n"
@@ -1531,86 +1555,88 @@ async def on_smart_supplier_input(message: Message):
                 )
                 return
 
-            target_channel = normalize_telegram_channel(raw_channel)
-            sent_ok = False
-            err_msg = ""
-            bot_used = ""
-
-            bots_to_try = []
-            if order_bot:
-                bots_to_try.append(("Order Bot (@heyalkstore_bot)", order_bot))
-            if message.bot:
-                bots_to_try.append(("Stock Admin Bot", message.bot))
-
-            safe_text = safe_telegram_html(text)
-            formatted_msg = (
-                f"📢 <b>PENGUMUMAN RESMI HEYALK STORE</b>\n"
-                f"━━━━━━━━━━━━━━━━━━━━\n"
-                f"{safe_text}\n\n"
-                f"━━━━━━━━━━━━━━━━━━━━\n"
-                f"🛍️ <b>Belanja Langsung di Bot:</b> @heyalkstore_bot"
+            pin_after = bool(pending.get("pin", False))
+            cta_mode = str(pending.get("cta_mode") or "store")
+            res = await send_rich_channel_broadcast(
+                db,
+                text=text,
+                order_bot=order_bot,
+                stock_bot=message.bot,
+                photo_bytes=photo_bytes,
+                cta_mode=cta_mode,
+                pin_message=pin_after,
+                wrap_header=True,
+                content_is_html=True,
             )
-            plain_msg = (
-                f"📢 PENGUMUMAN RESMI HEYALK STORE\n"
-                f"━━━━━━━━━━━━━━━━━━━━\n"
-                f"{text}\n\n"
-                f"━━━━━━━━━━━━━━━━━━━━\n"
-                f"🛍️ Belanja Langsung di Bot: @heyalkstore_bot"
-            )
-            kb = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="🛍️ Buka Toko @heyalkstore_bot", url="https://t.me/heyalkstore_bot")]
-            ])
-
-            for b_name, b_inst in bots_to_try:
-                try:
-                    await b_inst.send_message(
-                        target_channel,
-                        formatted_msg,
-                        reply_markup=kb,
-                        parse_mode=ParseMode.HTML,
-                    )
-                    sent_ok = True
-                    bot_used = b_name
-                    break
-                except Exception as md_err:
-                    logger.warning(f"Markdown broadcast with {b_name} failed ({md_err}), retrying as plain text...")
-                    try:
-                        await b_inst.send_message(
-                            target_channel,
-                            plain_msg,
-                            reply_markup=kb,
-                            parse_mode=None,
-                        )
-                        sent_ok = True
-                        bot_used = b_name
-                        break
-                    except Exception as plain_err:
-                        err_msg = str(plain_err)
-                        logger.warning(f"Broadcast with {b_name} failed: {plain_err}")
-
-            if sent_ok:
+            if res.get("success"):
+                pin_note = "\n📌 <b>Status Pin:</b> Berhasil disematkan di atas channel!" if res.get("pinned") else ""
                 await message.answer(
-                    f"✅ *PESAN BERHASIL DISIARKAN!*\n\n"
-                    f"Pesan telah dikirimkan ke Channel Store: `{target_channel}` (via {bot_used})\n\n"
-                    f"Konten:\n> {text}",
-                    parse_mode=ParseMode.MARKDOWN,
+                    f"✅ <b>SIARAN BERHASIL TERKIRIM KE CHANNEL!</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━\n"
+                    f"📡 <b>Channel:</b> <code>{html.escape(str(res.get('channel')))}</code>\n"
+                    f"🤖 <b>Dikirim via:</b> {html.escape(str(res.get('bot_used')))}"
+                    f"{pin_note}\n"
+                    f"━━━━━━━━━━━━━━━━━━━━",
+                    reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                        [InlineKeyboardButton(text="📢 Tulis Siaran Lagi", callback_data="bc:channel_prompt")],
+                        [InlineKeyboardButton(text="🎛️ Kembali ke Hub Channel", callback_data="adm:broadcast_prompt")],
+                    ]),
+                    parse_mode=ParseMode.HTML,
                 )
             else:
+                stock_uname = await get_bot_username(message.bot, "heyalk_bot")
+                order_uname = await get_bot_username(order_bot, "heyalkstore_bot")
                 kb_fail = InlineKeyboardMarkup(inline_keyboard=[
-                    [InlineKeyboardButton(text="🔗 Hubungkan Bot ke Channel (1-Klik)", url="https://t.me/heyalkstore_bot?startchannel=true&admin=post_messages+edit_messages")],
+                    [InlineKeyboardButton(text="🔗 +Admin Bot Utama (1-Klik)", url=build_admin_deep_link(stock_uname))],
+                    [InlineKeyboardButton(text="🔗 +Admin Bot Store (1-Klik)", url=build_admin_deep_link(order_uname))],
                     [InlineKeyboardButton(text="📢 Kirim ke Semua Pembeli Bot Saja", callback_data="bc:customers_prompt")],
-                    [InlineKeyboardButton(text="🚫 Matikan Siaran Channel", callback_data="bc:disable_channel")],
+                    [InlineKeyboardButton(text="🎛️ Hub Channel", callback_data="adm:broadcast_prompt")],
                 ])
                 await message.answer(
-                    f"⚠️ <b>GAGAL MENGIRIM PESAN KE CHANNEL <code>{target_channel}</code></b>\n\n"
-                    f"Alasan: <code>{err_msg}</code>\n\n"
-                    f"💡 <b>PILIHAN SOLUSI MUDAH:</b>\n"
-                    f"1. <b>Cara 1-Klik:</b> Tekan tombol <i>🔗 Hubungkan Bot ke Channel</i> di bawah. Telegram akan membuka daftar channel Anda dan otomatis menambahkan bot sebagai Admin.\n"
-                    f"2. <b>Atau Forward:</b> Cukup forward (teruskan) pesan apa saja dari channel Anda ke chat ini.\n"
-                    f"3. <b>Atau Siaran ke Pembeli:</b> Tekan tombol <i>📢 Kirim ke Semua Pembeli</i> untuk menyiarkan langsung ke inbox pelanggan tanpa butuh channel!",
+                    f"⚠️ <b>GAGAL MENGIRIM SIARAN KE CHANNEL</b>\n\n"
+                    f"Alasan: <code>{html.escape(str(res.get('error', 'Unknown')))}</code>\n\n"
+                    f"💡 <b>Cara Cepat Memperbaiki:</b>\n"
+                    f"1. Pastikan <b>Bot Utama</b> &amp; <b>Bot Store</b> sudah menjadi Administrator channel.\n"
+                    f"2. Atau forward 1 pesan dari channel Anda ke chat bot ini!",
                     reply_markup=kb_fail,
                     parse_mode=ParseMode.HTML,
                 )
+            return
+
+        elif action == "set_channel_field":
+            field = pending.get("field")
+            val_clean = (message.text or "").strip()
+            if not val_clean:
+                await message.answer("⚠️ Nilai tidak boleh kosong.", reply_markup=back_to_admin_menu_keyboard())
+                return
+
+            if field == "payment_store_channel":
+                if val_clean.lower() in ("none", "off", "disable", "disabled", "hapus"):
+                    await db.set_setting("payment_store_channel", "none")
+                else:
+                    await db.set_setting("payment_store_channel", val_clean)
+                    await ensure_channel_invite_link(db, val_clean, order_bot=order_bot, stock_bot=message.bot)
+            elif field == "store_channel_invite_link":
+                if val_clean.startswith("t.me/"):
+                    val_clean = f"https://{val_clean}"
+                await db.set_setting("store_channel_invite_link", val_clean)
+            elif field == "store_channel_title":
+                await db.set_setting("store_channel_title", val_clean)
+            elif field == "force_join_custom_note_id":
+                if val_clean.lower() in ("hapus", "none", "off", "-"):
+                    await db.set_setting("force_join_custom_note_id", "")
+                else:
+                    await db.set_setting("force_join_custom_note_id", val_clean)
+
+            clear_verification_cache()
+            await message.answer(
+                f"✅ <b>PENGATURAN CHANNEL BERHASIL DIPERBARUI!</b>\n"
+                f"📌 <code>{html.escape(str(field))}</code> → <code>{html.escape(val_clean)}</code>",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(text="🎛️ Buka Hub Channel & Force-Join", callback_data="adm:broadcast_prompt")],
+                ]),
+                parse_mode=ParseMode.HTML,
+            )
             return
 
         elif action == "set_payment_field":
@@ -1690,21 +1716,32 @@ async def on_smart_supplier_input(message: Message):
         ch_title = chat.title or "Channel"
         ch_user = f"@{chat.username}" if chat.username else ch_id
 
-        # If forwarded from a channel, automatically connect as Store Broadcast Channel!
+        # If forwarded from a channel, automatically connect as Store Broadcast & Force-Join Channel!
         if chat.type == "channel":
             await db.set_setting("payment_store_channel", ch_id)
+            await db.set_setting("store_channel_title", ch_title)
+            await db.set_setting("force_join_enabled", "1")
+            invite_link = await ensure_channel_invite_link(
+                db, chat.id, order_bot=order_bot, stock_bot=message.bot
+            )
+            clear_verification_cache()
+            stock_uname = await get_bot_username(message.bot, "heyalk_bot")
+            order_uname = await get_bot_username(order_bot, "heyalkstore_bot")
+            link_disp = invite_link or "(Akan terisi otomatis setelah salah satu bot dijadikan Admin)"
             await message.answer(
-                f"🎉 <b>CHANNEL STORE BERHASIL TERHUBUNG OTOMATIS!</b>\n"
+                f"🎉 <b>CHANNEL TOKO BERHASIL TERHUBUNG OTOMATIS!</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━━\n"
                 f"📢 <b>Nama Saluran:</b> {html.escape(ch_title)}\n"
                 f"🆔 <b>ID Channel:</b> <code>{ch_id}</code>\n"
-                f"🔗 <b>Username/Link:</b> <code>{ch_user}</code>\n"
+                f"🔗 <b>Username/Ref:</b> <code>{html.escape(ch_user)}</code>\n"
+                f"🎟️ <b>Link Join Pembeli:</b> <code>{html.escape(link_disp)}</code>\n"
+                f"🔒 <b>Wajib Join (Force-Join):</b> 🟢 <b>AKTIF</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━━\n"
-                f"✅ Channel ini sekarang tersimpan sebagai <b>Target Siaran Channel Toko</b>!\n\n"
-                f"💡 <i>Pastikan bot @heyalkstore_bot sudah dijadikan Administrator di channel tersebut.</i>",
+                f"💡 Pastikan <b>Bot Utama</b> &amp; <b>Bot Store</b> sudah dijadikan Administrator di channel tersebut agar verifikasi &amp; siaran langsung bekerja!",
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                    [InlineKeyboardButton(text="🔗 Jadikan Bot Admin (1-Klik)", url="https://t.me/heyalkstore_bot?startchannel=true&admin=post_messages+edit_messages")],
-                    [InlineKeyboardButton(text="📢 Coba Kirim Siaran", callback_data="bc:channel_prompt")],
+                    [InlineKeyboardButton(text="🔗 +Admin Bot Utama (1-Klik)", url=build_admin_deep_link(stock_uname))],
+                    [InlineKeyboardButton(text="🔗 +Admin Bot Store (1-Klik)", url=build_admin_deep_link(order_uname))],
+                    [InlineKeyboardButton(text="🎛️ Buka Hub Channel & Siaran", callback_data="adm:broadcast_prompt")],
                     [InlineKeyboardButton(text="🏠 Menu Utama", callback_data="adm:menu")],
                 ]),
                 parse_mode=ParseMode.HTML
@@ -4204,54 +4241,291 @@ async def cb_copy_feats(callback: CallbackQuery):
     await callback.answer("Template ikon berhasil diterapkan ke seluruh produk!", show_alert=True)
 
 
-@router.callback_query(F.data == "adm:broadcast_prompt")
-async def cb_broadcast_prompt(callback: CallbackQuery):
+async def _build_channel_hub_screen(stock_bot_inst: Bot) -> tuple[str, InlineKeyboardMarkup]:
+    """Build unified Channel Stok & Promo Informasi, Force-Join, and Broadcast Control Hub."""
     cursor = await db.db.execute("SELECT COUNT(DISTINCT id) as cnt FROM customers WHERE is_banned = 0")
     row = await cursor.fetchone()
     customer_count = row["cnt"] if row else 0
 
-    sync_interval_sec = int(await db.get_setting("auto_sync_interval", "900"))
-    sync_interval_min = max(1, sync_interval_sec // 60)
-    last_sync_str = await get_or_load_last_sync_str(db)
+    cfg = await get_channel_gate_config(db)
+    stock_uname = await get_bot_username(stock_bot_inst, "heyalk_bot")
+    order_uname = await get_bot_username(order_bot, "heyalkstore_bot")
 
-    # Clean up any bad channel setting if it was mistakenly set to a bot username
-    settings = await db.get_payment_settings()
-    cur_channel = (settings.get("payment_store_channel") or "").strip()
-    if cur_channel and (cur_channel.lower().endswith("bot") or cur_channel.lower() in ("@heyalkstore_bot", "@heyalk_bot")):
-        await db.set_setting("payment_store_channel", "none")
+    ch_title = html.escape(cfg.get("channel_title") or DEFAULT_CHANNEL_TITLE)
+    ch_target = html.escape(str(cfg.get("channel_target") or "Belum diatur"))
+    invite_disp = html.escape(cfg.get("invite_link") or "(Otomatis saat bot jadi Admin / isi manual)")
+    fjoin_badge = "🟢 AKTIF (User Baru & Lama)" if cfg.get("enabled") else "⚪ NONAKTIF"
+    bonus_badge = "🟢 AKTIF" if cfg.get("welcome_bonus") else "⚪ NONAKTIF"
+    pref_label = "Bot Utama Admin" if cfg.get("preferred_bot") == "stock_bot" else "Bot Store"
+    verified_cnt = int(cfg.get("verified_count") or 0)
 
+    status_line = "✅ <b>Siap Gate & Siaran</b>" if cfg.get("is_configured") else "⚠️ <b>Channel Belum Dihubungkan</b>"
     text = (
-        f"📢 <b>PUSAT SIARAN &amp; NOTIFIKASI TOKO</b>\n"
+        f"📢 <b>HUB CHANNEL STOK &amp; PROMO + FORCE-JOIN</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"🔄 <b>Auto Update &amp; Restock Stok:</b>\n"
-        f"• Status: 🟢 <b>Aktif Otomatis Tiap {sync_interval_min} Menit</b>\n"
-        f"• Terakhir Sync: <code>{last_sync_str}</code>\n"
-        f"• 💡 <i>Bot otomatis mengecek perubahan stok supplier &amp; mengirimkan rekap update stok tiap <b>{sync_interval_min} menit</b> ke bot admin dan bot store.</i>\n\n"
-        f"👥 <b>Kirim Pengumuman / Promo Manual:</b>\n"
-        f"• Total Pembeli Terdaftar: <b>{customer_count} Pembeli</b>\n"
-        f"• Pesan promo dikirimkan langsung oleh @heyalkstore_bot ke chat pribadi pelanggan.\n"
-        f"━━━━━━━━━━━━━━━━━━━━"
+        f"📡 <b>Status Koneksi:</b> {status_line}\n"
+        f"🏷️ <b>Nama Channel:</b> <code>{ch_title}</code>\n"
+        f"🆔 <b>ID / @Channel:</b> <code>{ch_target}</code>\n"
+        f"🔗 <b>Link Join Pembeli:</b> <code>{invite_disp}</code>\n\n"
+        f"🔒 <b>Wajib Join Sebelum Start Bot:</b> {fjoin_badge}\n"
+        f"🎁 <b>Sapaan Bonus Promo Lolos Verify:</b> {bonus_badge}\n"
+        f"✅ <b>User Lolos Verifikasi Channel:</b> <b>{verified_cnt} Member</b>\n"
+        f"🤖 <b>Bot Pengirim Siaran Utama:</b> <b>{html.escape(pref_label)}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"💡 <i>Cara cepat hubungkan channel: buat channel Telegram bernama <b>{html.escape(DEFAULT_CHANNEL_TITLE)}</b>, "
+        f"lalu klik tombol <b>+Admin Bot Utama</b> &amp; <b>+Admin Bot Store</b> di bawah (atau forward pesan channel ke bot ini).</i>"
     )
+
+    fjoin_btn = f"🔒 Wajib Join: {'ON 🟢' if cfg.get('enabled') else 'OFF ⚪'}"
+    bonus_btn = f"🎁 Promo Verify: {'ON 🟢' if cfg.get('welcome_bonus') else 'OFF ⚪'}"
+    pref_btn = f"🤖 Pengirim: {'Bot Utama' if cfg.get('preferred_bot') == 'stock_bot' else 'Bot Store'}"
 
     buttons = [
         [
-            InlineKeyboardButton(text=f"📢 Kirim Pesan Promo ke Semua Pembeli ({customer_count})", callback_data="bc:customers_prompt"),
+            InlineKeyboardButton(text="📢 Tulis Siaran (Teks / Foto)", callback_data="bc:channel_prompt"),
+            InlineKeyboardButton(text="📦 1-Klik Siarkan Stok Ready", callback_data="bc:auto_stock_post"),
         ],
         [
-            InlineKeyboardButton(text=f"⏱️ Atur Waktu Auto-Sync ({sync_interval_min} Mnt)", callback_data="adm:sync_interval_menu"),
-            InlineKeyboardButton(text="🔄 Sinkron Stok Sekarang", callback_data="adm_cmd:sync"),
+            InlineKeyboardButton(text="📌 Post & Pin Sambutan Resmi", callback_data="bc:post_welcome_pin"),
+            InlineKeyboardButton(text="🔍 Cek Hak Admin Bot", callback_data="bc:check_health"),
+        ],
+        [
+            InlineKeyboardButton(text=fjoin_btn, callback_data="bc:toggle_fjoin"),
+            InlineKeyboardButton(text=bonus_btn, callback_data="bc:toggle_welcome_bonus"),
+        ],
+        [
+            InlineKeyboardButton(text="✏️ Set ID / @Channel", callback_data="bc:set_field:payment_store_channel"),
+            InlineKeyboardButton(text="🔗 Set Link Invite", callback_data="bc:set_field:store_channel_invite_link"),
+        ],
+        [
+            InlineKeyboardButton(text="🏷️ Ubah Nama Channel", callback_data="bc:set_field:store_channel_title"),
+            InlineKeyboardButton(text=pref_btn, callback_data="bc:toggle_pref_bot"),
+        ],
+        [
+            InlineKeyboardButton(text="🔗 +Admin Bot Utama (1-Klik)", url=build_admin_deep_link(stock_uname)),
+            InlineKeyboardButton(text="🔗 +Admin Bot Store (1-Klik)", url=build_admin_deep_link(order_uname)),
+        ],
+        [
+            InlineKeyboardButton(text=f"👥 Siaran Inbox Pembeli ({customer_count})", callback_data="bc:customers_prompt"),
         ],
         [
             InlineKeyboardButton(text="↩️ Menu Utama Admin", callback_data="adm:menu"),
-        ]
+        ],
     ]
+    return text, InlineKeyboardMarkup(inline_keyboard=buttons)
 
+
+@router.message(Command("channel", "siaran", "fjoin"))
+async def cmd_channel_hub(message: Message):
+    """Shortcut command to open Channel Stok & Promo Informasi + Force-Join Hub."""
+    if not is_admin(message.from_user.id):
+        return
+    admin_pending_input.pop(message.from_user.id, None)
+    text, kb = await _build_channel_hub_screen(message.bot)
+    await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+
+
+@router.callback_query(F.data == "adm:broadcast_prompt")
+async def cb_broadcast_prompt(callback: CallbackQuery):
+    admin_pending_input.pop(callback.from_user.id, None)
+    text, kb = await _build_channel_hub_screen(callback.bot)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    await callback.answer()
+
+
+@router.callback_query(F.data == "bc:toggle_fjoin")
+async def cb_bc_toggle_fjoin(callback: CallbackQuery):
+    cfg = await get_channel_gate_config(db)
+    new_val = "0" if cfg.get("enabled") else "1"
+    await db.set_setting("force_join_enabled", new_val)
+    clear_verification_cache()
+    text, kb = await _build_channel_hub_screen(callback.bot)
+    await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    await callback.answer(
+        "🔒 Wajib Join Channel: AKTIF (User Baru & Lama)" if new_val == "1" else "⚪ Wajib Join Channel: NONAKTIF",
+        show_alert=True,
+    )
+
+
+@router.callback_query(F.data == "bc:toggle_welcome_bonus")
+async def cb_bc_toggle_welcome_bonus(callback: CallbackQuery):
+    cfg = await get_channel_gate_config(db)
+    new_val = "0" if cfg.get("welcome_bonus") else "1"
+    await db.set_setting("force_join_welcome_bonus", new_val)
+    text, kb = await _build_channel_hub_screen(callback.bot)
+    await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    await callback.answer(
+        "🎁 Sapaan Klaim Promo Gratis saat verify: AKTIF" if new_val == "1" else "⚪ Sapaan Klaim Promo saat verify: NONAKTIF",
+        show_alert=False,
+    )
+
+
+@router.callback_query(F.data == "bc:toggle_pref_bot")
+async def cb_bc_toggle_pref_bot(callback: CallbackQuery):
+    cfg = await get_channel_gate_config(db)
+    new_pref = "order_bot" if cfg.get("preferred_bot") == "stock_bot" else "stock_bot"
+    await db.set_setting("broadcast_preferred_bot", new_pref)
+    text, kb = await _build_channel_hub_screen(callback.bot)
+    await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    label = "Bot Utama Admin (@heyalk_bot)" if new_pref == "stock_bot" else "Bot Store (@heyalkstore_bot)"
+    await callback.answer(f"🤖 Pengirim utama diubah ke: {label}", show_alert=False)
+
+
+@router.callback_query(F.data.startswith("bc:set_field:"))
+async def cb_bc_set_field(callback: CallbackQuery):
+    field = callback.data.split(":", 2)[2]
+    admin_pending_input[callback.from_user.id] = {"action": "set_channel_field", "field": field}
+
+    prompts = {
+        "payment_store_channel": (
+            "🆔 <b>ATUR TARGET CHANNEL STORE</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            "Kirimkan salah satu dari berikut:\n"
+            "• <b>Username Channel Publik:</b> contoh <code>@heyalkstokpromo</code>\n"
+            "• <b>Chat ID Channel Privat:</b> contoh <code>-1002345678901</code>\n"
+            "• <b>Atau Forward</b> 1 pesan dari channel Anda ke chat ini!\n"
+            "• Ketik <code>none</code> untuk menonaktifkan channel.\n\n"
+            "Ketik /batal untuk membatalkan."
+        ),
+        "store_channel_invite_link": (
+            "🔗 <b>ATUR LINK INVITE CHANNEL PEMBELI</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            "Kirimkan link undangan channel yang akan dibuka pembeli saat menekan tombol <i>📢 Gabung Channel</i>:\n"
+            "• Contoh Publik: <code>https://t.me/heyalkstokpromo</code>\n"
+            "• Contoh Privat: <code>https://t.me/+AbCdEfGhIjKl</code>\n\n"
+            "Ketik /batal untuk membatalkan."
+        ),
+        "store_channel_title": (
+            "🏷️ <b>ATUR NAMA TAMPILAN CHANNEL</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            f"Default rekomendasi: <code>{html.escape(DEFAULT_CHANNEL_TITLE)}</code>\n\n"
+            "Kirimkan nama channel yang ingin ditampilkan pada Gate Wajib Join & Header Siaran.\n"
+            "Ketik /batal untuk membatalkan."
+        ),
+    }
     await callback.message.edit_text(
-        text,
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        prompts.get(field, "Kirimkan nilai baru:"),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="↩️ Kembali ke Hub Channel", callback_data="adm:broadcast_prompt")],
+        ]),
         parse_mode=ParseMode.HTML,
     )
     await callback.answer()
+
+
+@router.callback_query(F.data == "bc:check_health")
+async def cb_bc_check_health(callback: CallbackQuery):
+    await callback.answer("🔍 Memeriksa status admin Bot Utama & Bot Store...", show_alert=False)
+    report = await probe_channel_bot_health(db, order_bot=order_bot, stock_bot=callback.bot)
+    chat = report["chat"]
+    sb = report["stock_bot"]
+    ob = report["order_bot"]
+
+    sb_badge = "✅ Admin Siap" if sb["is_admin"] else ("⚠️ Online (Bukan Admin)" if sb["online"] else "❌ Offline")
+    ob_badge = "✅ Admin Siap" if ob["is_admin"] else ("⚠️ Online (Bukan Admin)" if ob["online"] else "❌ Offline")
+    warn_block = "\n".join(f"• {html.escape(w)}" for w in report["warnings"]) if report["warnings"] else "• Semua sistem terhubung sempurna! ⚡"
+
+    text = (
+        f"🔍 <b>DIAGNOSTIK KESEHATAN CHANNEL &amp; BOT ADMIN</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"📡 <b>Koneksi Channel:</b> {'🟢 TERHUBUNG' if chat['connected'] else '🔴 BELUM TERHUBUNG'}\n"
+        f"🏷️ <b>Judul Channel:</b> {html.escape(str(chat['title']))}\n"
+        f"🆔 <b>Chat ID:</b> <code>{html.escape(str(chat['chat_id'] or '-'))}</code>\n"
+        f"👥 <b>Jumlah Subscriber:</b> <b>{chat['member_count']}</b>\n"
+        f"🎟️ <b>Link Invite:</b> <code>{html.escape(str(chat['invite_link'] or '-'))}</code>\n\n"
+        f"🤖 <b>Bot Utama ({html.escape(sb['username'])}):</b> {sb_badge}\n"
+        f"   • Post Messages: {'✅' if sb['can_post_messages'] else '❌'} | Pin: {'✅' if sb['can_pin_messages'] else '❌'} | Invite: {'✅' if sb['can_invite_users'] else '❌'}\n"
+        f"🛍️ <b>Bot Store ({html.escape(ob['username'])}):</b> {ob_badge}\n"
+        f"   • Post Messages: {'✅' if ob['can_post_messages'] else '❌'} | Invite: {'✅' if ob['can_invite_users'] else '❌'}\n\n"
+        f"📋 <b>Catatan Sistem:</b>\n{warn_block}\n"
+        f"━━━━━━━━━━━━━━━━━━━━"
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="🔗 +Admin Bot Utama", url=sb["admin_deep_link"]),
+            InlineKeyboardButton(text="🔗 +Admin Bot Store", url=ob["admin_deep_link"]),
+        ],
+        [InlineKeyboardButton(text="🔄 Cek Ulang", callback_data="bc:check_health")],
+        [InlineKeyboardButton(text="↩️ Kembali ke Hub Channel", callback_data="adm:broadcast_prompt")],
+    ])
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+
+
+@router.callback_query(F.data == "bc:auto_stock_post")
+async def cb_bc_auto_stock_post(callback: CallbackQuery):
+    await callback.answer("📦 Menyusun & mengirim daftar stok ready ke channel...", show_alert=False)
+    store_uname = await get_bot_username(order_bot, "heyalkstore_bot")
+    post_text, _ = await build_auto_stock_promo_broadcast(db, store_bot_username=store_uname)
+    res = await send_rich_channel_broadcast(
+        db,
+        text=post_text,
+        order_bot=order_bot,
+        stock_bot=callback.bot,
+        cta_mode="all_promos",
+        pin_message=False,
+        wrap_header=False,
+        content_is_html=True,
+    )
+    if res.get("success"):
+        await callback.message.answer(
+            f"✅ <b>REKAP STOK READY &amp; PROMO BERHASIL DISIARKAN!</b>\n"
+            f"📡 Target: <code>{html.escape(str(res.get('channel')))}</code> (via {html.escape(str(res.get('bot_used')))})",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="🎛️ Kembali ke Hub Channel", callback_data="adm:broadcast_prompt")],
+            ]),
+            parse_mode=ParseMode.HTML,
+        )
+    else:
+        await callback.message.answer(
+            f"⚠️ <b>Gagal menyiarkan stok:</b>\n<code>{html.escape(str(res.get('error', 'Unknown')))}</code>",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="🎛️ Buka Hub Channel", callback_data="adm:broadcast_prompt")],
+            ]),
+            parse_mode=ParseMode.HTML,
+        )
+
+
+@router.callback_query(F.data == "bc:post_welcome_pin")
+async def cb_bc_post_welcome_pin(callback: CallbackQuery):
+    await callback.answer("📌 Memposting & menyematkan sambutan resmi channel...", show_alert=False)
+    cfg = await get_channel_gate_config(db)
+    store_uname = await get_bot_username(order_bot, "heyalkstore_bot")
+    post_text, _ = await build_welcome_pin_broadcast(cfg, store_bot_username=store_uname)
+    res = await send_rich_channel_broadcast(
+        db,
+        text=post_text,
+        order_bot=order_bot,
+        stock_bot=callback.bot,
+        cta_mode="all_promos",
+        pin_message=True,
+        wrap_header=False,
+        content_is_html=True,
+    )
+    if res.get("success"):
+        pin_desc = "dan berhasil di-PIN di atas channel! 📌" if res.get("pinned") else "(pesan terkirim; aktifkan izin 'Pin Messages' pada bot bila belum ter-pin)."
+        await callback.message.answer(
+            f"✅ <b>BANNER SAMBUTAN RESMI TERKIRIM</b>\n"
+            f"📡 Channel: <code>{html.escape(str(res.get('channel')))}</code>\n"
+            f"📌 {pin_desc}",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="🎛️ Kembali ke Hub Channel", callback_data="adm:broadcast_prompt")],
+            ]),
+            parse_mode=ParseMode.HTML,
+        )
+    else:
+        await callback.message.answer(
+            f"⚠️ <b>Gagal memposting sambutan:</b>\n<code>{html.escape(str(res.get('error', 'Unknown')))}</code>",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="🎛️ Buka Hub Channel", callback_data="adm:broadcast_prompt")],
+            ]),
+            parse_mode=ParseMode.HTML,
+        )
 
 
 @router.callback_query(F.data == "bc:customers_prompt")
@@ -4278,64 +4552,77 @@ async def cb_bc_customers_prompt(callback: CallbackQuery):
     await callback.answer()
 
 
-@router.callback_query(F.data == "bc:channel_prompt")
+@router.callback_query(F.data.startswith("bc:channel_prompt"))
 async def cb_bc_channel_prompt(callback: CallbackQuery):
-    settings = await db.get_payment_settings()
-    cur_channel = (settings.get("payment_store_channel") or "").strip()
-    if not cur_channel or cur_channel.lower() in ("none", "off", "disable", "disabled", "false", "@none"):
+    cfg = await get_channel_gate_config(db)
+    if not cfg["is_configured"]:
+        stock_uname = await get_bot_username(callback.bot, "heyalk_bot")
+        order_uname = await get_bot_username(order_bot, "heyalkstore_bot")
         text = (
-            "⚠️ <b>CHANNEL STORE BELUM DIHUBUNGKAN ATAU NONAKTIF</b>\n"
+            "⚠️ <b>CHANNEL STORE BELUM DIHUBUNGKAN</b>\n"
             "━━━━━━━━━━━━━━━━━━━━\n"
-            "Untuk menyiarkan ke Channel Telegram, silakan hubungkan channel Anda terlebih dahulu:\n\n"
-            "1️⃣ <b>Cara Otomatis 1-Klik:</b>\n"
-            "Klik tombol <b>🔗 Tambah Bot ke Channel</b> di bawah, lalu pilih Channel Telegram Anda. Bot akan otomatis dijadikan Admin!\n\n"
-            "2️⃣ <b>Atau Forward Pesan:</b>\n"
-            "Forward (teruskan) pesan apa saja dari Channel Anda ke chat bot ini.\n"
+            f"Buat terlebih dahulu channel bernama <b>{html.escape(DEFAULT_CHANNEL_TITLE)}</b> lalu hubungkan dengan cara:\n\n"
+            "1️⃣ <b>1-Klik Auto Admin:</b> Klik tombol <b>+Admin Bot Utama</b> &amp; <b>+Admin Bot Store</b> di bawah.\n"
+            "2️⃣ <b>Atau Forward Pesan:</b> Teruskan (forward) 1 pesan dari channel Anda ke chat ini.\n"
+            "3️⃣ <b>Atau Input Manual:</b> Masukkan <code>@username</code> / <code>-100...</code> ID channel.\n"
             "━━━━━━━━━━━━━━━━━━━━"
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🔗 Tambah Bot ke Channel (1-Klik)", url="https://t.me/heyalkstore_bot?startchannel=true&admin=post_messages+edit_messages")],
-            [InlineKeyboardButton(text="✏️ Masukkan Username/ID Channel Manual", callback_data="set_pay:prompt:payment_store_channel")],
-            [InlineKeyboardButton(text="↩️ Kembali ke Menu Siaran", callback_data="adm:broadcast_prompt")],
+            [InlineKeyboardButton(text="🔗 +Admin Bot Utama (1-Klik)", url=build_admin_deep_link(stock_uname))],
+            [InlineKeyboardButton(text="🔗 +Admin Bot Store (1-Klik)", url=build_admin_deep_link(order_uname))],
+            [InlineKeyboardButton(text="✏️ Input Username/ID Channel Manual", callback_data="bc:set_field:payment_store_channel")],
+            [InlineKeyboardButton(text="↩️ Kembali ke Hub Channel", callback_data="adm:broadcast_prompt")],
         ])
         await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
         await callback.answer()
         return
 
-    admin_pending_input[callback.from_user.id] = {"action": "broadcast"}
+    pin_flag = ":pin" in callback.data
+    admin_pending_input[callback.from_user.id] = {
+        "action": "broadcast",
+        "pin": pin_flag,
+        "cta_mode": "all_promos",
+    }
+    pin_status = "📌 YA (Auto-Pin)" if pin_flag else "⚪ Tidak"
+    toggle_cb = "bc:channel_prompt" if pin_flag else "bc:channel_prompt:pin"
+    toggle_label = "📌 Matikan Auto-Pin" if pin_flag else "📌 Aktifkan Auto-Pin Pesan"
+
     text = (
-        f"📡 <b>SIARAN KE CHANNEL TELEGRAM: <code>{html.escape(cur_channel)}</code></b>\n"
+        f"📡 <b>TULIS SIARAN KE {html.escape(cfg['channel_title'].upper())}</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"Ketik pesan atau pengumuman yang ingin Anda posting ke Channel Store.\n\n"
-        f"💡 Pesan akan dikirimkan otomatis dengan tombol menuju Bot Store!\n"
+        f"🆔 <b>Target:</b> <code>{html.escape(str(cfg['channel_target']))}</code>\n"
+        f"📌 <b>Pin Setelah Kirim:</b> {pin_status}\n\n"
+        f"Kirimkan <b>Teks</b> ATAU <b>Foto beserta Caption</b> di chat ini sekarang!\n"
+        f"💡 <i>Otomatis dilengkapi tombol Canva Pro Gratis, CapCut Pro Gratis, &amp; Katalog Store.</i>\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"👉 Kirimkan teks pengumuman di chat ini (atau ketik /batal untuk membatalkan):"
+        f"👉 Ketik /batal untuk membatalkan:"
     )
-    await callback.message.edit_text(
-        text,
-        reply_markup=back_to_admin_menu_keyboard(),
-        parse_mode=ParseMode.HTML,
-    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=toggle_label, callback_data=toggle_cb)],
+        [InlineKeyboardButton(text="↩️ Batal & Kembali ke Hub", callback_data="adm:broadcast_prompt")],
+    ])
+    await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
     await callback.answer()
 
 
 @router.callback_query(F.data == "bc:disable_channel")
 async def cb_bc_disable_channel(callback: CallbackQuery):
     await db.set_setting("payment_store_channel", "none")
+    await db.set_setting("force_join_enabled", "0")
+    clear_verification_cache()
     text = (
-        "✅ <b>SIARAN CHANNEL TELEGRAM TELAH DINONAKTIFKAN!</b>\n"
+        "✅ <b>SIARAN CHANNEL &amp; GATE WAJIB JOIN TELAH DINONAKTIFKAN!</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
-        "• Bot tidak akan lagi mencoba mengirim update ke channel Telegram.\n"
-        "• Notifikasi peringatan <i>'Bad Request: chat not found'</i> <b>telah dimatikan 100%</b>.\n"
-        "• Seluruh penjualan dan order di bot tetap berjalan normal &amp; lancar.\n\n"
-        "💡 Anda tetap dapat mengirimkan siaran langsung ke seluruh pelanggan via menu <b>Siaran ke Pembeli</b> kapan saja!"
+        "• Bot tidak lagi memblokir pembeli dengan gate channel.\n"
+        "• Anda dapat menghubungkan kembali channel kapan saja melalui Hub Channel.\n"
+        "• Siaran ke inbox pembeli tetap dapat digunakan kapan saja!"
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📢 Menu Siaran", callback_data="adm:broadcast_prompt")],
+        [InlineKeyboardButton(text="📢 Hub Channel", callback_data="adm:broadcast_prompt")],
         [InlineKeyboardButton(text="🏠 Menu Utama", callback_data="adm:menu")],
     ])
     await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
-    await callback.answer("Siaran channel berhasil dinonaktifkan!", show_alert=True)
+    await callback.answer("Channel & Gate dinonaktifkan!", show_alert=True)
 
 
 @router.callback_query(F.data.in_(["adm:key_prompt", "adm:api_keys_menu"]))
@@ -5028,3 +5315,58 @@ async def send_system_message(bot: Bot, text: str):
         await bot.send_message(ADMIN_USER_ID, text, parse_mode=ParseMode.MARKDOWN)
     except Exception as e:
         logger.error(f"Failed to send system message: {e}")
+
+
+@router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=IS_ADMIN))
+async def on_stock_bot_added_as_admin(event: ChatMemberUpdated):
+    """
+    Automatically triggered when Bot Utama (@heyalk_bot / stock_bot) is promoted as
+    Administrator of Channel Stok & Promo Informasi.
+    """
+    chat = event.chat
+    if chat.type not in ("channel", "supergroup"):
+        return
+
+    ch_id = str(chat.id)
+    ch_title = chat.title or DEFAULT_CHANNEL_TITLE
+    ch_user = f"@{chat.username}" if chat.username else ch_id
+
+    await db.set_setting("payment_store_channel", ch_id)
+    await db.set_setting("store_channel_title", ch_title)
+    await db.set_setting("broadcast_preferred_bot", "stock_bot")
+    await db.set_setting("force_join_enabled", "1")
+    invite_link = await ensure_channel_invite_link(
+        db, chat.id, order_bot=order_bot, stock_bot=event.bot
+    )
+    clear_verification_cache()
+
+    logger.info(
+        f"Bot Utama added as Admin to {chat.type} '{ch_title}' ({ch_id}). "
+        f"Force-Join enabled; invite_link={invite_link}"
+    )
+
+    if ADMIN_USER_ID:
+        order_uname = await get_bot_username(order_bot, "heyalkstore_bot")
+        link_disp = invite_link or "(Isi manual atau beri izin Invite Users)"
+        try:
+            alert_text = (
+                f"🎉 <b>BOT UTAMA BERHASIL MENJADI ADMIN CHANNEL!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━\n"
+                f"📢 <b>Nama Saluran:</b> {html.escape(ch_title)}\n"
+                f"🆔 <b>ID Channel:</b> <code>{ch_id}</code>\n"
+                f"🔗 <b>Username/Ref:</b> <code>{html.escape(ch_user)}</code>\n"
+                f"🎟️ <b>Link Join Pembeli:</b> <code>{html.escape(link_disp)}</code>\n"
+                f"🔒 <b>Wajib Join (User Baru &amp; Lama):</b> 🟢 <b>AKTIF OTOMATIS</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━\n"
+                f"👉 Anda kini dapat mengirim siaran langsung dari Bot Utama atau Web Dashboard! "
+                f"Pastikan <b>Bot Store (@{html.escape(order_uname)})</b> juga dijadikan Admin channel untuk cek Force-Join super cepat."
+            )
+            kb = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="🔗 +Admin Bot Store (1-Klik)", url=build_admin_deep_link(order_uname))],
+                [InlineKeyboardButton(text="📌 Post & Pin Sambutan Resmi Channel", callback_data="bc:post_welcome_pin")],
+                [InlineKeyboardButton(text="📦 1-Klik Siarkan Stok Ready", callback_data="bc:auto_stock_post")],
+                [InlineKeyboardButton(text="🎛️ Buka Hub Channel & Siaran", callback_data="adm:broadcast_prompt")],
+            ])
+            await event.bot.send_message(ADMIN_USER_ID, alert_text, reply_markup=kb, parse_mode=ParseMode.HTML)
+        except Exception as e:
+            logger.debug(f"Could not alert admin about stock_bot channel binding: {e}")

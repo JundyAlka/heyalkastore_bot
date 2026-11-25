@@ -40,7 +40,7 @@ def admin_main_menu_keyboard(dashboard_url: str = "https://heyalk-bot.101.32.245
         ],
         [
             InlineKeyboardButton(text="💳 Atur Pembayaran (QRIS/DANA/Bank)", callback_data="adm:payments_menu"),
-            InlineKeyboardButton(text="📢 Kirim Pesan ke Channel", callback_data="adm:broadcast_prompt"),
+            InlineKeyboardButton(text="📢 Channel, Force-Join & Siaran", callback_data="adm:broadcast_prompt"),
         ],
         [
             InlineKeyboardButton(text="🎨 Kustomisasi Tampilan & Deskripsi Toko", callback_data="adm:customization_menu"),

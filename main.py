@@ -884,13 +884,13 @@ async def main():
         await asyncio.gather(
             order_dp.start_polling(
                 order_bot,
-                allowed_updates=["message", "callback_query"],
+                allowed_updates=["message", "callback_query", "my_chat_member", "chat_member"],
                 drop_pending_updates=True,
                 handle_signals=True,
             ),
             stock_dp.start_polling(
                 stock_bot,
-                allowed_updates=["message", "callback_query"],
+                allowed_updates=["message", "callback_query", "my_chat_member", "chat_member"],
                 drop_pending_updates=True,
                 handle_signals=False,
             ),

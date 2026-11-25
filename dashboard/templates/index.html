@@ -15,9 +15,9 @@
             } catch (_) {}
         })();
     </script>
-    <link rel="stylesheet" href="/static/css/ui/aurora-tokens.css?v=20261125_aurora_glass_v3">
-    <link rel="stylesheet" href="/static/css/style.css?v=20261125_aurora_glass_v3">
-    <link rel="stylesheet" href="/static/css/ui/aurora-components.css?v=20261125_aurora_glass_v3">
+    <link rel="stylesheet" href="/static/css/ui/aurora-tokens.css?v=20261125_channel_gate_v4">
+    <link rel="stylesheet" href="/static/css/style.css?v=20261125_channel_gate_v4">
+    <link rel="stylesheet" href="/static/css/ui/aurora-components.css?v=20261125_channel_gate_v4">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
@@ -2111,79 +2111,249 @@
                 </div>
             </section>
 
-            <!-- 5. BROADCAST CHANNEL SECTION -->
+            <!-- 5. BROADCAST & FORCE-JOIN CHANNEL SECTION -->
             <section id="section-broadcast" class="section">
-                <div class="card">
+                <!-- KPI Summary Strip -->
+                <div class="channel-kpi-grid">
+                    <div class="channel-kpi-card">
+                        <div class="channel-kpi-label">📢 Target Channel</div>
+                        <div class="channel-kpi-value" id="ch-kpi-title">Channel Stok & Promo Informasi</div>
+                        <div class="channel-kpi-sub" id="ch-kpi-target">Belum terhubung</div>
+                    </div>
+                    <div class="channel-kpi-card">
+                        <div class="channel-kpi-label">🔒 Force-Join Gate</div>
+                        <div class="channel-kpi-value" id="ch-kpi-fjoin">Aktif (Menunggu Channel)</div>
+                        <div class="channel-kpi-sub">Berlaku untuk user baru & lama</div>
+                    </div>
+                    <div class="channel-kpi-card">
+                        <div class="channel-kpi-label">✅ Lolos Verifikasi</div>
+                        <div class="channel-kpi-value" id="ch-kpi-verified">0 Member</div>
+                        <div class="channel-kpi-sub" id="ch-kpi-subscribers">Subscriber channel: -</div>
+                    </div>
+                    <div class="channel-kpi-card">
+                        <div class="channel-kpi-label">🤖 Bot Admin Status</div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
+                            <span class="channel-badge-pill warn" id="ch-badge-stock-bot">Bot Utama: Cek...</span>
+                            <span class="channel-badge-pill warn" id="ch-badge-order-bot">Bot Store: Cek...</span>
+                        </div>
+                        <div class="channel-kpi-sub" id="ch-kpi-health-note">Klik Cek Kesehatan untuk verifikasi admin</div>
+                    </div>
+                </div>
+
+                <!-- Card 1: Setup Wizard + Force-Join Gate Settings -->
+                <div class="card" style="margin-bottom: 18px;">
                     <div class="aurora-section-banner">
                         <div>
-                            <h2 class="card-title" style="margin: 0;">📢 Siarkan Pesan / Promo ke Channel Store</h2>
+                            <h2 class="card-title" style="margin: 0;">🔒 Channel Stok & Promo Informasi + Wajib Join Gate</h2>
                             <p style="font-size: 12.5px; color: var(--aurora-text-muted); margin-top: 4px;">
-                                Kirimkan promo khusus, info flash sale, atau pengumuman restock langsung ke Channel Telegram Store Anda.
+                                Wajibkan user baru & lama bergabung ke channel sebelum memakai Bot Store, serta kelola Bot Utama (@heyalk_bot) sebagai Administrator siaran.
                             </p>
                         </div>
-                    </div>
-
-                    <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; font-size: 13px; line-height: 1.5;">
-                        <div style="font-weight: 600; color: #38bdf8; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                            <span>ℹ️</span> <span>Panduan Menghubungkan Channel Telegram:</span>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button class="btn btn-secondary btn-sm" onclick="checkChannelBotHealth()" id="btn-check-ch-health">🔍 Cek Kesehatan & Hak Admin</button>
+                            <button class="btn btn-secondary btn-sm" onclick="sendWelcomePinBroadcastNow()" id="btn-send-welcome-pin">📌 Post & Pin Sambutan</button>
                         </div>
-                        <ul style="margin: 0; padding-left: 20px; color: var(--text-secondary); font-size: 12.5px;">
-                            <li><strong>Channel Publik:</strong> Jadikan bot <code>@heyalkstore_bot</code> sebagai <strong>Administrator</strong> di channel dengan izin <em>"Post Messages"</em> (Kirim Pesan). Masukkan username contoh: <code>@heyalk_store</code>.</li>
-                            <li><strong>Channel Privat:</strong> Masukkan <strong>Chat ID Angka</strong> (diawali <code>-100...</code>, contoh: <code>-1002345678901</code>) setelah bot diangkat jadi Admin. Telegram tidak mendukung username untuk channel privat.</li>
-                        </ul>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;" class="broadcast-layout">
-                        <!-- Form Input -->
+                    <div class="channel-setup-banner">
+                        <div style="font-weight: 700; color: var(--aurora-text); margin-bottom: 8px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                            <span>⚡ Wizard Setup Cepat (Channel Baru atau Existing)</span>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button class="quick-btn" onclick="copyChannelText('title')">📋 Copy Nama Channel</button>
+                                <button class="quick-btn" onclick="copyChannelText('bio')">📋 Copy Bio Channel</button>
+                            </div>
+                        </div>
+                        <div style="font-size: 12.5px; color: var(--aurora-text-muted); line-height: 1.55;">
+                            1️⃣ Buat Channel Telegram berjudul <strong>Channel Stok & Promo Informasi</strong> (Publik atau Privat).<br>
+                            2️⃣ Klik 1-klik tombol tambah Admin di bawah agar Bot Utama & Bot Store otomatis mengunci channel & membuat link invite:<br>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                            <a id="link-admin-stock-bot" href="https://t.me/heyalk_bot?startchannel=true&admin=post_messages+edit_messages+delete_messages+invite_users+pin_messages" target="_blank" class="btn btn-accent btn-sm">🔗 +Admin Bot Utama (1-Klik)</a>
+                            <a id="link-admin-order-bot" href="https://t.me/heyalkstore_bot?startchannel=true&admin=post_messages+edit_messages+delete_messages+invite_users+pin_messages" target="_blank" class="btn btn-secondary btn-sm">🔗 +Admin Bot Store (1-Klik)</a>
+                            <span style="font-size:11.5px; color: var(--aurora-text-muted); align-self:center;">Atau forward 1 pesan dari channel Anda ke Bot Utama!</span>
+                        </div>
+                    </div>
+
+                    <div class="channel-studio-grid">
+                        <!-- Left: Configuration Controls -->
                         <div>
-                            <div style="margin-bottom: 14px;">
-                                <label class="input-label">Target Channel Telegram:</label>
-                                <div style="display: flex; gap: 8px;">
-                                    <input type="text" id="broadcast-channel-input" class="search-input" style="flex: 1;" value="@heyalk_store" placeholder="@namachannel atau -100...">
-                                    <button class="btn btn-secondary btn-sm" onclick="testBroadcastChannel()" id="btn-test-channel" style="white-space: nowrap;">
-                                        ⚡ Tes Sambungan
-                                    </button>
+                            <div class="channel-switch-row">
+                                <div>
+                                    <div style="font-weight:600; font-size:13.5px;">🔒 Aktifkan Wajib Join Channel (User Baru & Lama)</div>
+                                    <div style="font-size:11.5px; color:var(--aurora-text-muted);">User yang belum join atau keluar dari channel wajib join & verifikasi sebelum membuka toko.</div>
                                 </div>
-                                <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px;">
-                                    Channel yang disimpan di sini juga otomatis menjadi tujuan broadcast restock produk.
-                                </span>
+                                <label class="switch">
+                                    <input type="checkbox" id="ch-fjoin-enabled" checked onchange="updateGatePreview()">
+                                    <span class="slider"></span>
+                                </label>
                             </div>
 
-                            <div style="margin-bottom: 10px;">
-                                <label class="input-label">Template Cepat:</label>
-                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                    <button class="quick-btn" onclick="applyBroadcastTemplate('promo')">🔥 Promo Spesial</button>
-                                    <button class="quick-btn" onclick="applyBroadcastTemplate('restock')">📦 Restock Baru</button>
-                                    <button class="quick-btn" onclick="applyBroadcastTemplate('info')">⚡ Info Pengumuman</button>
+                            <div class="channel-switch-row">
+                                <div>
+                                    <div style="font-weight:600; font-size:13.5px;">🎁 Highlight Promo Gratis Saat Lolos Verifikasi</div>
+                                    <div style="font-size:11.5px; color:var(--aurora-text-muted);">Menampilkan sambutan & tombol klaim Canva Pro / CapCut Pro gratis begitu user lolos join.</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="ch-fjoin-welcome-bonus" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div style="margin-bottom: 12px;">
+                                <label class="input-label">🏷️ Nama Channel (Ditampilkan di Gate & Siaran):</label>
+                                <input type="text" id="ch-title-input" class="search-input" style="width:100%;" value="Channel Stok & Promo Informasi" oninput="updateGatePreview(); updateBroadcastPreview();">
+                            </div>
+
+                            <div style="margin-bottom: 12px;">
+                                <label class="input-label">🆔 Target ID Channel (<code>-100...</code>) atau <code>@username</code> Publik:</label>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                    <input type="text" id="broadcast-channel-input" class="search-input" style="flex: 1; min-width: 180px;" value="" placeholder="@channelstokpromo atau -1002345678901" oninput="updateGatePreview()">
+                                    <button class="btn btn-secondary btn-sm" onclick="testBroadcastChannel()" id="btn-test-channel" style="white-space: nowrap;">⚡ Tes Kirim</button>
                                 </div>
                             </div>
 
-                            <div style="margin-bottom: 14px;">
-                                <label class="input-label">Konten Pesan (Mendukung Markdown):</label>
-                                <textarea id="broadcast-message-input" class="search-input" rows="8" style="width: 100%; font-size: 13px; line-height: 1.5;"
-                                          placeholder="Ketik teks promo atau pengumuman Anda di sini..."
-                                          oninput="updateBroadcastPreview()"></textarea>
+                            <div style="margin-bottom: 12px;">
+                                <label class="input-label">🔗 Link Invite Channel (Untuk Tombol Gabung Pembeli):</label>
+                                <input type="text" id="ch-invite-link-input" class="search-input" style="width:100%;" placeholder="https://t.me/+... atau https://t.me/namachannel (otomatis jika bot Admin)" oninput="updateGatePreview()">
                             </div>
 
-                            <button class="btn btn-accent" onclick="sendBroadcastNow()" id="btn-send-broadcast" style="width: 100%;">
-                                🚀 Kirim Pesan ke Channel Sekarang
+                            <div class="channel-form-two-col" style="margin-bottom:14px;">
+                                <div>
+                                    <label class="input-label">🤖 Bot Pengirim Utama:</label>
+                                    <select id="ch-preferred-bot" class="search-input" style="width:100%;">
+                                        <option value="stock_bot">Bot Utama Admin (Recommended)</option>
+                                        <option value="order_bot">Bot Store Pembeli</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="input-label">💬 Catatan Gate (Opsional):</label>
+                                    <input type="text" id="ch-custom-note-id" class="search-input" style="width:100%;" placeholder="Misal: Klaim Canva GRATIS setelah join!" oninput="updateGatePreview()">
+                                </div>
+                            </div>
+
+                            <button class="btn btn-accent" onclick="saveChannelGateConfig()" id="btn-save-ch-config" style="width: 100%;">
+                                💾 Simpan Konfigurasi Channel & Wajib Join
                             </button>
                         </div>
 
-                        <!-- Live Telegram Bubble Preview -->
+                        <!-- Right: Live Force-Join Gate Preview -->
                         <div>
-                            <label class="input-label">Pratinjau Tampilan di Telegram:</label>
+                            <label class="input-label">👁️ Pratinjau Gate Wajib Join di Bot Pembeli:</label>
                             <div class="telegram-preview-bubble">
                                 <div class="tg-header">
-                                    <span class="tg-channel-name">📢 HeyAlk Official Store</span>
+                                    <span class="tg-channel-name">🛍️ @heyalkstore_bot</span>
+                                    <span class="tg-pin-chip" id="gate-preview-badge">🔒 GATE AKTIF</span>
+                                </div>
+                                <div id="gate-preview-body" class="tg-body" style="white-space: pre-line;"></div>
+                                <div class="tg-inline-grid">
+                                    <div class="tg-button" id="gate-preview-join-btn">📢 Gabung Channel Stok & Promo Informasi</div>
+                                    <div class="tg-button" style="background: rgba(16, 185, 129, 0.22); border-color: rgba(52, 211, 153, 0.4);">✅ Saya Sudah Join — Verifikasi</div>
+                                    <div class="tg-inline-row">
+                                        <div class="tg-button" style="font-size:11.5px;">🇮🇩 Indonesia ✓</div>
+                                        <div class="tg-button" style="font-size:11.5px;">🇬🇧 English</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Rich Broadcast Composer + History -->
+                <div class="card">
+                    <div class="aurora-section-banner">
+                        <div>
+                            <h2 class="card-title" style="margin: 0;">📣 Studio Siaran Channel & Promo Otomatis</h2>
+                            <p style="font-size: 12.5px; color: var(--aurora-text-muted); margin-top: 4px;">
+                                Kirim pengumuman teks/gambar, daftar stok ready real-time dari database, lengkap dengan auto-pin & tombol beli langsung.
+                            </p>
+                        </div>
+                        <button class="btn btn-accent btn-sm" onclick="sendAutoStockBroadcastNow()" id="btn-auto-stock-bc">
+                            📦 1-Klik Siarkan Stok Ready & Promo
+                        </button>
+                    </div>
+
+                    <div class="channel-studio-grid">
+                        <!-- Composer -->
+                        <div>
+                            <div style="margin-bottom: 10px;">
+                                <label class="input-label">⚡ Template Cepat Siaran:</label>
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                    <button class="quick-btn" onclick="applyBroadcastTemplate('stock_live')">📦 Stok Ready Live (DB)</button>
+                                    <button class="quick-btn" onclick="applyBroadcastTemplate('promo')">🔥 Flash Sale</button>
+                                    <button class="quick-btn" onclick="applyBroadcastTemplate('free_claims')">🎁 Canva & CapCut Gratis</button>
+                                    <button class="quick-btn" onclick="applyBroadcastTemplate('restock')">🚀 Info Restock</button>
+                                    <button class="quick-btn" onclick="applyBroadcastTemplate('welcome_pin')">📌 Sambutan Pin</button>
+                                </div>
+                            </div>
+
+                            <div class="channel-form-two-col" style="margin-bottom:10px;">
+                                <div>
+                                    <label class="input-label">🖼️ URL Banner Gambar (Opsional):</label>
+                                    <input type="text" id="broadcast-image-url" class="search-input" style="width:100%;" placeholder="https://.../poster.jpg" oninput="updateBroadcastPreview()">
+                                </div>
+                                <div>
+                                    <label class="input-label">🎯 Tombol CTA Bawah Pesan:</label>
+                                    <select id="broadcast-cta-mode" class="search-input" style="width:100%;" onchange="onBroadcastCtaModeChange()">
+                                        <option value="all_promos">🎁 Canva + CapCut Gratis + Katalog</option>
+                                        <option value="store">🛍️ Buka Katalog Bot Store</option>
+                                        <option value="product">⚡ Deep-Link Produk Spesifik</option>
+                                        <option value="canva">🎨 Klaim Canva Pro Gratis</option>
+                                        <option value="capcut">🎬 Klaim CapCut Pro Gratis</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div id="broadcast-product-picker-wrap" style="display:none; margin-bottom:10px;">
+                                <label class="input-label">📦 Pilih Produk Target Deep-Link:</label>
+                                <select id="broadcast-product-select" class="search-input" style="width:100%;" onchange="updateBroadcastPreview()">
+                                    <option value="">-- Pilih Produk --</option>
+                                </select>
+                            </div>
+
+                            <div style="margin-bottom: 12px;">
+                                <label class="input-label">✍️ Konten Pesan (Mendukung HTML & Markdown Telegram):</label>
+                                <textarea id="broadcast-message-input" class="search-input" rows="8" style="width: 100%; font-size: 13px; line-height: 1.5;"
+                                          placeholder="Ketik teks promo, pengumuman restok, atau klik template di atas..."
+                                          oninput="updateBroadcastPreview()"></textarea>
+                            </div>
+
+                            <div class="channel-switch-row" style="margin-bottom:12px;">
+                                <div>
+                                    <div style="font-weight:600; font-size:13px;">📌 Pin Otomatis Pesan di Atas Channel</div>
+                                    <div style="font-size:11.5px; color:var(--aurora-text-muted);">Bot akan otomatis menyematkan (pin) pengumuman ini setelah terkirim.</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="broadcast-pin-checkbox" onchange="updateBroadcastPreview()">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <button class="btn btn-accent" onclick="sendBroadcastNow()" id="btn-send-broadcast" style="width: 100%;">
+                                🚀 Siarkan ke Channel Sekarang
+                            </button>
+                        </div>
+
+                        <!-- Live Preview + History -->
+                        <div>
+                            <label class="input-label">📱 Pratinjau Tampilan di Channel Telegram:</label>
+                            <div class="telegram-preview-bubble" style="margin-bottom: 16px;">
+                                <div class="tg-header">
+                                    <span class="tg-channel-name" id="tg-preview-channel-title">📢 Channel Stok & Promo Informasi</span>
+                                    <span class="tg-pin-chip" id="tg-preview-pin-badge" style="display:none;">📌 Pinned</span>
                                     <span class="tg-time">Sekarang</span>
                                 </div>
+                                <img id="tg-preview-img" class="tg-preview-image-box" style="display:none;" alt="Banner Preview" onerror="this.style.display='none'">
                                 <div id="tg-preview-body" class="tg-body">
                                     Tulis pesan di sebelah kiri untuk melihat pratinjau live...
                                 </div>
-                                <div class="tg-button">
-                                    🛍️ Belanja di Bot: @heyalkstore_bot
+                                <div id="tg-preview-cta-buttons" class="tg-inline-grid">
+                                    <div class="tg-button">🛍️ Belanja di Bot: @heyalkstore_bot</div>
                                 </div>
+                            </div>
+
+                            <label class="input-label">🕒 Riwayat Siaran Terakhir:</label>
+                            <div id="broadcast-history-list" class="broadcast-history-list">
+                                <div style="font-size:12px; color:var(--aurora-text-muted);">Belum ada riwayat siaran dari Studio.</div>
                             </div>
                         </div>
                     </div>
@@ -3958,7 +4128,7 @@
         </div>
     </div>
 
-    <script src="/static/js/ui/aurora-theme.js?v=20261125_aurora_glass_v3"></script>
-    <script src="/static/js/dashboard.js?v=20261125_aurora_glass_v3"></script>
+    <script src="/static/js/ui/aurora-theme.js?v=20261125_channel_gate_v4"></script>
+    <script src="/static/js/dashboard.js?v=20261125_channel_gate_v4"></script>
 </body>
 </html>

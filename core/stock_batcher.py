@@ -281,33 +281,29 @@ class StockBatchManager:
                 except Exception as e:
                     logger.warning(f"Failed to send store stock batch to admin in Store Bot: {e}")
 
-            # 2b. Send to Store Channel (Channel Bot Store) if configured and active
+            # 2b. Send to Store Channel (Channel Stok & Promo Informasi) if configured and active
             if self.db:
                 try:
-                    from bots.common.formatters import normalize_telegram_channel
-                    settings = await self.db.get_payment_settings()
-                    raw_ch = (settings.get("payment_store_channel") or "").strip()
-                    if raw_ch and raw_ch.lower() not in ("none", "off", "disable", "disabled", "false", "@none") and not raw_ch.lower().endswith("bot"):
-                        target_ch = normalize_telegram_channel(raw_ch)
-                        # Channel subscribers cannot interact with callback_data, so provide direct bot URL buttons
-                        channel_buttons = [
-                            [
-                                InlineKeyboardButton(text="🛍️ Buka Toko @heyalkstore_bot", url="https://t.me/heyalkstore_bot?start=store"),
-                                InlineKeyboardButton(text="💬 Hubungi Admin", url="https://t.me/heyalkaaaa"),
-                            ]
-                        ]
-                        channel_kb = InlineKeyboardMarkup(inline_keyboard=channel_buttons)
-
-                        try:
-                            await self.store_bot.send_message(
-                                target_ch,
-                                store_text,
-                                reply_markup=channel_kb,
-                                parse_mode=ParseMode.HTML
+                    from core.channel_gate import get_channel_gate_config, send_rich_channel_broadcast
+                    gate_cfg = await get_channel_gate_config(self.db)
+                    if gate_cfg.get("is_configured"):
+                        res = await send_rich_channel_broadcast(
+                            self.db,
+                            text=store_text,
+                            order_bot=self.store_bot,
+                            stock_bot=self.bot,
+                            cta_mode="all_promos",
+                            pin_message=False,
+                            wrap_header=False,
+                            content_is_html=True,
+                        )
+                        if res.get("success"):
+                            logger.info(
+                                f"Dispatched store stock update #{batch_id} to channel "
+                                f"{res.get('channel')} via {res.get('bot_used')}."
                             )
-                            logger.info(f"Dispatched store stock update notification #{batch_id} to channel {target_ch}.")
-                        except Exception as ch_err:
-                            logger.warning(f"Could not dispatch store batch to channel {target_ch}: {ch_err}")
+                        else:
+                            logger.warning(f"Could not dispatch store batch to channel: {res.get('error')}")
                 except Exception as e:
                     logger.debug(f"Could not dispatch store batch to channel: {e}")
 

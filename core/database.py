@@ -1195,7 +1195,7 @@ class Database:
             "payment_bank_account": "85786018950",
             "payment_bank_holder": "Hey Alk",
             "payment_usd_to_idr": "16200",
-            "payment_store_channel": "@heyalk_store",
+            "payment_store_channel": "none",
             "admin_contact_username": "heyalkaaaa",
         }
         for k, v in defaults.items():

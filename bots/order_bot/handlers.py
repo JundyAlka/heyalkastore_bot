@@ -2,6 +2,7 @@
 Order Bot Handlers — Customer-facing Telegram bot.
 Designed to match DigitalCore screenshots with Indonesian default and English support.
 """
+import asyncio
 import logging
 import html
 import re
@@ -11,6 +12,20 @@ from aiogram.types import Message, CallbackQuery, ChatMemberUpdated, InlineKeybo
 from aiogram.filters import Command, CommandStart
 from aiogram.filters.chat_member_updated import ChatMemberUpdatedFilter, IS_ADMIN
 from aiogram.enums import ParseMode
+from core.channel_gate import (
+    DEFAULT_CHANNEL_TITLE,
+    build_admin_deep_link,
+    build_force_join_prompt,
+    check_channel_membership,
+    ensure_channel_invite_link,
+    get_bot_username,
+    get_channel_gate_config,
+    invalidate_user_verification,
+    mark_user_verified_in_db,
+    peek_pending_start_payload,
+    pop_pending_start_payload,
+    save_pending_start_payload,
+)
 
 from core.database import Database
 from core.engine import OrderEngine
@@ -271,13 +286,144 @@ async def fast_callback_ack_middleware(handler, event: CallbackQuery, data):
     Instantly acknowledge callback query to Telegram server within 10ms.
     Eliminates the "updating" lag header and loading spinner on Telegram mobile/desktop.
     """
-    # Do not auto-ack callbacks that will deliver custom alert text modals
-    if not (event.data and (event.data.startswith("topup:") or event.data.startswith("set_lang:"))):
+    # Do not auto-ack callbacks that deliver custom alert text modals
+    if not (
+        event.data
+        and (
+            event.data.startswith("topup:")
+            or event.data.startswith("set_lang:")
+            or event.data.startswith("fjoin:")
+        )
+    ):
         try:
             await event.answer()
         except Exception:
             pass
     return await handler(event, data)
+
+
+_PAYMENT_SAFE_CALLBACK_PREFIXES = (
+    "fjoin:",
+    "set_lang:",
+    "menu:lang",
+    "midtrans_check:",
+    "tripay_check:",
+    "dana_check:",
+    "paid:",
+    "order_cancel:",
+    "cancel:",
+    "noop",
+)
+
+
+@router.message.outer_middleware()
+async def force_join_message_middleware(handler, event: Message, data):
+    """Enforce mandatory Channel Stok & Promo Informasi membership on private messages."""
+    if not db or not event.from_user or not event.chat or event.chat.type != "private":
+        return await handler(event, data)
+
+    uid = event.from_user.id
+    if is_admin(uid):
+        return await handler(event, data)
+
+    text_val = (event.text or "").strip()
+    if text_val.startswith("/start"):
+        parts = text_val.split(maxsplit=1)
+        if len(parts) > 1 and parts[1].strip():
+            save_pending_start_payload(uid, parts[1].strip())
+        # Ensure new arrivals are tracked in CRM even before finishing channel verification
+        try:
+            lang_now = await get_lang(uid)
+            await db.upsert_customer(Customer(
+                id=uid,
+                username=event.from_user.username or "",
+                first_name=event.from_user.first_name or "",
+                lang=lang_now,
+            ))
+        except Exception:
+            pass
+
+    allowed, _, cfg = await check_channel_membership(
+        uid,
+        db,
+        order_bot=event.bot,
+        stock_bot=stock_bot,
+        bypass_cache=False,
+        admin_user_id=ADMIN_USER_ID,
+    )
+    if allowed:
+        return await handler(event, data)
+
+    try:
+        from core.interaction_tracker import tracker
+        asyncio.create_task(tracker.record(
+            user_id=uid,
+            username=event.from_user.username or "",
+            first_name=event.from_user.first_name or "",
+            event_type="callback",
+            raw="fjoin:gate",
+        ))
+    except Exception:
+        pass
+
+    lang = await get_lang(uid)
+    payload = peek_pending_start_payload(uid)
+    first_name = event.from_user.first_name or event.from_user.full_name or "Sobat"
+    gate_text, gate_kb = build_force_join_prompt(cfg, first_name=first_name, lang=lang, payload=payload)
+    await event.answer(gate_text, reply_markup=gate_kb, parse_mode=ParseMode.HTML)
+    return None
+
+
+@router.callback_query.outer_middleware()
+async def force_join_callback_middleware(handler, event: CallbackQuery, data):
+    """Enforce mandatory Channel Stok & Promo Informasi membership on returning users' callbacks."""
+    if not db or not event.from_user:
+        return await handler(event, data)
+    if event.message and event.message.chat and event.message.chat.type != "private":
+        return await handler(event, data)
+
+    uid = event.from_user.id
+    if is_admin(uid):
+        return await handler(event, data)
+
+    cb_data = (event.data or "").strip()
+    if cb_data.startswith(_PAYMENT_SAFE_CALLBACK_PREFIXES):
+        return await handler(event, data)
+
+    allowed, _, cfg = await check_channel_membership(
+        uid,
+        db,
+        order_bot=event.bot,
+        stock_bot=stock_bot,
+        bypass_cache=False,
+        admin_user_id=ADMIN_USER_ID,
+    )
+    if allowed:
+        return await handler(event, data)
+
+    try:
+        from core.interaction_tracker import tracker
+        asyncio.create_task(tracker.record(
+            user_id=uid,
+            username=event.from_user.username or "",
+            first_name=event.from_user.first_name or "",
+            event_type="callback",
+            raw="fjoin:gate",
+        ))
+    except Exception:
+        pass
+
+    lang = await get_lang(uid)
+    payload = peek_pending_start_payload(uid)
+    first_name = event.from_user.first_name or event.from_user.full_name or "Sobat"
+    gate_text, gate_kb = build_force_join_prompt(cfg, first_name=first_name, lang=lang, payload=payload)
+    try:
+        await event.answer("🔒 Silakan gabung ke Channel Store terlebih dahulu!", show_alert=False)
+    except Exception:
+        pass
+    if event.message:
+        await event.message.answer(gate_text, reply_markup=gate_kb, parse_mode=ParseMode.HTML)
+    return None
 
 
 async def get_user_balance(user_id: int) -> float:
@@ -3502,39 +3648,266 @@ async def cb_cancel_order(callback: CallbackQuery):
             )
 
 
+@router.callback_query(F.data.startswith("fjoin:"))
+async def cb_force_join_actions(callback: CallbackQuery):
+    """Handle Force-Join Gate verification & language switching callbacks."""
+    uid = callback.from_user.id
+    parts = callback.data.split(":", 2)
+    sub = parts[1] if len(parts) > 1 else "verify"
+    arg = parts[2] if len(parts) > 2 else ""
+
+    if sub == "lang":
+        new_lang = "en" if arg == "en" else "id"
+        _LANG_CACHE[uid] = new_lang
+        try:
+            await db.set_customer_language(uid, new_lang)
+        except Exception:
+            pass
+        cfg = await get_channel_gate_config(db)
+        first_name = callback.from_user.first_name or callback.from_user.full_name or "Sobat"
+        gate_text, gate_kb = build_force_join_prompt(
+            cfg,
+            first_name=first_name,
+            lang=new_lang,
+            payload=peek_pending_start_payload(uid),
+        )
+        try:
+            await callback.message.edit_text(gate_text, reply_markup=gate_kb, parse_mode=ParseMode.HTML)
+        except Exception:
+            pass
+        await callback.answer(
+            "✅ Bahasa diubah ke Indonesia 🇮🇩" if new_lang == "id" else "✅ Language set to English 🇬🇧",
+            show_alert=False,
+        )
+        return
+
+    # Verify fresh membership from Telegram API (bypass 60s TTL cache)
+    lang = await get_lang(uid)
+    allowed, _, cfg = await check_channel_membership(
+        uid,
+        db,
+        order_bot=callback.bot,
+        stock_bot=stock_bot,
+        bypass_cache=True,
+        admin_user_id=ADMIN_USER_ID,
+    )
+
+    if not allowed:
+        ch_title = cfg.get("channel_title") or DEFAULT_CHANNEL_TITLE
+        if lang == "en":
+            alert_msg = (
+                f"⚠️ You haven't joined '{ch_title}' yet!\n\n"
+                "1️⃣ Tap '📢 Join Channel' first.\n"
+                "2️⃣ Join the channel in Telegram.\n"
+                "3️⃣ Come back here and tap Verify again."
+            )
+        else:
+            alert_msg = (
+                f"⚠️ Kamu belum terdeteksi bergabung di '{ch_title}'!\n\n"
+                "1️⃣ Klik tombol '📢 Gabung Channel' terlebih dahulu.\n"
+                "2️⃣ Tekan Join / Gabung di dalam channel.\n"
+                "3️⃣ Kembali ke bot ini lalu tekan Verifikasi lagi."
+            )
+        await callback.answer(alert_msg, show_alert=True)
+        return
+
+    # Verified! Record customer & analytics
+    first_name = callback.from_user.first_name or callback.from_user.full_name or "Sobat"
+    username_clean = callback.from_user.username or ""
+    await db.upsert_customer(Customer(
+        id=uid,
+        username=username_clean,
+        first_name=callback.from_user.first_name or "",
+        lang=lang,
+    ))
+    await mark_user_verified_in_db(db, uid, username=username_clean, first_name=first_name)
+
+    try:
+        from core.interaction_tracker import tracker
+        asyncio.create_task(tracker.record(
+            user_id=uid,
+            username=username_clean,
+            first_name=first_name,
+            event_type="callback",
+            raw="fjoin:verified",
+        ))
+    except Exception:
+        pass
+
+    await callback.answer(
+        "✅ Verifikasi berhasil! Selamat datang di HeyAlk Store ⚡"
+        if lang != "en"
+        else "✅ Verification successful! Welcome to HeyAlk Store ⚡",
+        show_alert=False,
+    )
+
+    try:
+        await callback.message.delete()
+    except Exception:
+        pass
+
+    payload = (arg or pop_pending_start_payload(uid)).strip()
+    pop_pending_start_payload(uid)
+
+    # Restore deep link destination seamlessly if user originally arrived via ?start=...
+    if payload:
+        low_p = payload.lower()
+        if low_p in ("canva", "claim_canva", "promo", "canva_free", "canvapro"):
+            text, kb = await render_canva_claim_view(
+                uid, first_name, lang, username=username_clean, bot=callback.bot
+            )
+            await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+            return
+        if low_p in ("capcut", "claim_capcut", "capcut_free", "capcutpro"):
+            text, kb = await render_capcut_claim_view(
+                uid, first_name, lang, username=username_clean, bot=callback.bot
+            )
+            await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+            return
+        if low_p.startswith("prod_"):
+            try:
+                p_id = int(low_p.replace("prod_", ""))
+                prod = await db.get_product(p_id)
+                if prod:
+                    usd_rate = await get_usd_to_idr_rate(db)
+                    await callback.message.answer(
+                        format_product_detail(prod, lang, usd_rate=usd_rate),
+                        reply_markup=product_detail_keyboard(prod, lang, usd_rate=usd_rate),
+                        parse_mode=ParseMode.HTML,
+                    )
+                    return
+            except Exception as e:
+                logger.warning(f"Error restoring product deep link after fjoin: {e}")
+
+    # Direct post-verification celebration + Free Promo highlight & Full Store Menu (Option A3)
+    usd_rate = await get_usd_to_idr_rate(db)
+    balance = await get_user_balance(uid)
+    uname_disp = f"@{username_clean}" if username_clean else first_name
+    main_kb = await get_user_main_menu_keyboard(uid, lang, balance, usd_rate=usd_rate)
+
+    welcome_bonus_on = cfg.get("welcome_bonus", True)
+    canva_cfg = await db.get_canva_promo_settings()
+    capcut_cfg = await db.get_capcut_promo_settings()
+    has_claimed_canva = await db.has_user_claimed_promo(uid, "canva_pro")
+    has_claimed_capcut = await db.has_user_claimed_promo(uid, "capcut_pro")
+    show_promo_highlight = (
+        welcome_bonus_on
+        and (
+            (canva_cfg.get("enabled", "1") == "1" and not has_claimed_canva)
+            or (capcut_cfg.get("enabled", "1") == "1" and not has_claimed_capcut)
+        )
+    )
+
+    if show_promo_highlight:
+        if lang == "en":
+            welcome_text = (
+                f"🎉 <b>VERIFICATION SUCCESSFUL — FULL ACCESS UNLOCKED!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━\n"
+                f"Welcome <b>{html.escape(first_name)}</b>! Thank you for joining "
+                f"<b>{html.escape(cfg.get('channel_title') or DEFAULT_CHANNEL_TITLE)}</b>.\n\n"
+                f"🎁 <b>Member Welcome Bonus Ready to Claim:</b>\n"
+                f"You can immediately claim <b>Free Canva Pro / CapCut Pro</b> or browse our 24/7 digital catalog below! ⚡"
+            )
+        else:
+            welcome_text = (
+                f"🎉 <b>VERIFIKASI BERHASIL — AKSES PENUH TERBUKA!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━\n"
+                f"Selamat datang <b>{html.escape(first_name)}</b>! Terima kasih telah bergabung di "
+                f"<b>{html.escape(cfg.get('channel_title') or DEFAULT_CHANNEL_TITLE)}</b>.\n\n"
+                f"🎁 <b>Hadiah Member Siap Diklaim:</b>\n"
+                f"Kamu bisa langsung klaim <b>Canva Pro / CapCut Pro Gratis</b> lewat tombol promo di bawah, "
+                f"atau jelajahi katalog akun premium siap kirim instan 24/7! ⚡"
+            )
+    else:
+        welcome_text = (
+            f"✅ <b>VERIFIKASI CHANNEL BERHASIL!</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            f"{format_welcome_message(lang, name=first_name, username=uname_disp)}"
+        )
+
+    await callback.message.answer(welcome_text, reply_markup=main_kb, parse_mode=ParseMode.HTML)
+
+
 @router.callback_query(F.data == "noop")
 async def cb_noop(callback: CallbackQuery):
     """Silent callback for cosmetic pills."""
     await callback.answer()
 
 
+@router.chat_member()
+async def on_channel_member_status_changed(event: ChatMemberUpdated):
+    """Immediately invalidate cache when a member leaves or gets removed from the Store Channel."""
+    if not db or not event.chat or event.chat.type not in ("channel", "supergroup"):
+        return
+    try:
+        cfg = await get_channel_gate_config(db)
+        target = cfg.get("channel_target")
+        if not target:
+            return
+        chat_matches = str(event.chat.id) == str(target) or (
+            event.chat.username and f"@{event.chat.username.lower()}" == str(target).lower()
+        )
+        if not chat_matches:
+            return
+        new_st = str(getattr(event.new_chat_member, "status", "")).lower()
+        if "." in new_st:
+            new_st = new_st.split(".")[-1]
+        uid = getattr(getattr(event.new_chat_member, "user", None), "id", None)
+        if uid and new_st in ("left", "kicked"):
+            invalidate_user_verification(uid)
+            logger.debug(f"Invalidated force-join cache for user {uid} after status={new_st}")
+    except Exception:
+        pass
+
+
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=IS_ADMIN))
 async def on_bot_added_as_admin_to_channel(event: ChatMemberUpdated):
     """
     Automatically triggered when @heyalkstore_bot is added as Administrator to any Telegram Channel or Group.
-    Captures chat ID and name, saves it as the active store channel, and alerts the admin.
+    Captures chat ID, name, invite link, enables Force-Join, and alerts the admin.
     """
     chat = event.chat
     if chat.type in ("channel", "supergroup"):
         ch_id = str(chat.id)
-        ch_title = chat.title or "Channel Store"
+        ch_title = chat.title or DEFAULT_CHANNEL_TITLE
         ch_user = f"@{chat.username}" if chat.username else ch_id
 
         await db.set_setting("payment_store_channel", ch_id)
-        logger.info(f"Bot successfully added as Admin to {chat.type} '{ch_title}' ({ch_id}). Saved as payment_store_channel.")
+        await db.set_setting("store_channel_title", ch_title)
+        await db.set_setting("force_join_enabled", "1")
+        invite_link = await ensure_channel_invite_link(
+            db, chat.id, order_bot=event.bot, stock_bot=stock_bot
+        )
+        from core.channel_gate import clear_verification_cache
+        clear_verification_cache()
 
-        if stock_bot and ADMIN_USER_ID:
+        logger.info(
+            f"Store Bot added as Admin to {chat.type} '{ch_title}' ({ch_id}). "
+            f"Force-Join enabled; invite_link={invite_link}"
+        )
+
+        if (stock_bot or event.bot) and ADMIN_USER_ID:
+            sender = stock_bot or event.bot
+            stock_uname = await get_bot_username(stock_bot, "heyalk_bot")
+            link_disp = invite_link or "(Gunakan tombol Cek Kesehatan di Bot Utama)"
             try:
                 alert_text = (
-                    f"🎉 <b>BOT BERHASIL TERHUBUNG KE CHANNEL!</b>\n"
+                    f"🎉 <b>BOT STORE BERHASIL TERHUBUNG KE CHANNEL!</b>\n"
                     f"━━━━━━━━━━━━━━━━━━━━\n"
                     f"📢 <b>Nama Saluran:</b> {html.escape(ch_title)}\n"
                     f"🆔 <b>ID Channel:</b> <code>{ch_id}</code>\n"
-                    f"🔗 <b>Username/Link:</b> <code>{ch_user}</code>\n"
+                    f"🔗 <b>Username/Ref:</b> <code>{html.escape(ch_user)}</code>\n"
+                    f"🎟️ <b>Link Invite User:</b> <code>{html.escape(link_disp)}</code>\n"
+                    f"🔒 <b>Wajib Join (Force-Join):</b> 🟢 <b>AKTIF OTOMATIS</b>\n"
                     f"━━━━━━━━━━━━━━━━━━━━\n"
-                    f"✅ Bot Store (@heyalkstore_bot) kini telah memiliki hak Administrator.\n"
-                    f"Siaran pesan, update restok, dan pengumuman kini otomatis terkirim ke saluran ini!"
+                    f"💡 Pastikan <b>Bot Utama (@{html.escape(stock_uname)})</b> juga diangkat menjadi "
+                    f"Administrator channel ini agar siaran &amp; pin pengumuman berjalan lancar!"
                 )
-                await stock_bot.send_message(ADMIN_USER_ID, alert_text, parse_mode=ParseMode.HTML)
+                kb = InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(text="🔗 +Admin Bot Utama (1-Klik)", url=build_admin_deep_link(stock_uname))],
+                    [InlineKeyboardButton(text="📌 Post & Pin Sambutan Channel", callback_data="bc:post_welcome_pin")],
+                    [InlineKeyboardButton(text="📢 Buka Panel Channel & Siaran", callback_data="adm:broadcast_prompt")],
+                ])
+                await sender.send_message(ADMIN_USER_ID, alert_text, reply_markup=kb, parse_mode=ParseMode.HTML)
             except Exception as e:
                 logger.debug(f"Could not alert admin about channel binding: {e}")

@@ -3081,7 +3081,7 @@ async function loadPaymentSettings() {
     document.getElementById('set-bank-account').value = settings.payment_bank_account || '';
     document.getElementById('set-bank-holder').value = settings.payment_bank_holder || '';
     document.getElementById('set-usd-rate').value = settings.payment_usd_to_idr || '16200';
-    document.getElementById('set-store-channel').value = settings.payment_store_channel || '@heyalk_store';
+    document.getElementById('set-store-channel').value = (settings.payment_store_channel && settings.payment_store_channel !== 'none') ? settings.payment_store_channel : '';
 
     await loadMenuIconSettings();
     await loadWelcomeMessageSettings();
@@ -3453,7 +3453,7 @@ async function savePaymentSettings() {
         payment_bank_account: document.getElementById('set-bank-account').value.trim(),
         payment_bank_holder: document.getElementById('set-bank-holder').value.trim(),
         payment_usd_to_idr: document.getElementById('set-usd-rate').value.trim() || '16200',
-        payment_store_channel: document.getElementById('set-store-channel').value.trim() || '@heyalk_store',
+        payment_store_channel: document.getElementById('set-store-channel').value.trim() || 'none',
     };
 
     const res = await fetchAPI('settings/payment', {
@@ -3948,82 +3948,446 @@ async function resetCapcutUserClaimDash() {
     }
 }
 
-// ── 5. Channel Broadcast ────────────────────────────────────
+// ── 5. Channel Broadcast & Force-Join Studio ─────────────────
+
+let _cachedBroadcastTemplates = {};
 
 async function loadBroadcastSection() {
-    const settings = await fetchAPI('settings/payment');
+    const [data, prodData] = await Promise.all([
+        fetchAPI('channel/config'),
+        fetchAPI('products'),
+    ]);
+
+    const cfg = data?.config || {};
+    const bots = data?.bots || {};
+    const history = data?.history || [];
+
     const chInput = document.getElementById('broadcast-channel-input');
-    if (chInput && settings?.payment_store_channel) {
-        chInput.value = settings.payment_store_channel;
+    if (chInput) chInput.value = cfg.raw_channel && cfg.raw_channel !== 'none' ? cfg.raw_channel : '';
+
+    const titleInput = document.getElementById('ch-title-input');
+    if (titleInput) titleInput.value = cfg.channel_title || 'Channel Stok & Promo Informasi';
+
+    const inviteInput = document.getElementById('ch-invite-link-input');
+    if (inviteInput) inviteInput.value = cfg.invite_link || '';
+
+    const fjoinCb = document.getElementById('ch-fjoin-enabled');
+    if (fjoinCb) fjoinCb.checked = cfg.enabled !== false;
+
+    const bonusCb = document.getElementById('ch-fjoin-welcome-bonus');
+    if (bonusCb) bonusCb.checked = cfg.welcome_bonus !== false;
+
+    const prefSel = document.getElementById('ch-preferred-bot');
+    if (prefSel && cfg.preferred_bot) prefSel.value = cfg.preferred_bot;
+
+    const noteInput = document.getElementById('ch-custom-note-id');
+    if (noteInput) noteInput.value = cfg.custom_note_id || '';
+
+    // Update KPI cards & 1-click Admin URLs
+    const kpiTitle = document.getElementById('ch-kpi-title');
+    if (kpiTitle) kpiTitle.textContent = cfg.channel_title || 'Channel Stok & Promo Informasi';
+
+    const kpiTarget = document.getElementById('ch-kpi-target');
+    if (kpiTarget) {
+        kpiTarget.textContent = cfg.is_configured
+            ? `${cfg.channel_target} (${cfg.invite_link ? 'Invite Siap' : 'Link belum diisi'})`
+            : 'Belum terhubung — klik 1-klik +Admin di bawah';
+    }
+
+    const kpiFjoin = document.getElementById('ch-kpi-fjoin');
+    if (kpiFjoin) {
+        kpiFjoin.textContent = cfg.enabled
+            ? (cfg.is_configured ? '🟢 Aktif Mengunci Bot' : '🟡 Siap (Menunggu Channel)')
+            : '⚪ Nonaktif';
+    }
+
+    const kpiVerified = document.getElementById('ch-kpi-verified');
+    if (kpiVerified) kpiVerified.textContent = `${cfg.verified_count || 0} Member`;
+
+    const linkStock = document.getElementById('link-admin-stock-bot');
+    if (linkStock && bots.stock_admin_url) linkStock.href = bots.stock_admin_url;
+    const linkOrder = document.getElementById('link-admin-order-bot');
+    if (linkOrder && bots.order_admin_url) linkOrder.href = bots.order_admin_url;
+
+    const badgeStock = document.getElementById('ch-badge-stock-bot');
+    if (badgeStock) {
+        badgeStock.className = `channel-badge-pill ${bots.stock_online ? 'ok' : 'warn'}`;
+        badgeStock.textContent = `${bots.stock_username || '@heyalk_bot'}: ${bots.stock_online ? 'Online' : 'Offline'}`;
+    }
+    const badgeOrder = document.getElementById('ch-badge-order-bot');
+    if (badgeOrder) {
+        badgeOrder.className = `channel-badge-pill ${bots.order_online ? 'ok' : 'warn'}`;
+        badgeOrder.textContent = `${bots.order_username || '@heyalkstore_bot'}: ${bots.order_online ? 'Online' : 'Offline'}`;
+    }
+
+    // Populate Product Deep-Link Dropdown
+    const prodSelect = document.getElementById('broadcast-product-select');
+    if (prodSelect && Array.isArray(prodData?.products)) {
+        const curVal = prodSelect.value;
+        const readyList = prodData.products.filter(p => p.enabled);
+        prodSelect.innerHTML = `<option value="">-- Pilih Produk (${readyList.length} tersedia) --</option>` +
+            readyList.slice(0, 120).map(p =>
+                `<option value="${p.id}">${escapeHtml(p.name)} — Stok: ${p.stock} (Rp ${Number(p.our_price_idr || 0).toLocaleString('id-ID')})</option>`
+            ).join('');
+        if (curVal) prodSelect.value = curVal;
+    }
+
+    renderBroadcastHistory(history);
+    updateGatePreview();
+    updateBroadcastPreview();
+}
+
+function copyChannelText(kind) {
+    const text = kind === 'title'
+        ? 'Channel Stok & Promo Informasi'
+        : '📢 Saluran Resmi Info Restock Akun Premium Real-Time, Flash Sale, & Klaim Promo Gratis (Canva Pro / CapCut Pro) — Belanja otomatis 24/7 di @heyalkstore_bot ⚡';
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+        showToast(kind === 'title' ? '📋 Nama Channel disalin!' : '📋 Bio Channel disalin!');
+    }
+}
+
+async function saveChannelGateConfig() {
+    const btn = document.getElementById('btn-save-ch-config');
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Menyimpan...';
+    }
+    const payload = {
+        channel: document.getElementById('broadcast-channel-input')?.value?.trim() || 'none',
+        channel_title: document.getElementById('ch-title-input')?.value?.trim() || 'Channel Stok & Promo Informasi',
+        invite_link: document.getElementById('ch-invite-link-input')?.value?.trim() || '',
+        enabled: !!document.getElementById('ch-fjoin-enabled')?.checked,
+        welcome_bonus: !!document.getElementById('ch-fjoin-welcome-bonus')?.checked,
+        preferred_bot: document.getElementById('ch-preferred-bot')?.value || 'stock_bot',
+        custom_note_id: document.getElementById('ch-custom-note-id')?.value?.trim() || '',
+    };
+
+    const res = await fetchAPI('channel/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = '💾 Simpan Konfigurasi Channel & Wajib Join';
+    }
+
+    if (res && res.success) {
+        const syncedEl = document.getElementById('set-store-channel');
+        if (syncedEl) syncedEl.value = payload.channel === 'none' ? '' : payload.channel;
+        showToast('✅ Konfigurasi Channel & Wajib Join berhasil disimpan!');
+        await loadBroadcastSection();
+    } else {
+        showToast('❌ Gagal menyimpan konfigurasi channel', 'error');
+    }
+}
+
+async function checkChannelBotHealth() {
+    const btn = document.getElementById('btn-check-ch-health');
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Memeriksa...';
+    }
+    const report = await fetchAPI('channel/health');
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = '🔍 Cek Kesehatan & Hak Admin';
+    }
+    if (!report) {
+        showToast('❌ Gagal memeriksa koneksi channel', 'error');
+        return;
+    }
+
+    const sb = report.stock_bot || {};
+    const ob = report.order_bot || {};
+    const chat = report.chat || {};
+
+    const badgeStock = document.getElementById('ch-badge-stock-bot');
+    if (badgeStock) {
+        badgeStock.className = `channel-badge-pill ${sb.is_admin ? 'ok' : (sb.online ? 'warn' : 'err')}`;
+        badgeStock.textContent = `${sb.username || 'Bot Utama'}: ${sb.is_admin ? 'Admin ✓' : (sb.online ? 'Bukan Admin' : 'Offline')}`;
+    }
+    const badgeOrder = document.getElementById('ch-badge-order-bot');
+    if (badgeOrder) {
+        badgeOrder.className = `channel-badge-pill ${ob.is_admin ? 'ok' : (ob.online ? 'warn' : 'err')}`;
+        badgeOrder.textContent = `${ob.username || 'Bot Store'}: ${ob.is_admin ? 'Admin ✓' : (ob.online ? 'Bukan Admin' : 'Offline')}`;
+    }
+
+    const subEl = document.getElementById('ch-kpi-subscribers');
+    if (subEl) subEl.textContent = `Subscriber channel: ${chat.member_count || 0}`;
+
+    const noteEl = document.getElementById('ch-kpi-health-note');
+    if (noteEl) {
+        noteEl.textContent = (report.warnings && report.warnings.length > 0)
+            ? report.warnings[0]
+            : 'Semua izin Admin & Force-Join siap 100%!';
+    }
+
+    if (chat.invite_link) {
+        const invInput = document.getElementById('ch-invite-link-input');
+        if (invInput && !invInput.value.trim()) {
+            invInput.value = chat.invite_link;
+            updateGatePreview();
+        }
+    }
+
+    if (report.can_force_join && report.can_broadcast) {
+        showToast(`✅ Channel "${chat.title}" & Admin Bot sehat 100%!`);
+    } else {
+        showToast(`⚠️ Cek catatan kesehatan bot (${(report.warnings || []).length} peringatan)`, 'warning');
+    }
+}
+
+function updateGatePreview() {
+    const chTitle = document.getElementById('ch-title-input')?.value?.trim() || 'Channel Stok & Promo Informasi';
+    const isEnabled = !!document.getElementById('ch-fjoin-enabled')?.checked;
+    const customNote = document.getElementById('ch-custom-note-id')?.value?.trim() || '';
+
+    const badge = document.getElementById('gate-preview-badge');
+    if (badge) {
+        badge.textContent = isEnabled ? '🔒 GATE AKTIF' : '⚪ GATE NONAKTIF';
+        badge.style.opacity = isEnabled ? '1' : '0.6';
+    }
+
+    const joinBtn = document.getElementById('gate-preview-join-btn');
+    if (joinBtn) joinBtn.textContent = `📢 Gabung ${chTitle}`;
+
+    const body = document.getElementById('gate-preview-body');
+    if (body) {
+        body.innerHTML =
+            `🔒 <strong>VERIFIKASI WAJIB JOIN CHANNEL TOKO</strong>\n` +
+            `━━━━━━━━━━━━━━━━━━━━\n` +
+            `Halo <strong>Pembeli</strong>! Sebelum menggunakan layanan <strong>HeyAlk Store</strong>, ` +
+            `seluruh pengguna (baru maupun lama) wajib bergabung ke channel resmi kami:\n\n` +
+            `📢 <strong>${escapeHtml(chTitle)}</strong>\n\n` +
+            `✨ <strong>Keuntungan gabung:</strong>\n` +
+            `• 📦 Info restock produk premium & harga termurah real-time\n` +
+            `• 🔥 Flash Sale & kode promo spesial\n` +
+            `• 🎁 Akses klaim promo gratis (Canva Pro & CapCut Pro)\n` +
+            (customNote ? `\n💬 <em>${escapeHtml(customNote)}</em>\n` : '') +
+            `━━━━━━━━━━━━━━━━━━━━\n` +
+            `👉 Klik <strong>📢 Gabung Channel</strong> lalu klik <strong>✅ Verifikasi</strong>!`;
+    }
+}
+
+async function applyBroadcastTemplate(type) {
+    const input = document.getElementById('broadcast-message-input');
+    if (!input) return;
+
+    if (!_cachedBroadcastTemplates[type]) {
+        const res = await fetchAPI('broadcast/templates');
+        if (res?.templates) _cachedBroadcastTemplates = res.templates;
+    }
+
+    if (_cachedBroadcastTemplates[type]) {
+        input.value = _cachedBroadcastTemplates[type];
+        if (type === 'welcome_pin') {
+            const pinCb = document.getElementById('broadcast-pin-checkbox');
+            if (pinCb) pinCb.checked = true;
+        }
+        if (type === 'free_claims' || type === 'stock_live') {
+            const ctaSel = document.getElementById('broadcast-cta-mode');
+            if (ctaSel) {
+                ctaSel.value = 'all_promos';
+                onBroadcastCtaModeChange();
+            }
+        }
+    } else if (type === 'promo') {
+        input.value = `🔥 <b>PROMO SPESIAL HEYALK STORE!</b>\n\nDapatkan harga terbaik untuk langganan AI Tools & Streaming 24/7 ⚡`;
     }
     updateBroadcastPreview();
 }
 
-function applyBroadcastTemplate(type) {
-    const input = document.getElementById('broadcast-message-input');
-    if (!input) return;
-
-    if (type === 'promo') {
-        input.value = `🔥 *PROMO SPESIAL AKHIR BULAN HEYALK STORE!*\n\nDapatkan diskon hingga 50% untuk seluruh langganan AI Tools & Streaming:\n• ✨ Gemini Pro 18 Months\n• 🤖 ChatGPT Plus Shared\n• ▶️ YouTube Premium 3 Bulan\n\n⚡ _Stok terbatas, klaim sekarang sebelum kehabisan!_`;
-    } else if (type === 'restock') {
-        input.value = `📦 *RESTOCK BESAR-BESARAN HARI INI!*\n\nSemua akun favorit Anda sudah ready stock:\n➕ +150 item YouTube Premium baru ditambahkan\n➕ Akun Claude Pro & Gemini Pro siap kirim instan\n\nLangsung checkout via bot otomatis di bawah ⚡`;
-    } else if (type === 'info') {
-        input.value = `📢 *PENGUMUMAN LAYANAN HEYALK STORE*\n\nSistem pembayaran QRIS Dinamis & DANA kini aktif 24/7 otomatis tanpa perlu konfirmasi manual. Order langsung terproses dalam 5 detik!\n\nTerima kasih telah mempercayai HeyAlk Store 🌟`;
-    }
+function onBroadcastCtaModeChange() {
+    const mode = document.getElementById('broadcast-cta-mode')?.value || 'all_promos';
+    const wrap = document.getElementById('broadcast-product-picker-wrap');
+    if (wrap) wrap.style.display = mode === 'product' ? 'block' : 'none';
     updateBroadcastPreview();
 }
 
 function updateBroadcastPreview() {
     const input = document.getElementById('broadcast-message-input');
     const preview = document.getElementById('tg-preview-body');
-    if (!preview) return;
+    const chTitle = document.getElementById('ch-title-input')?.value?.trim() || 'Channel Stok & Promo Informasi';
+    const titleEl = document.getElementById('tg-preview-channel-title');
+    if (titleEl) titleEl.textContent = `📢 ${chTitle}`;
 
-    const val = input ? input.value.trim() : '';
-    if (!val) {
-        preview.textContent = 'Tulis pesan di sebelah kiri untuk melihat pratinjau live...';
-    } else {
-        preview.textContent = val;
+    const pinOn = !!document.getElementById('broadcast-pin-checkbox')?.checked;
+    const pinBadge = document.getElementById('tg-preview-pin-badge');
+    if (pinBadge) pinBadge.style.display = pinOn ? 'inline-flex' : 'none';
+
+    const imgUrl = document.getElementById('broadcast-image-url')?.value?.trim() || '';
+    const imgEl = document.getElementById('tg-preview-img');
+    if (imgEl) {
+        if (imgUrl && (imgUrl.startsWith('http://') || imgUrl.startsWith('https://'))) {
+            imgEl.src = imgUrl;
+            imgEl.style.display = 'block';
+        } else {
+            imgEl.style.display = 'none';
+        }
+    }
+
+    if (preview) {
+        const val = input ? input.value.trim() : '';
+        if (!val) {
+            preview.textContent = 'Tulis pesan di sebelah kiri atau klik Template Cepat untuk melihat pratinjau live...';
+        } else {
+            preview.textContent = val.replace(/<[^>]+>/g, '');
+        }
+    }
+
+    const ctaEl = document.getElementById('tg-preview-cta-buttons');
+    const ctaMode = document.getElementById('broadcast-cta-mode')?.value || 'all_promos';
+    if (ctaEl) {
+        if (ctaMode === 'product') {
+            const pSel = document.getElementById('broadcast-product-select');
+            const pName = pSel && pSel.selectedIndex > 0 ? pSel.options[pSel.selectedIndex].text.split('—')[0].trim() : 'Produk Pilihan';
+            ctaEl.innerHTML =
+                `<div class="tg-button">⚡ Beli ${escapeHtml(pName)} Sekarang</div>` +
+                `<div class="tg-inline-row"><div class="tg-button">🛍️ Lihat Katalog</div><div class="tg-button">🎁 Canva Gratis</div></div>`;
+        } else if (ctaMode === 'canva') {
+            ctaEl.innerHTML = `<div class="tg-button">🎨 Klaim Canva Pro Gratis</div><div class="tg-button">🛍️ Belanja di @heyalkstore_bot</div>`;
+        } else if (ctaMode === 'capcut') {
+            ctaEl.innerHTML = `<div class="tg-button">🎬 Klaim CapCut Pro Gratis</div><div class="tg-button">🛍️ Belanja di @heyalkstore_bot</div>`;
+        } else if (ctaMode === 'all_promos') {
+            ctaEl.innerHTML =
+                `<div class="tg-inline-row"><div class="tg-button">🎨 Canva Pro Gratis</div><div class="tg-button">🎬 CapCut Pro Gratis</div></div>` +
+                `<div class="tg-button">🛍️ Buka Katalog Lengkap @heyalkstore_bot</div>`;
+        } else {
+            ctaEl.innerHTML =
+                `<div class="tg-button">🛍️ Belanja Otomatis di @heyalkstore_bot</div>` +
+                `<div class="tg-inline-row"><div class="tg-button">🎨 Canva Gratis</div><div class="tg-button">🎬 CapCut Gratis</div></div>`;
+        }
     }
 }
 
+function renderBroadcastHistory(history) {
+    const container = document.getElementById('broadcast-history-list');
+    if (!container) return;
+    if (!Array.isArray(history) || history.length === 0) {
+        container.innerHTML = `<div style="font-size:12px; color:var(--aurora-text-muted); padding:8px 0;">Belum ada riwayat siaran dari Studio.</div>`;
+        return;
+    }
+    container.innerHTML = history.slice(0, 6).map(item => `
+        <div class="broadcast-history-item">
+            <div style="min-width:0; flex:1;">
+                <div style="font-weight:600; color:var(--aurora-text); margin-bottom:2px;">
+                    ${escapeHtml(item.channel || '')}
+                    ${item.pinned ? '<span class="tg-pin-chip" style="margin-left:6px;">📌 Pinned</span>' : ''}
+                    ${item.has_photo ? '<span class="tg-pin-chip" style="margin-left:4px;">🖼️ Banner</span>' : ''}
+                </div>
+                <div style="color:var(--aurora-text-muted); font-size:12px; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.snippet || '')}</div>
+            </div>
+            <div style="text-align:right; flex-shrink:0; font-size:11px; color:var(--aurora-text-muted);">
+                <div>${escapeHtml(item.time || '')}</div>
+                <div>${escapeHtml(item.bot_used || '')}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
 async function testBroadcastChannel() {
-    const channel = document.getElementById('broadcast-channel-input').value.trim();
+    const channel = document.getElementById('broadcast-channel-input')?.value?.trim() || '';
+    const preferred_bot = document.getElementById('ch-preferred-bot')?.value || 'stock_bot';
     const btn = document.getElementById('btn-test-channel');
 
     if (!channel) {
-        showToast('⚠️ Masukkan username (@channel) atau ID numeric channel!', 'error');
+        showToast('⚠️ Masukkan username (@channel) atau ID numeric channel (-100...)!', 'error');
         return;
     }
 
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '⏳ Mengetes...';
+        btn.textContent = '⏳ Mengetes...';
     }
 
     const res = await fetchAPI('broadcast/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channel }),
+        body: JSON.stringify({ channel, preferred_bot }),
     });
 
     if (btn) {
         btn.disabled = false;
-        btn.innerHTML = '⚡ Tes Sambungan';
+        btn.textContent = '⚡ Tes Kirim';
     }
 
     if (res && res.success) {
-        showToast(`✅ Sambungan Sukses! Pesan tes terkirim ke ${res.channel}`);
+        showToast(`✅ ${res.message || 'Sambungan Sukses!'}`);
+        if (res.history) renderBroadcastHistory(res.history);
     } else {
         showToast('❌ Gagal tersambung ke channel', 'error');
-        if (res?.error) {
-            alert(res.error);
-        }
+        if (res?.error) alert(res.error);
+    }
+}
+
+async function sendAutoStockBroadcastNow() {
+    const channel = document.getElementById('broadcast-channel-input')?.value?.trim() || '';
+    const preferred_bot = document.getElementById('ch-preferred-bot')?.value || 'stock_bot';
+    const pin_message = !!document.getElementById('broadcast-pin-checkbox')?.checked;
+    const btn = document.getElementById('btn-auto-stock-bc');
+
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Mengirim Stok Ready...';
+    }
+    const res = await fetchAPI('broadcast/auto-stock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel, preferred_bot, pin_message }),
+    });
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = '📦 1-Klik Siarkan Stok Ready & Promo';
+    }
+
+    if (res && res.success) {
+        showToast(`🎉 ${res.message}`);
+        if (res.history) renderBroadcastHistory(res.history);
+    } else {
+        showToast('❌ Gagal mengirim daftar stok', 'error');
+        if (res?.error) alert(res.error);
+    }
+}
+
+async function sendWelcomePinBroadcastNow() {
+    const channel = document.getElementById('broadcast-channel-input')?.value?.trim() || '';
+    const preferred_bot = document.getElementById('ch-preferred-bot')?.value || 'stock_bot';
+    const btn = document.getElementById('btn-send-welcome-pin');
+
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Mengirim & Pin...';
+    }
+    const res = await fetchAPI('broadcast/welcome-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel, preferred_bot }),
+    });
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = '📌 Post & Pin Sambutan';
+    }
+
+    if (res && res.success) {
+        showToast(`📌 ${res.message}`);
+        if (res.history) renderBroadcastHistory(res.history);
+    } else {
+        showToast('❌ Gagal memposting sambutan channel', 'error');
+        if (res?.error) alert(res.error);
     }
 }
 
 async function sendBroadcastNow() {
-    const channel = document.getElementById('broadcast-channel-input').value.trim();
-    const message = document.getElementById('broadcast-message-input').value.trim();
+    const channel = document.getElementById('broadcast-channel-input')?.value?.trim() || '';
+    const message = document.getElementById('broadcast-message-input')?.value?.trim() || '';
+    const image_url = document.getElementById('broadcast-image-url')?.value?.trim() || '';
+    const cta_mode = document.getElementById('broadcast-cta-mode')?.value || 'all_promos';
+    const product_id = document.getElementById('broadcast-product-select')?.value || '';
+    const pin_message = !!document.getElementById('broadcast-pin-checkbox')?.checked;
+    const preferred_bot = document.getElementById('ch-preferred-bot')?.value || 'stock_bot';
     const btn = document.getElementById('btn-send-broadcast');
 
     if (!message) {
@@ -4039,23 +4403,30 @@ async function sendBroadcastNow() {
     const res = await fetchAPI('broadcast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channel, message }),
+        body: JSON.stringify({
+            channel,
+            message,
+            image_url,
+            cta_mode,
+            product_id: product_id || null,
+            pin_message,
+            preferred_bot,
+        }),
     });
 
     if (btn) {
         btn.disabled = false;
-        btn.textContent = '🚀 Kirim Pesan ke Channel Sekarang';
+        btn.textContent = '🚀 Siarkan ke Channel Sekarang';
     }
 
     if (res && res.success) {
-        showToast(`🎉 Pesan berhasil disiarkan ke ${res.channel}!`);
+        showToast(`🎉 ${res.message}`);
         document.getElementById('broadcast-message-input').value = '';
+        if (res.history) renderBroadcastHistory(res.history);
         updateBroadcastPreview();
     } else {
-        showToast(`❌ Gagal menyiarkan pesan`, 'error');
-        if (res?.error) {
-            alert(res.error);
-        }
+        showToast('❌ Gagal menyiarkan pesan', 'error');
+        if (res?.error) alert(res.error);
     }
 }
 
