@@ -34,7 +34,7 @@ from core.menu_icons import safe_telegram_html
 
 logger = logging.getLogger("dropship.channel_gate")
 
-DEFAULT_CHANNEL_TITLE = "Channel Stok & Promo Informasi"
+DEFAULT_CHANNEL_TITLE = "Heyalk Store Information"
 DEFAULT_CHANNEL_BIO = (
     "📢 Saluran Resmi Info Restock Akun Premium Real-Time, Flash Sale, "
     "& Klaim Promo Gratis (Canva Pro / CapCut Pro) — Belanja otomatis 24/7 "
@@ -106,9 +106,11 @@ def pop_pending_start_payload(user_id: int) -> str:
 
 
 def is_channel_configured(raw_channel: str) -> bool:
-    """Return True if raw_channel points to a real channel target (not disabled/bot)."""
+    """Return True if raw_channel points to a real channel target (not disabled/bot/title with spaces)."""
     val = (raw_channel or "").strip()
     if not val:
+        return False
+    if any(ch.isspace() for ch in val):
         return False
     low = val.lower()
     if low in _UNCONFIGURED_VALUES:
@@ -121,21 +123,77 @@ def is_channel_configured(raw_channel: str) -> bool:
     return True
 
 
+def validate_channel_input(raw_channel: str) -> tuple[bool, str, str]:
+    """
+    Validate & normalize a Telegram channel target entered by the admin.
+    Returns (is_valid, normalized_value, error_message).
+    """
+    val = (raw_channel or "").strip()
+    if not val or val.lower() in _UNCONFIGURED_VALUES:
+        return True, "none", ""
+
+    low = val.lower()
+    if "t.me/+" in low or "joinchat/" in low:
+        return (
+            False,
+            "",
+            "Link invite privat (t.me/+...) masukkan di kolom 'Link Invite Channel', bukan di Target ID Channel. "
+            "Untuk Target ID channel privat, cukup kirim 1 pesan apa saja di channel 'Heyalk Store Information' "
+            "(setelah bot online & menjadi Admin) atau forward 1 pesan channel ke @heyalk_bot agar ID (-100...) terisi otomatis!",
+        )
+
+    # Extract @username cleanly if a clean public URL https://t.me/username was pasted
+    if ("t.me/" in low) and not any(ch.isspace() for ch in val):
+        part = val.rstrip("/").split("/")[-1].strip()
+        if part and not part.startswith("+"):
+            val = f"@{part.lstrip('@')}"
+            low = val.lower()
+
+    if any(ch.isspace() for ch in val):
+        clean_disp = val.lstrip("@")
+        return (
+            False,
+            "",
+            f"'{clean_disp}' adalah NAMA tampilan channel (mengandung spasi), bukan Target ID/@username Telegram. "
+            "Masukkan @username publik tanpa spasi (contoh: @heyalkstoreinfo) atau ID angka (-100...). "
+            "Cara termudah: cukup post 1 pesan apa saja di channel 'Heyalk Store Information' atau forward 1 pesan ke @heyalk_bot agar terhubung otomatis!",
+        )
+
+    if low.endswith("bot") and not val.lstrip("-").isdigit():
+        return False, "", "Target channel tidak boleh berupa username bot. Masukkan @username channel atau Chat ID (-100...)."
+
+    if val.lstrip("-").isdigit():
+        if not val.startswith("-100") and not val.startswith("-"):
+            return False, "", "Chat ID Channel Telegram harus diawali -100 (contoh: -1002345678901)."
+        return True, val, ""
+
+    clean_user = val.lstrip("@")
+    if not re.match(r"^[A-Za-z][A-Za-z0-9_]{3,31}$", clean_user):
+        return (
+            False,
+            "",
+            "Username channel Telegram harus diawali huruf, minimal 5 karakter, dan hanya boleh huruf, angka, atau underscore (_).",
+        )
+    return True, f"@{clean_user}", ""
+
+
 def extract_invite_link_from_channel(raw_channel: str, saved_invite_link: str = "") -> str:
     """Derive a clickable join URL for Telegram inline buttons."""
     saved = (saved_invite_link or "").strip()
-    if saved.startswith("http://") or saved.startswith("https://"):
-        return saved
-    if saved.startswith("t.me/"):
-        return f"https://{saved}"
+    if saved and not any(ch.isspace() for ch in saved):
+        if saved.startswith("http://") or saved.startswith("https://"):
+            return saved
+        if saved.startswith("t.me/"):
+            return f"https://{saved}"
 
     val = (raw_channel or "").strip()
-    if val.startswith("http://") or val.startswith("https://"):
-        return val
-    if val.startswith("t.me/"):
-        return f"https://{val}"
-    if val.startswith("@") and len(val) > 1:
-        return f"https://t.me/{val[1:]}"
+    if val and not any(ch.isspace() for ch in val):
+        if val.startswith("http://") or val.startswith("https://"):
+            return val
+        if val.startswith("t.me/"):
+            return f"https://{val}"
+        if val.startswith("@") and len(val) > 1:
+            return f"https://t.me/{val[1:]}"
     return ""
 
 
@@ -197,10 +255,10 @@ async def save_channel_gate_config(db, updates: dict[str, Any]) -> dict[str, Any
     """Persist channel & force-join configuration updates and invalidate cache."""
     if "channel" in updates or "payment_store_channel" in updates:
         raw_ch = str(updates.get("channel") if "channel" in updates else updates.get("payment_store_channel") or "").strip()
-        if raw_ch.lower() in ("none", "off", "disable", "disabled", ""):
-            await db.set_setting("payment_store_channel", "none")
-        else:
-            await db.set_setting("payment_store_channel", raw_ch)
+        ok, norm_ch, err_msg = validate_channel_input(raw_ch)
+        if not ok:
+            raise ValueError(err_msg)
+        await db.set_setting("payment_store_channel", norm_ch)
 
     if "channel_title" in updates or "store_channel_title" in updates:
         title = str(updates.get("channel_title") if "channel_title" in updates else updates.get("store_channel_title") or "").strip()
@@ -208,8 +266,15 @@ async def save_channel_gate_config(db, updates: dict[str, Any]) -> dict[str, Any
 
     if "invite_link" in updates or "store_channel_invite_link" in updates:
         link = str(updates.get("invite_link") if "invite_link" in updates else updates.get("store_channel_invite_link") or "").strip()
-        if link and not link.startswith("http") and link.startswith("t.me/"):
-            link = f"https://{link}"
+        if link:
+            if any(ch.isspace() for ch in link):
+                raise ValueError(
+                    "Link Invite Channel tidak boleh mengandung spasi. Gunakan format https://t.me/+... atau https://t.me/usernamechannel."
+                )
+            if not link.startswith("http") and link.startswith("t.me/"):
+                link = f"https://{link}"
+            elif not link.startswith(("http://", "https://")):
+                raise ValueError("Link Invite Channel harus diawali https://t.me/...")
         await db.set_setting("store_channel_invite_link", link)
 
     if "enabled" in updates or "force_join_enabled" in updates:
@@ -705,7 +770,10 @@ async def probe_channel_bot_health(
 
     warnings: list[str] = []
     if not cfg["is_configured"]:
-        warnings.append("Channel target belum diatur. Buat channel 'Channel Stok & Promo Informasi' lalu tambahkan bot sebagai Admin.")
+        warnings.append(
+            f"Channel target belum terhubung. Jika bot sudah jadi Admin di '{cfg['channel_title']}', "
+            f"kirim 1 pesan di channel tersebut atau forward 1 pesan ke {stock_status['username']}."
+        )
     else:
         if not stock_status["online"] and not order_status["online"]:
             warnings.append("Bot Telegram sedang tidak aktif di proses server saat ini (mode Web Dashboard standalone).")

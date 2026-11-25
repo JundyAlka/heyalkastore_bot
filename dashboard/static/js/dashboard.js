@@ -3966,7 +3966,7 @@ async function loadBroadcastSection() {
     if (chInput) chInput.value = cfg.raw_channel && cfg.raw_channel !== 'none' ? cfg.raw_channel : '';
 
     const titleInput = document.getElementById('ch-title-input');
-    if (titleInput) titleInput.value = cfg.channel_title || 'Channel Stok & Promo Informasi';
+    if (titleInput) titleInput.value = cfg.channel_title || 'Heyalk Store Information';
 
     const inviteInput = document.getElementById('ch-invite-link-input');
     if (inviteInput) inviteInput.value = cfg.invite_link || '';
@@ -3985,7 +3985,7 @@ async function loadBroadcastSection() {
 
     // Update KPI cards & 1-click Admin URLs
     const kpiTitle = document.getElementById('ch-kpi-title');
-    if (kpiTitle) kpiTitle.textContent = cfg.channel_title || 'Channel Stok & Promo Informasi';
+    if (kpiTitle) kpiTitle.textContent = cfg.channel_title || 'Heyalk Store Information';
 
     const kpiTarget = document.getElementById('ch-kpi-target');
     if (kpiTarget) {
@@ -4039,11 +4039,80 @@ async function loadBroadcastSection() {
 
 function copyChannelText(kind) {
     const text = kind === 'title'
-        ? 'Channel Stok & Promo Informasi'
+        ? 'Heyalk Store Information'
         : '📢 Saluran Resmi Info Restock Akun Premium Real-Time, Flash Sale, & Klaim Promo Gratis (Canva Pro / CapCut Pro) — Belanja otomatis 24/7 di @heyalkstore_bot ⚡';
     if (navigator.clipboard) {
         navigator.clipboard.writeText(text);
         showToast(kind === 'title' ? '📋 Nama Channel disalin!' : '📋 Bio Channel disalin!');
+    }
+}
+
+async function openBotTokensModal() {
+    openModal('modal-bot-tokens');
+    await loadBotTokensStatus();
+}
+
+async function loadBotTokensStatus() {
+    const res = await fetchAPI('system/bot-tokens');
+    if (!res) return;
+    const sb = res.stock_bot || {};
+    const ob = res.order_bot || {};
+
+    const sStatus = document.getElementById('tok-status-stock');
+    if (sStatus) {
+        sStatus.className = `channel-badge-pill ${sb.online ? 'ok' : (sb.configured ? 'warn' : 'err')}`;
+        sStatus.textContent = `${sb.username || '@heyalk_bot'}: ${sb.online ? '🟢 Online' : (sb.configured ? 'Siap (Restart)' : '🔴 Belum Ada Token')}`;
+    }
+    const sMask = document.getElementById('tok-masked-stock');
+    if (sMask) sMask.textContent = sb.masked || '-';
+
+    const oStatus = document.getElementById('tok-status-order');
+    if (oStatus) {
+        oStatus.className = `channel-badge-pill ${ob.online ? 'ok' : (ob.configured ? 'warn' : 'err')}`;
+        oStatus.textContent = `${ob.username || '@heyalkstore_bot'}: ${ob.online ? '🟢 Online' : (ob.configured ? 'Siap (Restart)' : '🔴 Belum Ada Token')}`;
+    }
+    const oMask = document.getElementById('tok-masked-order');
+    if (oMask) oMask.textContent = ob.masked || '-';
+}
+
+async function saveBotTokensFromModal() {
+    const stockTok = document.getElementById('tok-input-stock')?.value?.trim() || '';
+    const orderTok = document.getElementById('tok-input-order')?.value?.trim() || '';
+    const btn = document.getElementById('btn-save-bot-tokens');
+
+    if (!stockTok && !orderTok) {
+        showToast('⚠️ Masukkan minimal 1 token bot baru dari @BotFather', 'warning');
+        return;
+    }
+
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Memvalidasi Token Telegram...';
+    }
+    const res = await fetchAPI('system/bot-tokens', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            stock_bot_token: stockTok,
+            order_bot_token: orderTok,
+        }),
+    });
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = '💾 Validasi & Aktifkan Bot';
+    }
+
+    if (res && res.success) {
+        showToast(`✅ ${res.message}`);
+        if (document.getElementById('tok-input-stock')) document.getElementById('tok-input-stock').value = '';
+        if (document.getElementById('tok-input-order')) document.getElementById('tok-input-order').value = '';
+        closeModal('modal-bot-tokens');
+        setTimeout(() => {
+            loadBroadcastSection();
+        }, 3800);
+    } else {
+        showToast('❌ Token bot gagal divalidasi', 'error');
+        if (res?.error) alert(res.error);
     }
 }
 
@@ -4055,7 +4124,7 @@ async function saveChannelGateConfig() {
     }
     const payload = {
         channel: document.getElementById('broadcast-channel-input')?.value?.trim() || 'none',
-        channel_title: document.getElementById('ch-title-input')?.value?.trim() || 'Channel Stok & Promo Informasi',
+        channel_title: document.getElementById('ch-title-input')?.value?.trim() || 'Heyalk Store Information',
         invite_link: document.getElementById('ch-invite-link-input')?.value?.trim() || '',
         enabled: !!document.getElementById('ch-fjoin-enabled')?.checked,
         welcome_bonus: !!document.getElementById('ch-fjoin-welcome-bonus')?.checked,
@@ -4081,6 +4150,7 @@ async function saveChannelGateConfig() {
         await loadBroadcastSection();
     } else {
         showToast('❌ Gagal menyimpan konfigurasi channel', 'error');
+        if (res?.error) alert(res.error);
     }
 }
 
@@ -4141,7 +4211,7 @@ async function checkChannelBotHealth() {
 }
 
 function updateGatePreview() {
-    const chTitle = document.getElementById('ch-title-input')?.value?.trim() || 'Channel Stok & Promo Informasi';
+    const chTitle = document.getElementById('ch-title-input')?.value?.trim() || 'Heyalk Store Information';
     const isEnabled = !!document.getElementById('ch-fjoin-enabled')?.checked;
     const customNote = document.getElementById('ch-custom-note-id')?.value?.trim() || '';
 
@@ -4210,7 +4280,7 @@ function onBroadcastCtaModeChange() {
 function updateBroadcastPreview() {
     const input = document.getElementById('broadcast-message-input');
     const preview = document.getElementById('tg-preview-body');
-    const chTitle = document.getElementById('ch-title-input')?.value?.trim() || 'Channel Stok & Promo Informasi';
+    const chTitle = document.getElementById('ch-title-input')?.value?.trim() || 'Heyalk Store Information';
     const titleEl = document.getElementById('tg-preview-channel-title');
     if (titleEl) titleEl.textContent = `📢 ${chTitle}`;
 

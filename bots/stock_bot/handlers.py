@@ -26,6 +26,7 @@ from core.channel_gate import (
     is_channel_configured,
     probe_channel_bot_health,
     send_rich_channel_broadcast,
+    validate_channel_input,
 )
 
 from core.database import Database
@@ -1611,12 +1612,28 @@ async def on_smart_supplier_input(message: Message):
                 return
 
             if field == "payment_store_channel":
-                if val_clean.lower() in ("none", "off", "disable", "disabled", "hapus"):
-                    await db.set_setting("payment_store_channel", "none")
-                else:
-                    await db.set_setting("payment_store_channel", val_clean)
-                    await ensure_channel_invite_link(db, val_clean, order_bot=order_bot, stock_bot=message.bot)
+                ok_v, norm_ch, err_v = validate_channel_input(val_clean)
+                if not ok_v:
+                    admin_pending_input[user_id] = pending
+                    await message.answer(
+                        f"⚠️ <b>Format Target Channel Tidak Valid</b>\n\n{html.escape(err_v)}\n\n"
+                        "👉 Silakan kirim ulang <code>@username</code> / <code>-100...</code>, forward 1 pesan dari channel, atau ketik /batal.",
+                        parse_mode=ParseMode.HTML,
+                    )
+                    return
+                val_clean = norm_ch
+                await db.set_setting("payment_store_channel", norm_ch)
+                if norm_ch != "none":
+                    await ensure_channel_invite_link(db, norm_ch, order_bot=order_bot, stock_bot=message.bot)
             elif field == "store_channel_invite_link":
+                if any(ch.isspace() for ch in val_clean):
+                    admin_pending_input[user_id] = pending
+                    await message.answer(
+                        "⚠️ <b>Link Invite tidak boleh mengandung spasi!</b>\n"
+                        "Contoh: <code>https://t.me/+AbCdEfG</code> atau <code>https://t.me/namachannel</code>.",
+                        parse_mode=ParseMode.HTML,
+                    )
+                    return
                 if val_clean.startswith("t.me/"):
                     val_clean = f"https://{val_clean}"
                 await db.set_setting("store_channel_invite_link", val_clean)
@@ -5370,3 +5387,46 @@ async def on_stock_bot_added_as_admin(event: ChatMemberUpdated):
             await event.bot.send_message(ADMIN_USER_ID, alert_text, reply_markup=kb, parse_mode=ParseMode.HTML)
         except Exception as e:
             logger.debug(f"Could not alert admin about stock_bot channel binding: {e}")
+
+
+@router.channel_post()
+async def on_stock_bot_channel_post_autobind(message: Message):
+    """Auto-bind channel immediately if admin posts any message after promoting Bot Utama."""
+    if not db or not message.chat or message.chat.type != "channel":
+        return
+    try:
+        cfg = await get_channel_gate_config(db)
+        if cfg.get("is_configured"):
+            return
+        ch_id = str(message.chat.id)
+        ch_title = message.chat.title or DEFAULT_CHANNEL_TITLE
+        ch_user = f"@{message.chat.username}" if message.chat.username else ch_id
+        await db.set_setting("payment_store_channel", ch_id)
+        await db.set_setting("store_channel_title", ch_title)
+        await db.set_setting("broadcast_preferred_bot", "stock_bot")
+        await db.set_setting("force_join_enabled", "1")
+        invite_link = await ensure_channel_invite_link(
+            db, message.chat.id, order_bot=order_bot, stock_bot=message.bot
+        )
+        clear_verification_cache()
+        logger.info(f"Bot Utama auto-bound channel via channel_post: '{ch_title}' ({ch_id})")
+        if ADMIN_USER_ID:
+            await message.bot.send_message(
+                ADMIN_USER_ID,
+                (
+                    f"🎉 <b>CHANNEL TERHUBUNG OTOMATIS DARI POSTINGAN!</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━\n"
+                    f"📢 <b>Nama Saluran:</b> {html.escape(ch_title)}\n"
+                    f"🆔 <b>ID Channel:</b> <code>{ch_id}</code>\n"
+                    f"🔗 <b>Username/Ref:</b> <code>{html.escape(ch_user)}</code>\n"
+                    f"🎟️ <b>Link Join Pembeli:</b> <code>{html.escape(invite_link or '-')}</code>\n"
+                    f"🔒 <b>Wajib Join Gate:</b> 🟢 <b>AKTIF</b>"
+                ),
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(text="📌 Post & Pin Sambutan Channel", callback_data="bc:post_welcome_pin")],
+                    [InlineKeyboardButton(text="🎛️ Buka Hub Channel & Siaran", callback_data="adm:broadcast_prompt")],
+                ]),
+                parse_mode=ParseMode.HTML,
+            )
+    except Exception as e:
+        logger.debug(f"channel_post auto-bind error (stock_bot): {e}")

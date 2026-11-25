@@ -2117,7 +2117,7 @@
                 <div class="channel-kpi-grid">
                     <div class="channel-kpi-card">
                         <div class="channel-kpi-label">📢 Target Channel</div>
-                        <div class="channel-kpi-value" id="ch-kpi-title">Channel Stok & Promo Informasi</div>
+                        <div class="channel-kpi-value" id="ch-kpi-title">Heyalk Store Information</div>
                         <div class="channel-kpi-sub" id="ch-kpi-target">Belum terhubung</div>
                     </div>
                     <div class="channel-kpi-card">
@@ -2131,7 +2131,10 @@
                         <div class="channel-kpi-sub" id="ch-kpi-subscribers">Subscriber channel: -</div>
                     </div>
                     <div class="channel-kpi-card">
-                        <div class="channel-kpi-label">🤖 Bot Admin Status</div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                            <div class="channel-kpi-label">🤖 Bot Admin Status</div>
+                            <button class="quick-btn" onclick="openBotTokensModal()" style="padding:3px 8px; font-size:11px;">🔑 Atur Token Bot</button>
+                        </div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
                             <span class="channel-badge-pill warn" id="ch-badge-stock-bot">Bot Utama: Cek...</span>
                             <span class="channel-badge-pill warn" id="ch-badge-order-bot">Bot Store: Cek...</span>
@@ -2144,12 +2147,13 @@
                 <div class="card" style="margin-bottom: 18px;">
                     <div class="aurora-section-banner">
                         <div>
-                            <h2 class="card-title" style="margin: 0;">🔒 Channel Stok & Promo Informasi + Wajib Join Gate</h2>
+                            <h2 class="card-title" style="margin: 0;">🔒 Heyalk Store Information + Wajib Join Gate</h2>
                             <p style="font-size: 12.5px; color: var(--aurora-text-muted); margin-top: 4px;">
                                 Wajibkan user baru & lama bergabung ke channel sebelum memakai Bot Store, serta kelola Bot Utama (@heyalk_bot) sebagai Administrator siaran.
                             </p>
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button class="btn btn-secondary btn-sm" onclick="openBotTokensModal()">🔑 Token Bot</button>
                             <button class="btn btn-secondary btn-sm" onclick="checkChannelBotHealth()" id="btn-check-ch-health">🔍 Cek Kesehatan & Hak Admin</button>
                             <button class="btn btn-secondary btn-sm" onclick="sendWelcomePinBroadcastNow()" id="btn-send-welcome-pin">📌 Post & Pin Sambutan</button>
                         </div>
@@ -2157,20 +2161,20 @@
 
                     <div class="channel-setup-banner">
                         <div style="font-weight: 700; color: var(--aurora-text); margin-bottom: 8px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                            <span>⚡ Wizard Setup Cepat (Channel Baru atau Existing)</span>
+                            <span>⚡ Wizard Setup Cepat — Hubungkan Channel "Heyalk Store Information"</span>
                             <div style="display:flex; gap:6px; flex-wrap:wrap;">
                                 <button class="quick-btn" onclick="copyChannelText('title')">📋 Copy Nama Channel</button>
                                 <button class="quick-btn" onclick="copyChannelText('bio')">📋 Copy Bio Channel</button>
                             </div>
                         </div>
                         <div style="font-size: 12.5px; color: var(--aurora-text-muted); line-height: 1.55;">
-                            1️⃣ Buat Channel Telegram berjudul <strong>Channel Stok & Promo Informasi</strong> (Publik atau Privat).<br>
-                            2️⃣ Klik 1-klik tombol tambah Admin di bawah agar Bot Utama & Bot Store otomatis mengunci channel & membuat link invite:<br>
+                            1️⃣ Pastikan kedua bot (<strong>@heyalk_bot</strong> &amp; <strong>@heyalkstore_bot</strong>) statusnya <strong>Online</strong> (cek via tombol <em>🔑 Atur Token Bot</em>).<br>
+                            2️⃣ Jika kedua bot sudah dijadikan Administrator di channel <strong>Heyalk Store Information</strong>, cukup <strong>kirim 1 pesan apa saja di channel tersebut</strong> (atau forward 1 pesan channel ke <code>@heyalk_bot</code>) agar ID Channel (<code>-100...</code>) &amp; Link Invite terisi otomatis!<br>
+                            3️⃣ Untuk isi manual di bawah: masukkan <code>@username</code> publik tanpa spasi atau Chat ID angka <code>-100...</code> (bukan nama tampilan channel yang ada spasinya).
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
                             <a id="link-admin-stock-bot" href="https://t.me/heyalk_bot?startchannel=true&admin=post_messages+edit_messages+delete_messages+invite_users+pin_messages" target="_blank" class="btn btn-accent btn-sm">🔗 +Admin Bot Utama (1-Klik)</a>
                             <a id="link-admin-order-bot" href="https://t.me/heyalkstore_bot?startchannel=true&admin=post_messages+edit_messages+delete_messages+invite_users+pin_messages" target="_blank" class="btn btn-secondary btn-sm">🔗 +Admin Bot Store (1-Klik)</a>
-                            <span style="font-size:11.5px; color: var(--aurora-text-muted); align-self:center;">Atau forward 1 pesan dari channel Anda ke Bot Utama!</span>
                         </div>
                     </div>
 
@@ -2201,13 +2205,13 @@
 
                             <div style="margin-bottom: 12px;">
                                 <label class="input-label">🏷️ Nama Channel (Ditampilkan di Gate & Siaran):</label>
-                                <input type="text" id="ch-title-input" class="search-input" style="width:100%;" value="Channel Stok & Promo Informasi" oninput="updateGatePreview(); updateBroadcastPreview();">
+                                <input type="text" id="ch-title-input" class="search-input" style="width:100%;" value="Heyalk Store Information" oninput="updateGatePreview(); updateBroadcastPreview();">
                             </div>
 
                             <div style="margin-bottom: 12px;">
                                 <label class="input-label">🆔 Target ID Channel (<code>-100...</code>) atau <code>@username</code> Publik:</label>
                                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                    <input type="text" id="broadcast-channel-input" class="search-input" style="flex: 1; min-width: 180px;" value="" placeholder="@channelstokpromo atau -1002345678901" oninput="updateGatePreview()">
+                                    <input type="text" id="broadcast-channel-input" class="search-input" style="flex: 1; min-width: 180px;" value="" placeholder="@heyalkstoreinfo atau -100... (tanpa spasi)" oninput="updateGatePreview()">
                                     <button class="btn btn-secondary btn-sm" onclick="testBroadcastChannel()" id="btn-test-channel" style="white-space: nowrap;">⚡ Tes Kirim</button>
                                 </div>
                             </div>
@@ -4128,7 +4132,43 @@
         </div>
     </div>
 
-    <script src="/static/js/ui/aurora-theme.js?v=20261125_channel_gate_v4"></script>
-    <script src="/static/js/dashboard.js?v=20261125_channel_gate_v4"></script>
+    <!-- MODAL: Konfigurasi Token Bot Telegram (Zero-SSH) -->
+    <div id="modal-bot-tokens" class="modal-backdrop">
+        <div class="modal-card" style="max-width: 540px;">
+            <button class="modal-close" onclick="closeModal('modal-bot-tokens')">&times;</button>
+            <h3 class="card-title" style="margin-top:0;">🔑 Pengaturan Token Bot Telegram</h3>
+            <p style="font-size: 12.5px; color: var(--aurora-text-muted); margin-bottom: 14px; line-height: 1.5;">
+                Aktifkan <strong>Bot Utama</strong> (<code>@heyalk_bot</code>) &amp; <strong>Bot Store</strong> (<code>@heyalkstore_bot</code>) langsung dari sini. Token divalidasi real-time ke API Telegram sebelum disimpan.
+            </p>
+
+            <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:14px;">
+                <div style="padding:12px; border-radius:12px; border:1px solid var(--aurora-border); background:var(--aurora-surface-subtle);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                        <span style="font-weight:700; font-size:13px;">🤖 Bot Utama Admin (<code>STOCK_BOT_TOKEN</code>)</span>
+                        <span id="tok-status-stock" class="channel-badge-pill warn">Memuat...</span>
+                    </div>
+                    <div style="font-size:11.5px; color:var(--aurora-text-muted); margin-bottom:8px;">Saat ini: <code id="tok-masked-stock">-</code></div>
+                    <input type="password" id="tok-input-stock" class="search-input" style="width:100%;" placeholder="Kosongkan jika tidak diubah — tempel token baru dari @BotFather">
+                </div>
+
+                <div style="padding:12px; border-radius:12px; border:1px solid var(--aurora-border); background:var(--aurora-surface-subtle);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                        <span style="font-weight:700; font-size:13px;">🛍️ Bot Store Pembeli (<code>ORDER_BOT_TOKEN</code>)</span>
+                        <span id="tok-status-order" class="channel-badge-pill warn">Memuat...</span>
+                    </div>
+                    <div style="font-size:11.5px; color:var(--aurora-text-muted); margin-bottom:8px;">Saat ini: <code id="tok-masked-order">-</code></div>
+                    <input type="password" id="tok-input-order" class="search-input" style="width:100%;" placeholder="Tempel token @heyalkstore_bot dari @BotFather (contoh: 123456789:AAF...)">
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; justify-content:flex-end;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('modal-bot-tokens')">Batal</button>
+                <button type="button" class="btn btn-accent" id="btn-save-bot-tokens" onclick="saveBotTokensFromModal()">💾 Validasi &amp; Aktifkan Bot</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/ui/aurora-theme.js?v=20261126_channel_fix_v5"></script>
+    <script src="/static/js/dashboard.js?v=20261126_channel_fix_v5"></script>
 </body>
 </html>

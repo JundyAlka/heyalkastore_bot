@@ -17,6 +17,7 @@ from core.channel_gate import (
     build_admin_deep_link,
     build_force_join_prompt,
     check_channel_membership,
+    clear_verification_cache,
     ensure_channel_invite_link,
     get_bot_username,
     get_channel_gate_config,
@@ -3911,3 +3912,42 @@ async def on_bot_added_as_admin_to_channel(event: ChatMemberUpdated):
                 await sender.send_message(ADMIN_USER_ID, alert_text, reply_markup=kb, parse_mode=ParseMode.HTML)
             except Exception as e:
                 logger.debug(f"Could not alert admin about channel binding: {e}")
+
+
+@router.channel_post()
+async def on_store_bot_channel_post_autobind(message: Message):
+    """Fallback auto-bind when a message is posted in a channel while Bot Store is already Admin."""
+    if not db or not message.chat or message.chat.type != "channel":
+        return
+    try:
+        cfg = await get_channel_gate_config(db)
+        if cfg.get("is_configured"):
+            return
+        ch_id = str(message.chat.id)
+        ch_title = message.chat.title or DEFAULT_CHANNEL_TITLE
+        ch_user = f"@{message.chat.username}" if message.chat.username else ch_id
+        await db.set_setting("payment_store_channel", ch_id)
+        await db.set_setting("store_channel_title", ch_title)
+        await db.set_setting("force_join_enabled", "1")
+        invite_link = await ensure_channel_invite_link(
+            db, message.chat.id, order_bot=message.bot, stock_bot=stock_bot
+        )
+        clear_verification_cache()
+        logger.info(f"Store Bot auto-bound channel via channel_post: '{ch_title}' ({ch_id})")
+        sender = stock_bot or message.bot
+        if sender and ADMIN_USER_ID:
+            await sender.send_message(
+                ADMIN_USER_ID,
+                (
+                    f"🎉 <b>CHANNEL TERDETEKSI OTOMATIS DARI POSTINGAN!</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━\n"
+                    f"📢 <b>Nama:</b> {html.escape(ch_title)}\n"
+                    f"🆔 <b>ID Channel:</b> <code>{ch_id}</code>\n"
+                    f"🔗 <b>Username/Ref:</b> <code>{html.escape(ch_user)}</code>\n"
+                    f"🎟️ <b>Link Invite:</b> <code>{html.escape(invite_link or '-')}</code>\n"
+                    f"🔒 <b>Force-Join Gate:</b> 🟢 <b>AKTIF</b>"
+                ),
+                parse_mode=ParseMode.HTML,
+            )
+    except Exception as e:
+        logger.debug(f"channel_post auto-bind error (order_bot): {e}")

@@ -6,8 +6,10 @@ import asyncio
 import html
 import json
 import logging
+import os
 from pathlib import Path
 
+import aiohttp
 import aiohttp_jinja2
 import jinja2
 from aiohttp import web
@@ -201,6 +203,8 @@ class Dashboard:
         self.app.router.add_get("/api/balance-advice", self.api_balance_advice)
         self.app.router.add_get("/api/system/info", self.api_system_info)
         self.app.router.add_get("/api/system/summary", self.api_system_summary)
+        self.app.router.add_get("/api/system/bot-tokens", self.api_get_bot_tokens)
+        self.app.router.add_post("/api/system/bot-tokens", self.api_save_bot_tokens)
         self.app.router.add_get("/api/settings/payment", self.api_get_payment_settings)
         self.app.router.add_post("/api/settings/payment", self.api_save_payment_settings)
         self.app.router.add_post("/api/payment/tripay/callback", self.api_tripay_callback)
@@ -2126,12 +2130,139 @@ class Dashboard:
             },
         })
 
+    @staticmethod
+    def _mask_bot_token(tok: str) -> str:
+        s = (tok or "").strip()
+        if not s or ":" not in s:
+            return "Belum diisi / placeholder"
+        bot_id, secret = s.split(":", 1)
+        return f"{bot_id}:••••{secret[-4:]}" if len(secret) >= 4 else f"{bot_id}:••••"
+
+    @staticmethod
+    def _read_env_tokens() -> dict[str, str]:
+        from config.settings import ENV_PATH, ORDER_BOT_TOKEN, STOCK_BOT_TOKEN
+        vals = {"ORDER_BOT_TOKEN": ORDER_BOT_TOKEN, "STOCK_BOT_TOKEN": STOCK_BOT_TOKEN}
+        try:
+            if ENV_PATH.exists():
+                for line in ENV_PATH.read_text(encoding="utf-8-sig", errors="ignore").splitlines():
+                    s = line.strip()
+                    if not s or s.startswith("#") or "=" not in s:
+                        continue
+                    k, v = s.split("=", 1)
+                    k = k.strip()
+                    if k in vals:
+                        vals[k] = v.strip().strip('"').strip("'")
+        except Exception:
+            pass
+        return vals
+
+    async def api_get_bot_tokens(self, request):
+        vals = self._read_env_tokens()
+        order_tok = vals["ORDER_BOT_TOKEN"]
+        stock_tok = vals["STOCK_BOT_TOKEN"]
+        order_uname = await get_bot_username(self.order_bot, "heyalkstore_bot")
+        stock_uname = await get_bot_username(self.stock_bot, "heyalk_bot")
+        return web.json_response({
+            "stock_bot": {
+                "configured": bool(stock_tok and ":" in stock_tok and not stock_tok.startswith("STORED")),
+                "masked": self._mask_bot_token(stock_tok),
+                "online": self.stock_bot is not None,
+                "username": f"@{stock_uname}",
+            },
+            "order_bot": {
+                "configured": bool(order_tok and ":" in order_tok and not order_tok.startswith("STORED")),
+                "masked": self._mask_bot_token(order_tok),
+                "online": self.order_bot is not None,
+                "username": f"@{order_uname}",
+            },
+        })
+
+    async def _validate_telegram_token_live(self, token: str, label: str) -> tuple[bool, str, str]:
+        tok = (token or "").strip()
+        if not re.match(r"^\d{6,14}:[A-Za-z0-9_-]{25,60}$", tok):
+            return False, "", f"Format token {label} tidak valid (harus berbentuk 123456789:ABC... dari @BotFather)."
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as sess:
+                async with sess.get(f"https://api.telegram.org/bot{tok}/getMe") as resp:
+                    payload = await resp.json()
+                    if resp.status == 200 and payload.get("ok"):
+                        uname = payload.get("result", {}).get("username", "")
+                        return True, f"@{uname}" if uname else "OK", ""
+                    return False, "", f"Token {label} ditolak Telegram: {payload.get('description', resp.status)}"
+        except Exception as e:
+            return False, "", f"Gagal menghubungi API Telegram untuk {label}: {e}"
+
+    async def api_save_bot_tokens(self, request):
+        try:
+            data = await request.json()
+        except Exception:
+            return web.json_response({"error": "Invalid JSON"}, status=400)
+
+        new_stock = (data.get("stock_bot_token") or "").strip()
+        new_order = (data.get("order_bot_token") or "").strip()
+        if not new_stock and not new_order:
+            return web.json_response({"error": "Masukkan minimal 1 token bot baru untuk diperbarui."}, status=400)
+
+        verified = {}
+        if new_stock:
+            ok, uname, err = await self._validate_telegram_token_live(new_stock, "Bot Utama (STOCK_BOT_TOKEN)")
+            if not ok:
+                return web.json_response({"error": err}, status=400)
+            verified["STOCK_BOT_TOKEN"] = new_stock
+            verified["stock_username"] = uname
+
+        if new_order:
+            ok, uname, err = await self._validate_telegram_token_live(new_order, "Bot Store (ORDER_BOT_TOKEN)")
+            if not ok:
+                return web.json_response({"error": err}, status=400)
+            verified["ORDER_BOT_TOKEN"] = new_order
+            verified["order_username"] = uname
+
+        from config.settings import ENV_PATH
+        try:
+            existing = ENV_PATH.read_text(encoding="utf-8", errors="ignore").splitlines() if ENV_PATH.exists() else []
+            updated_lines = []
+            seen_keys = set()
+            for line in existing:
+                stripped = line.strip()
+                if stripped and not stripped.startswith("#") and "=" in stripped:
+                    k = stripped.split("=", 1)[0].strip()
+                    if k in verified:
+                        updated_lines.append(f"{k}={verified[k]}")
+                        seen_keys.add(k)
+                        continue
+                updated_lines.append(line)
+            for k in ("ORDER_BOT_TOKEN", "STOCK_BOT_TOKEN"):
+                if k in verified and k not in seen_keys:
+                    updated_lines.append(f"{k}={verified[k]}")
+            ENV_PATH.write_text("\n".join(updated_lines) + "\n", encoding="utf-8")
+        except Exception as e:
+            return web.json_response({"error": f"Gagal menulis config/.env: {e}"}, status=500)
+
+        # Schedule clean process restart so PM2 immediately reloads both bots online
+        async def _delayed_restart():
+            await asyncio.sleep(1.2)
+            os._exit(0)
+
+        asyncio.create_task(_delayed_restart())
+
+        return web.json_response({
+            "success": True,
+            "restarting": True,
+            "stock_username": verified.get("stock_username", ""),
+            "order_username": verified.get("order_username", ""),
+            "message": "Token tervalidasi & tersimpan! Server sedang restart otomatis (3 detik) agar bot langsung online...",
+        })
+
     async def api_save_channel_config(self, request):
         try:
             data = await request.json()
         except Exception:
             return web.json_response({"error": "Invalid JSON"}, status=400)
-        cfg = await save_channel_gate_config(self.db, data or {})
+        try:
+            cfg = await save_channel_gate_config(self.db, data or {})
+        except ValueError as ve:
+            return web.json_response({"error": str(ve)}, status=400)
         return web.json_response({"success": True, "config": cfg})
 
     async def api_check_channel_health(self, request):
@@ -2165,8 +2296,8 @@ class Dashboard:
                     "Klik tombol di bawah untuk langsung cek stok di bot ⚡"
                 ),
                 "free_claims": (
-                    "🎁 <b>EVENT KLAIM GRATIS MEMBER CHANNEL!</b>\n\n"
-                    "Khusus kamu yang sudah bergabung di <b>Channel Stok &amp; Promo Informasi</b>:\n"
+                    f"🎁 <b>EVENT KLAIM GRATIS MEMBER CHANNEL!</b>\n\n"
+                    f"Khusus kamu yang sudah bergabung di <b>{html.escape(cfg.get('channel_title') or DEFAULT_CHANNEL_TITLE)}</b>:\n"
                     "🎨 <b>Canva Pro Official Team</b> — GRATIS!\n"
                     "🎬 <b>CapCut Pro Premium</b> — GRATIS!\n\n"
                     "👉 Tekan tombol klaim di bawah sebelum kuota batch hari ini penuh!"
