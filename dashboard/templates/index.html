@@ -1517,87 +1517,26 @@
                         </div>
                     </div>
 
-                    <!-- Default Product Description Template Card -->
+                    <!-- Smart Product Description Auto-Refill Card (Sync with Bot Utama) -->
                     <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid rgba(16, 185, 129, 0.35); background: var(--aurora-card); border-radius: var(--radius-sm); padding: 18px 20px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--aurora-border); padding-bottom: 10px;">
                             <div>
                                 <h3 style="margin: 0; font-size: 15px; color: #34d399; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                                    📋 Deskripsi Default Semua Produk (Activation Link Template)
+                                    🤖 Smart Deskripsi Produk &amp; Auto-Refill Analyzer
                                 </h3>
                                 <p style="margin: 3px 0 0; font-size: 12px; color: var(--text-secondary);">
-                                    Atur template deskripsi default yang akan diterapkan ke SEMUA produk sekaligus (seperti DigitalCore Store). Mendukung emoji animasi Telegram!
+                                    Sistem otomatis mengisi deskripsi produk yang kosong/generik dari produk sejenis di katalog &amp; menyesuaikan tata letak baru Bot Store (Deskripsi polos + Kotak Harga/Stok/Status).
                                 </p>
                             </div>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" class="btn btn-sm btn-secondary" onclick="resetDefaultProductDesc()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Reset Template</button>
-                                <button type="button" class="btn btn-sm btn-accent" onclick="saveDefaultProductDesc()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Template</button>
-                            </div>
-                        </div>
-                        <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 12px; line-height: 1.5;">
-                            <b>💡 Seperti DigitalCore Store:</b> Setiap produk di DC Store memiliki deskripsi yang sama (☑️ Activation Link, ⚡ Instant Delivery, dll).
-                            Atur template di bawah lalu klik <b>"Terapkan ke Semua Produk"</b> untuk menyalin ke seluruh katalog sekaligus!<br>
-                            <b>Tip:</b> Tambahkan emoji animasi Telegram dengan format: <code>&lt;tg-emoji emoji-id="ID"&gt;⭐&lt;/tg-emoji&gt;</code>
-                        </div>
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
-                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('activation')">+ ☑️ Activation Link</button>
-                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('instant')">+ <svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Instant Delivery</button>
-                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('global')">+ Global Access</button>
-                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('guarantee')">+ <svg class="ui-ic" aria-hidden="true"><use href="#ic-shield-lock"/></svg> Official Guaranteed</button>
-                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('support')">+ 📩 24/7 Support</button>
-                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('anim_check')">+ Animasi Check</button>
-                        </div>
-                        <div>
-                            <label class="input-label">Template Deskripsi Default (satu baris per item, akan diterapkan ke semua produk):</label>
-                            <textarea id="default-product-desc-input" class="search-input" rows="8" style="width: 100%; font-family: monospace; font-size: 12.5px; line-height: 1.6; box-sizing: border-box;"
-                                      placeholder="☑️ Activation Link&#10;⚡ Instant Delivery&#10;🌐 Global Access&#10;🛡️ Official &amp; Guaranteed&#10;📩 24/7 Customer Support"></textarea>
-                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-                                💡 Satu baris per item deskripsi. Mendukung emoji biasa dan <code>&lt;tg-emoji&gt;</code> animasi Telegram.
-                            </div>
-                        </div>
-                        <div style="margin-top: 14px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
-                            <button type="button" class="btn btn-secondary" onclick="saveDefaultProductDesc()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Template Saja</button>
-                            <button type="button" class="btn btn-accent" onclick="applyDefaultDescToAllProducts()" >
-                                🚀 Terapkan ke Semua Produk Sekaligus
+                            <button type="button" class="btn btn-sm btn-accent" id="btn-auto-refill-desc" onclick="runAutoRefillDescriptions()">
+                                <svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Auto-Refill Deskripsi Kosong Sekarang
                             </button>
                         </div>
-                    </div>
-
-                    <!-- Duplikat Fitur / Ikon ke Semua Produk Card -->
-                    <div class="card settings-subcard" style="margin-top: 16px; border: 1px solid var(--aurora-border); background: var(--aurora-card); border-radius: var(--radius-sm); padding: 18px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--aurora-border); padding-bottom: 10px;">
-                            <div>
-                                <h3 style="margin: 0; font-size: 15px; color: #f472b6; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                                    🔁 Duplikat Ikon &amp; Fitur ke Semua Produk
-                                </h3>
-                                <p style="margin: 3px 0 0; font-size: 12px; color: var(--text-secondary);">
-                                    Salin template fitur/ikon (badge blockquote) dari satu produk ke SEMUA produk lain. Deskripsi khusus masing-masing produk TETAP AMAN.
-                                </p>
-                            </div>
-                            <button type="button" class="btn btn-sm btn-accent" onclick="applyFeaturesTemplateFromSettings()" >
-                                🚀 Terapkan Fitur
-                            </button>
-                        </div>
-                        <div style="background: rgba(236, 72, 153, 0.1); border: 1px solid rgba(236, 72, 153, 0.2); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 12px; line-height: 1.5;">
-                            <b>ℹ️ Features vs Description:</b><br>
-                            • <b>Features (Fitur)</b> = Badge ikon yang muncul dalam kotak blockquote di Telegram (💎 100% Legal, ⚡ Pengiriman Kilat, dst)<br>
-                            • <b>Description (Deskripsi)</b> = Teks spesifikasi detail di bawahnya (activation link, terms, dll)<br>
-                            Fungsi ini hanya menyalin <b>Features</b>, BUKAN deskripsi!
-                        </div>
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
-                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('💎 100% Legal &amp; Private: Bergaransi resmi')">+ Legal</button>
-                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('⚡ Pengiriman Kilat: Data dikirim otomatis')">+ <svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Kilat</button>
-                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('🌐 Akses Global: Tanpa VPN, multi-device')">+ Global</button>
-                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('🛡️ Amanah &amp; Terpercaya: Support 24/7')">+ <svg class="ui-ic" aria-hidden="true"><use href="#ic-shield-lock"/></svg> Amanah</button>
-                        </div>
-                        <div>
-                            <label class="input-label">Template Fitur (satu baris per fitur, akan disalin ke semua produk):</label>
-                            <textarea id="settings-features-template" class="search-input" rows="6" style="width: 100%; font-family: monospace; font-size: 12.5px; line-height: 1.6; box-sizing: border-box;"
-                                      placeholder="💎 100% Legal &amp; Private: Bergaransi resmi selama masa aktif&#10;⚡ Pengiriman Kilat: Data akun langsung dikirim otomatis&#10;🌐 Akses Global Bebas IP: Tanpa VPN &amp; support multi-device&#10;🛡️ Amanah &amp; Terpercaya: Layanan bantuan customer support 24/7"></textarea>
-                        </div>
-                        <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
-                            <button type="button" class="btn btn-accent" onclick="applyFeaturesTemplateFromSettings()" >
-                                🚀 Salin Fitur ke Semua Produk (Deskripsi Tetap Aman)
-                            </button>
+                        <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 10px 14px; font-size: 12px; line-height: 1.55;">
+                            <b>✨ Sinkron dengan Bot Utama &amp; Bot Store:</b><br>
+                            • Template fitur generik (<i>"100% Legal..."</i>) dan tabel <i>Harga Grosir</i> sudah dihapus dari kartu produk.<br>
+                            • Detail produk kini menampilkan <b>Deskripsi Produk (teks bersih)</b>, lalu kotak <b>Harga, Stok, Status &amp; Pengiriman</b>, serta <b>Qty Stepper (➖/➕)</b>.<br>
+                            • Notifikasi stok ke Channel berjalan otomatis setiap ada <b>5 produk berubah</b> (maksimal 5 produk per pesan) dilengkapi tombol <b>⚡ Order Cepat (1–5)</b> &amp; <b>🎁 Claim Canva Pro Gratis</b>.
                         </div>
                     </div>
 
@@ -3420,7 +3359,8 @@
                             <span style="font-size: 10px; color: var(--text-muted);">Format bullet poin •</span>
                         </div>
                         <div style="display: flex; gap: 5px; margin-bottom: 6px; flex-wrap: wrap;">
-                            <button type="button" class="quick-btn" style="background: rgba(34, 197, 94, 0.25); border: 1px solid rgba(34, 197, 94, 0.6); color: #86efac; font-weight: 700;" onclick="resetCurrentProductDescriptionToSupplier()" title="Kembalikan deskripsi produk ini ke deskripsi asli supplier"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Restore Deskripsi Supplier (Default)</button>
+                            <button type="button" class="quick-btn" style="background: rgba(59, 130, 246, 0.25); border: 1px solid rgba(59, 130, 246, 0.6); color: #93c5fd; font-weight: 700;" id="btn-autogen-prod-desc" onclick="autoGenCurrentProductDescription()" title="Generate deskripsi otomatis dari produk sejenis di database">🤖 Auto-Generate dari Produk Sejenis</button>
+                            <button type="button" class="quick-btn" style="background: rgba(34, 197, 94, 0.25); border: 1px solid rgba(34, 197, 94, 0.6); color: #86efac; font-weight: 700;" onclick="resetCurrentProductDescriptionToSupplier()" title="Kembalikan deskripsi produk ini ke deskripsi asli supplier"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Restore Deskripsi Supplier</button>
                             <button type="button" class="quick-btn pos" onclick="insertDescBullet('• High quality, you can hold it')">+ • High Quality</button>
                             <button type="button" class="quick-btn pos" onclick="insertDescBullet('• No payment method required for activation')">+ • No Card Req</button>
                             <button type="button" class="quick-btn pos" onclick="insertDescBullet('• 5TB cloud storage included')">+ • 5TB Cloud</button>
@@ -3458,33 +3398,27 @@
                     </div>
                     <div class="tg-message-card" style="margin: 0; min-height: 380px;">
                         <div class="tg-msg-title" id="live-tg-title">📦 <b>Nama Produk</b></div>
-                        <div class="tg-msg-pricing">
-                            <div>💲 <b>Harga / Price:</b> <span class="tg-price-idr" id="live-tg-price-idr">Rp 0</span> <small id="live-tg-price-usd">($0.00 USD)</small></div>
-                            <div>📦 <b>Stok / Stock:</b> <span id="live-tg-stock" class="text-green">0 unit</span></div>
+                        <div style="font-size:12px; color:#cbd5e1; margin: 6px 0 8px;">🛍️ <b>INFORMASI PRODUK</b></div>
+
+                        <div class="tg-desc-box" id="live-tg-desc" style="background:transparent; border:none; padding:0; margin-bottom:10px; color:#e2e8f0;">
+                            • Deskripsi produk tampil bersih sebagai teks biasa...
                         </div>
 
-                        <div class="tg-wholesale-box" id="live-tg-wholesale" style="display: none;">
-                            <div class="tg-wholesale-title">📊 Harga Grosir (Wholesale):</div>
-                            <div id="live-tg-wholesale-lines"></div>
+                        <div class="tg-feature-quote" id="live-tg-info-box" style="margin-bottom:10px;">
+                            <div>💰 Harga: <b id="live-tg-price-idr">Rp 0</b> <small id="live-tg-price-usd">($0.00)</small></div>
+                            <div>📦 Stok: <b id="live-tg-stock" class="text-green">0</b></div>
+                            <div>📊 Status: <b id="live-tg-status">✅ READY STOCK</b></div>
+                            <div>⚡ <b>Pengiriman Otomatis Instan</b></div>
                         </div>
 
-                        <div class="tg-feature-quote" id="live-tg-features">
-                            ☑️ Activation Link<br>
-                            ⚡ Instant Delivery<br>
-                            🌐 Global
+                        <div style="font-size:12px; color:#e2e8f0; margin-bottom:10px; line-height:1.5;">
+                            <div id="live-tg-summary-name">📦 <b>Nama Produk</b></div>
+                            <div>🧮 Jumlah: <b>1</b></div>
+                            <div>💳 Total: <b id="live-tg-total-idr">Rp 0</b></div>
                         </div>
-
-                        <div class="tg-desc-box" id="live-tg-desc">
-                            • High quality, you can hold it<br>
-                            • No payment method required for activation<br>
-                            • 5TB cloud storage included<br>
-                            • Must be redeemed within 24h of purchase
-                        </div>
-
-                        <div class="tg-footer-note" id="live-tg-footer-note">⚡ <i>Dikirim otomatis via bot segera setelah pembayaran.</i></div>
 
                         <div class="tg-mock-button" id="live-tg-btn">
-                            🛍️ Beli Sekarang (<span id="live-btn-price">Rp 0</span>)
+                            ⚡ Beli Sekarang (<span id="live-btn-price">Rp 0</span>)
                         </div>
 
                         <div class="mobile-preview-actions" style="display: none; gap: 8px; margin-top: 12px;">

@@ -916,10 +916,10 @@ def build_broadcast_cta_keyboard(
     product_id: Optional[int] = None,
     canva_enabled: bool = True,
     capcut_enabled: bool = True,
-    canva_label: str = "🎨 Canva Pro Gratis",
-    capcut_label: str = "🎬 CapCut Pro Gratis",
+    canva_label: str = "🎁 Claim Canva Pro Gratis",
+    capcut_label: str = "🎬 Claim CapCut Pro Gratis",
 ) -> Optional[InlineKeyboardMarkup]:
-    """Build deep-linked inline CTA buttons attached below channel broadcasts."""
+    """Build deep-linked inline CTA buttons attached below channel broadcasts (without exposing @bot username)."""
     uname = (store_bot_username or DEFAULT_ORDER_BOT_USERNAME).lstrip("@").strip()
     if uname.lower() == DEFAULT_STOCK_BOT_USERNAME.lower():
         uname = DEFAULT_ORDER_BOT_USERNAME
@@ -931,19 +931,20 @@ def build_broadcast_cta_keyboard(
 
     if mode == "store_only":
         return InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=f"🛍️ Buka Katalog Lengkap @{uname}", url=base_url)],
+            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
         ])
 
+    canva_btn_txt = "🎁 Claim Canva Pro Gratis"
     promo_row: list[InlineKeyboardButton] = []
     if canva_enabled:
-        promo_row.append(InlineKeyboardButton(text=canva_label[:48], url=f"{base_url}?start=canva"))
+        promo_row.append(InlineKeyboardButton(text=canva_btn_txt, url=f"{base_url}?start=canva"))
     if capcut_enabled:
         promo_row.append(InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut"))
 
     if mode == "product" and product_id:
         second_row = [InlineKeyboardButton(text="🛍️ Lihat Katalog", url=base_url)]
         if canva_enabled:
-            second_row.append(InlineKeyboardButton(text="🎁 Klaim Canva Gratis", url=f"{base_url}?start=canva"))
+            second_row.append(InlineKeyboardButton(text=canva_btn_txt, url=f"{base_url}?start=canva"))
         elif capcut_enabled:
             second_row.append(InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut"))
         rows = [
@@ -952,26 +953,66 @@ def build_broadcast_cta_keyboard(
         ]
     elif mode == "canva":
         rows = [
-            [InlineKeyboardButton(text=canva_label[:48], url=f"{base_url}?start=canva")],
-            [InlineKeyboardButton(text=f"🛍️ Belanja di @{uname}", url=base_url)],
+            [InlineKeyboardButton(text=canva_btn_txt, url=f"{base_url}?start=canva")],
+            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
         ]
     elif mode == "capcut":
         rows = [
             [InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut")],
-            [InlineKeyboardButton(text=f"🛍️ Belanja di @{uname}", url=base_url)],
+            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
         ]
     elif mode == "all_promos":
         rows = []
         if promo_row:
             rows.append(promo_row)
-        rows.append([InlineKeyboardButton(text=f"🛍️ Buka Katalog Lengkap @{uname}", url=base_url)])
+        rows.append([InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)])
     else:
         rows = [
-            [InlineKeyboardButton(text=f"🛍️ Belanja Otomatis di @{uname}", url=base_url)],
+            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
         ]
         if promo_row:
             rows.append(promo_row)
 
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def build_stock_batch_channel_keyboard(
+    batch_id: str,
+    items: list[dict[str, Any]],
+    store_bot_username: str = DEFAULT_ORDER_BOT_USERNAME,
+    canva_enabled: bool = True,
+    expanded: bool = False,
+) -> InlineKeyboardMarkup:
+    """
+    Build interactive channel keyboard for 5-product stock notifications:
+    - Collapsed: [ ⚡ Order Cepat ] + [ 🎁 Claim Canva Pro Gratis ] / [ 🛍️ Buka Katalog ]
+    - Expanded:  [ 1 ] [ 2 ] [ 3 ] [ 4 ] [ 5 ] (deep links to each product) + [ 🔼 Tutup ]
+    """
+    uname = (store_bot_username or DEFAULT_ORDER_BOT_USERNAME).lstrip("@").strip()
+    if uname.lower() == DEFAULT_STOCK_BOT_USERNAME.lower():
+        uname = DEFAULT_ORDER_BOT_USERNAME
+    base_url = f"https://t.me/{uname}"
+
+    rows: list[list[InlineKeyboardButton]] = []
+    if expanded and items:
+        num_row: list[InlineKeyboardButton] = []
+        for idx, it in enumerate(items[:5], start=1):
+            pid = it.get("product_id") or it.get("id")
+            if pid:
+                num_row.append(
+                    InlineKeyboardButton(text=str(idx), url=f"{base_url}?start=prod_{int(pid)}")
+                )
+        if num_row:
+            rows.append(num_row)
+        rows.append([InlineKeyboardButton(text="🔼 Tutup Pilihan Order Cepat", callback_data=f"ch_qo_close:{batch_id}")])
+    else:
+        rows.append([InlineKeyboardButton(text="⚡ Order Cepat (Pilih 1–5)", callback_data=f"ch_qo:{batch_id}")])
+
+    footer_row: list[InlineKeyboardButton] = []
+    if canva_enabled:
+        footer_row.append(InlineKeyboardButton(text="🎁 Claim Canva Pro Gratis", url=f"{base_url}?start=canva"))
+    footer_row.append(InlineKeyboardButton(text="🛍️ Buka Katalog", url=base_url))
+    rows.append(footer_row)
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -1045,51 +1086,57 @@ async def build_auto_stock_promo_broadcast(
     now_str = get_wib_now().strftime("%d/%m/%Y • %H:%M WIB")
     lines = [
         "📦 <b>UPDATE STOK READY HEYALK STORE</b>",
-        "━━━━━━━━━━━━━━━━━━━━",
+        "",
     ]
 
-    if ready_prods:
-        lines.append(f"🔥 <b>{len(ready_prods)} Varian Produk Ready</b> (Total <b>{total_units:,} unit</b> siap kirim instan 24/7):\n")
-        for p in ready_prods[:10]:
+    top_prods = ready_prods[:5]
+    if top_prods:
+        item_blocks = []
+        for idx, p in enumerate(top_prods, start=1):
             idr_price = int(round(p.our_price * usd_rate))
             idr_str = f"Rp {idr_price:,}".replace(",", ".")
-            stock_badge = "⚡" if p.stock >= 10 else "⏳"
-            lines.append(
-                f"• <b>{html.escape(p.name[:42])}</b> — <b>{idr_str}</b> "
-                f"<i>({stock_badge} Stok: {p.stock})</i>"
+            item_blocks.append(
+                f"<b>{idx}. {html.escape(p.name[:44])}</b>\n"
+                f"Stok: <b>{p.stock}</b>  •  <b>{idr_str}</b>"
             )
-        if len(ready_prods) > 10:
-            lines.append(f"<i>...dan {len(ready_prods) - 10} produk digital premium lainnya di katalog!</i>")
+        lines.append("<blockquote>" + "\n\n".join(item_blocks) + "</blockquote>")
     else:
-        lines.append("📦 <i>Stok produk sedang disinkronkan secara otomatis. Cek katalog bot untuk detail terbaru!</i>")
+        lines.append("<i>Stok produk sedang disinkronkan secara otomatis.</i>")
 
     promo_flags = await get_promo_cta_flags(db)
     canva_on = promo_flags["canva_enabled"]
     capcut_on = promo_flags["capcut_enabled"]
-    capcut_title = promo_flags["capcut_title"]
-    capcut_sub = promo_flags["capcut_subtitle"]
-
-    promo_lines = []
-    if canva_on:
-        promo_lines.append("🎨 <b>Canva Pro Gratis</b> (Official Team Invite)")
-    if capcut_on:
-        promo_lines.append(f"🎁 <b>{html.escape(capcut_title)} Gratis</b> ({html.escape(capcut_sub)})")
-    if promo_lines:
-        lines.append("")
-        lines.append("🎁 <b>PROMO GRATIS KHUSUS MEMBER CHANNEL:</b>")
-        lines.extend(f"• {pl}" for pl in promo_lines)
 
     lines.append("")
-    lines.append(f"🕒 <i>Update: {html.escape(now_str)}</i>")
+    lines.append(f"<i>Update: {html.escape(now_str)}</i>")
 
-    kb = build_broadcast_cta_keyboard(
-        "all_promos" if (canva_on or capcut_on) else "store_only",
-        store_bot_username,
-        canva_enabled=canva_on,
-        capcut_enabled=capcut_on,
-        canva_label=promo_flags["canva_label"],
-        capcut_label=promo_flags["capcut_label"],
-    )
+    batch_items = [{"product_id": p.id, "name": p.name} for p in top_prods]
+    if batch_items:
+        import json
+        batch_id = f"auto_{int(get_wib_now().timestamp())}"
+        try:
+            await db.set_setting(
+                f"stk_batch_{batch_id}",
+                json.dumps({"batch_id": batch_id, "items": batch_items}),
+            )
+        except Exception:
+            pass
+        kb = build_stock_batch_channel_keyboard(
+            batch_id=batch_id,
+            items=batch_items,
+            store_bot_username=store_bot_username,
+            canva_enabled=canva_on,
+            expanded=False,
+        )
+    else:
+        kb = build_broadcast_cta_keyboard(
+            "all_promos" if (canva_on or capcut_on) else "store_only",
+            store_bot_username,
+            canva_enabled=canva_on,
+            capcut_enabled=capcut_on,
+            canva_label=promo_flags["canva_label"],
+            capcut_label=promo_flags["capcut_label"],
+        )
     return "\n".join(lines), kb
 
 

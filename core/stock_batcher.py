@@ -137,17 +137,19 @@ class StockBatchManager:
                     last_updated=now_str,
                 )
 
+        active_count = sum(1 for it in self.pending_items.values() if it.diff != 0)
         logger.info(
-            f"StockBatchManager: buffer updated, {len(self.pending_items)} distinct items buffered."
+            f"StockBatchManager: buffer updated, {active_count} changed item(s) buffered (threshold=5)."
         )
 
-        # Trigger debounced dispatch: fires 15 seconds after sync updates finish
-        try:
-            if self._debounce_task and not self._debounce_task.done():
-                self._debounce_task.cancel()
-            self._debounce_task = asyncio.create_task(self._debounced_dispatch(delay=15.0))
-        except Exception as deb_err:
-            logger.debug(f"Could not schedule debounced dispatch: {deb_err}")
+        # Trigger debounced dispatch ONLY when at least 5 distinct products have changed
+        if active_count >= 5:
+            try:
+                if self._debounce_task and not self._debounce_task.done():
+                    self._debounce_task.cancel()
+                self._debounce_task = asyncio.create_task(self._debounced_dispatch(delay=5.0))
+            except Exception as deb_err:
+                logger.debug(f"Could not schedule debounced dispatch: {deb_err}")
 
     async def _debounced_dispatch(self, delay: float = 15.0):
         try:
@@ -181,19 +183,27 @@ class StockBatchManager:
         # Filter items where net diff != 0
         active_items = [item for item in self.pending_items.values() if item.diff != 0]
 
-        if not active_items and not force:
-            # No changes during this window, just roll over the start time
+        if not active_items:
             self.window_start_time = end_time
             self.pending_items.clear()
+            return None
+
+        # Unless forced (manual sync), wait until at least 5 changed products have accumulated
+        if not force and len(active_items) < 5:
+            logger.info(
+                f"StockBatchManager: holding {len(active_items)} changed item(s) in buffer until threshold (5) is reached."
+            )
             return None
 
         # Sort: Restocks (diff > 0) descending first, then reductions (diff < 0) ascending
         active_items.sort(key=lambda x: (-1 if x.diff > 0 else 1, -abs(x.diff)))
 
+        # Cap each notification to maximum 5 products; keep overflow in buffer for the next 5-product batch
+        batch_items = active_items[:5]
+        overflow_items = active_items[5:]
+
         interval_min = max(1, self.interval_seconds // 60)
         elapsed_sec = (end_time - start_time).total_seconds()
-        # If elapsed time is too short (e.g. debounced dispatch right after sync),
-        # reflect the configured interval as the time range so it accurately matches the sync window.
         if elapsed_sec < (self.interval_seconds * 0.7):
             effective_start = end_time - timedelta(seconds=self.interval_seconds)
             start_time_str = effective_start.strftime("%H:%M:%S")
@@ -208,20 +218,19 @@ class StockBatchManager:
             "start_time": start_time_str,
             "end_time": end_time_str,
             "interval_minutes": interval_min,
-            "items": [asdict(item) for item in active_items],
-            "total_items": len(active_items),
-            "total_plus": sum(item.diff for item in active_items if item.diff > 0),
-            "total_minus": sum(item.diff for item in active_items if item.diff < 0),
+            "items": [asdict(item) for item in batch_items],
+            "total_items": len(batch_items),
+            "total_plus": sum(item.diff for item in batch_items if item.diff > 0),
+            "total_minus": sum(item.diff for item in batch_items if item.diff < 0),
         }
 
         # Cache in memory
         self.recent_batches[batch_id] = batch_data
-        # Prune old batches if > 50
         if len(self.recent_batches) > 50:
             oldest_key = next(iter(self.recent_batches))
             del self.recent_batches[oldest_key]
 
-        # Persist to database so pagination works even after bot restarts
+        # Persist to database so Quick-Order 1-5 & pagination work even after restarts
         if self.db:
             try:
                 import json
@@ -229,8 +238,10 @@ class StockBatchManager:
             except Exception as e:
                 logger.debug(f"Could not persist batch to db: {e}")
 
-        # Reset window
+        # Reset window and retain only overflow items (if any >= 5 remain, next sync/check picks them up)
         self.pending_items.clear()
+        for ov in overflow_items:
+            self.pending_items[ov.product_id] = ov
         self.window_start_time = end_time
 
         # 1. Dispatch Page 1 to admin bot (bot utama)
@@ -288,29 +299,48 @@ class StockBatchManager:
             except Exception as e:
                 logger.warning(f"Failed to send store stock batch to admin in Store Bot: {e}")
 
-        # 2b. Send to Store Channel (Channel Stok & Promo Informasi) if configured and active
+        # 2b. Send to Store Channel (Channel Stok & Promo Informasi) with Quick Order 1-5 CTA
         if self.db and (self.bot or self.store_bot):
             try:
-                from core.channel_gate import get_channel_gate_config, send_rich_channel_broadcast
+                from core.channel_gate import (
+                    get_channel_gate_config,
+                    get_promo_cta_flags,
+                    resolve_store_bot_username,
+                    build_stock_batch_channel_keyboard,
+                    append_broadcast_history,
+                )
                 gate_cfg = await get_channel_gate_config(self.db)
                 if gate_cfg.get("is_configured"):
-                    res = await send_rich_channel_broadcast(
-                        self.db,
-                        text=store_text,
-                        order_bot=self.store_bot,
-                        stock_bot=self.bot,
-                        cta_mode="store_only",
-                        pin_message=False,
-                        wrap_header=False,
-                        content_is_html=True,
+                    store_uname = await resolve_store_bot_username(
+                        self.db, order_bot=self.store_bot, stock_bot=self.bot
                     )
-                    if res.get("success"):
-                        logger.info(
-                            f"Dispatched store stock update #{batch_id} to channel "
-                            f"{res.get('channel')} via {res.get('bot_used')}."
+                    promo_flags = await get_promo_cta_flags(self.db)
+                    ch_kb = build_stock_batch_channel_keyboard(
+                        batch_id=batch_id,
+                        items=batch_data.get("items", []),
+                        store_bot_username=store_uname,
+                        canva_enabled=promo_flags.get("canva_enabled", True),
+                        expanded=False,
+                    )
+                    target_ch = gate_cfg["channel_target"]
+                    pref = gate_cfg.get("preferred_bot", "stock_bot")
+                    sender = (self.bot if pref == "stock_bot" else self.store_bot) or self.bot or self.store_bot
+                    sent = await sender.send_message(
+                        target_ch,
+                        store_text,
+                        reply_markup=ch_kb,
+                        parse_mode=ParseMode.HTML,
+                        disable_web_page_preview=True,
+                    )
+                    if sent:
+                        await append_broadcast_history(
+                            self.db,
+                            channel=str(target_ch),
+                            bot_used="Bot Utama Admin" if sender == self.bot else "Bot Store",
+                            snippet=store_text,
+                            cta_mode="quick_order_5",
                         )
-                    else:
-                        logger.warning(f"Could not dispatch store batch to channel: {res.get('error')}")
+                        logger.info(f"Dispatched 5-item stock update #{batch_id} to channel {target_ch}.")
             except Exception as e:
                 logger.debug(f"Could not dispatch store batch to channel: {e}")
 
@@ -421,38 +451,21 @@ class StockBatchManager:
 
     def format_store_page(self, batch_data: dict, page: int = 1, per_page: int = 5, usd_rate: float = 18082.0) -> Tuple[str, InlineKeyboardMarkup]:
         """
-        Store Bot / Customer-facing paginated stock update & restock recap.
-        Features the same structured recap as admin bot, with store prices in IDR
-        and direct catalog store buttons (NO supplier confidential details).
+        Clean, minimal-icon HTML stock update (max 5 products) for Channel Stok & Promo Informasi.
+        Uses only 1 header icon and a structured HTML <blockquote> for effortless scanning.
         """
-        items = batch_data.get("items", [])
-        total_items = len(items)
-        total_pages = max(1, math.ceil(total_items / per_page))
-        page = max(1, min(page, total_pages))
-
-        start_idx = (page - 1) * per_page
-        end_idx = start_idx + per_page
-        page_items = items[start_idx:end_idx]
-
-        start_time_str = batch_data.get("start_time", "-")
+        items = batch_data.get("items", [])[:5]
         end_time_str = batch_data.get("end_time", "-")
-        interval_min = batch_data.get("interval_minutes") or max(1, self.interval_seconds // 60)
-        total_plus = batch_data.get("total_plus", 0)
-        total_minus = batch_data.get("total_minus", 0)
 
         lines = [
-            f"📦 <b>UPDATE STOK HEYALK STORE</b>",
-            f"━━━━━━━━━━━━━━━━━━━━",
+            "📦 <b>UPDATE STOK HEYALK STORE</b>",
             "",
         ]
 
-        number_emojis = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣"]
-
-        for i, it in enumerate(page_items):
-            num = number_emojis[i] if i < len(number_emojis) else f"#{start_idx + i + 1}"
-            emoji = it.get("emoji") or "📦"
+        item_blocks = []
+        for idx, it in enumerate(items, start=1):
             p_name = html.escape(str(it.get("name", "Unknown")))
-            dur = f" • {html.escape(it.get('duration'))}" if it.get("duration") else ""
+            dur = f" ({html.escape(it.get('duration'))})" if it.get("duration") else ""
             our_p = float(it.get("our_price", 0.0))
             price_idr = int(math.ceil(our_p * usd_rate / 1000.0) * 1000) if our_p > 0 else 0
             idr_str = f"Rp {price_idr:,}".replace(",", ".")
@@ -462,47 +475,29 @@ class StockBatchManager:
             diff = it.get("diff", 0)
 
             if diff > 0:
-                icon_st = "🟢"
                 diff_label = f"+{diff} Restock"
             elif new_stk == 0:
-                icon_st = "🔴"
-                diff_label = f"Stok Habis"
+                diff_label = "Habis"
             else:
-                icon_st = "⚡"
-                diff_label = f"{diff} unit"
+                diff_label = f"{diff}"
 
-            lines.append(
-                f"{num} {emoji} <b>{p_name}{dur}</b>\n"
-                f"   🔄 Stok: {old_stk} ➜ <b>{new_stk}</b> ({diff_label}) {icon_st}\n"
-                f"   💰 Harga: <b>{idr_str}</b>\n"
+            item_blocks.append(
+                f"<b>{idx}. {p_name}{dur}</b>\n"
+                f"Stok: {old_stk} → <b>{new_stk}</b> <i>({diff_label})</i>  •  <b>{idr_str}</b>"
             )
 
-        lines.append(f"🕒 <i>Update: {html.escape(end_time_str)}</i>")
+        if item_blocks:
+            lines.append("<blockquote>" + "\n\n".join(item_blocks) + "</blockquote>")
+        else:
+            lines.append("<i>Belum ada perubahan stok terbaru.</i>")
 
-        # Build Pagination Keyboard
-        buttons = []
-        batch_id = batch_data.get("batch_id", "")
+        lines.append("")
+        lines.append(f"<i>Update: {html.escape(end_time_str)}</i>")
 
-        if total_pages > 1:
-            nav_row = []
-            if page > 1:
-                nav_row.append(InlineKeyboardButton(text="⬅️ Sebelumnya", callback_data=f"store_stk_pg:{batch_id}:{page - 1}"))
-            else:
-                nav_row.append(InlineKeyboardButton(text="⏹️ Awal", callback_data="store_stk_pg:noop"))
-
-            nav_row.append(InlineKeyboardButton(text=f"📌 {page}/{total_pages}", callback_data="store_stk_pg:noop"))
-
-            if page < total_pages:
-                nav_row.append(InlineKeyboardButton(text="Selanjutnya ➡️", callback_data=f"store_stk_pg:{batch_id}:{page + 1}"))
-            else:
-                nav_row.append(InlineKeyboardButton(text="⏹️ Akhir", callback_data="store_stk_pg:noop"))
-
-            buttons.append(nav_row)
-
-        buttons.append([
-            InlineKeyboardButton(text="🛍️ Buka Katalog Toko", callback_data="menu:browse"),
+        buttons = [[
+            InlineKeyboardButton(text="🛍️ Buka Katalog", callback_data="menu:browse"),
             InlineKeyboardButton(text="📦 Pesanan Saya", callback_data="menu:orders"),
-        ])
+        ]]
 
         return "\n".join(lines), InlineKeyboardMarkup(inline_keyboard=buttons)
 

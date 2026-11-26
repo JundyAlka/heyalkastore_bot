@@ -190,6 +190,8 @@ class Dashboard:
         self.app.router.add_post("/api/product/{id}/full", self.api_save_product_full)
         self.app.router.add_post("/api/product/{id}/reset-name", self.api_reset_product_name)
         self.app.router.add_post("/api/product/{id}/reset-description", self.api_reset_product_description)
+        self.app.router.add_post("/api/product/{id}/autogen-description", self.api_autogen_product_description)
+        self.app.router.add_post("/api/products/auto-refill-descriptions", self.api_auto_refill_descriptions)
         self.app.router.add_post("/api/products/reset-all-supplier-descriptions", self.api_reset_all_supplier_descriptions)
         self.app.router.add_post("/api/products/auto-fix-icons", self.api_auto_fix_icons)
         self.app.router.add_post("/api/products/custom/add", self.api_create_custom_product)
@@ -3017,6 +3019,37 @@ class Dashboard:
             "preset": preset,
             "custom_pins": custom_pins,
             "in_stock_first": in_stock_first,
+        })
+
+    async def api_auto_refill_descriptions(self, request):
+        """Scan and auto-refill missing/generic product descriptions from matching sibling products."""
+        from core.description_refill import auto_refill_missing_descriptions
+        updated = await auto_refill_missing_descriptions(
+            self.db, stock_bot=self.stock_bot, admin_user_id=ADMIN_USER_ID
+        )
+        return web.json_response({
+            "success": True,
+            "updated_count": len(updated),
+            "updated": updated,
+            "message": (
+                f"Berhasil melengkapi {len(updated)} deskripsi produk otomatis!"
+                if updated else "Semua produk aktif sudah memiliki deskripsi yang rapi."
+            ),
+        })
+
+    async def api_autogen_product_description(self, request):
+        """On-demand regenerate description for a specific product from matching siblings."""
+        prod_id = int(request.match_info["id"])
+        from core.description_refill import regenerate_product_description_from_siblings
+        res = await regenerate_product_description_from_siblings(self.db, prod_id)
+        if not res.get("success"):
+            return web.json_response({"error": res.get("error", "Gagal auto-generate")}, status=400)
+        return web.json_response({
+            "success": True,
+            "product_id": prod_id,
+            "description": res["new_desc"],
+            "source": res["source"],
+            "message": f"Deskripsi berhasil di-generate dari {res['source']}!",
         })
 
     async def api_apply_default_desc_all(self, request):

@@ -5473,6 +5473,46 @@ async def send_stock_update(bot: Bot, supplier_name: str, changes: list[dict]):
     stock_batch_manager.add_changes(changes)
 
 
+@router.callback_query(F.data.startswith("ch_qo:"))
+@router.callback_query(F.data.startswith("ch_qo_close:"))
+async def cb_channel_quick_order_toggle(callback: CallbackQuery):
+    """Toggle 1-5 numbered Quick Order buttons on a Channel stock notification post."""
+    parts = callback.data.split(":", 1)
+    action = parts[0]
+    batch_id = parts[1] if len(parts) > 1 else ""
+    if not batch_id:
+        await callback.answer()
+        return
+
+    from core.stock_batcher import stock_batch_manager
+    from core.channel_gate import (
+        build_stock_batch_channel_keyboard,
+        get_promo_cta_flags,
+        resolve_store_bot_username,
+    )
+
+    batch_data = await stock_batch_manager.get_batch(batch_id)
+    if not batch_data:
+        await callback.answer("⚠️ Data batch stok ini sudah kadaluarsa.", show_alert=False)
+        return
+
+    expanded = (action == "ch_qo")
+    store_uname = await resolve_store_bot_username(db, order_bot=order_bot, stock_bot=callback.bot)
+    promo_flags = await get_promo_cta_flags(db)
+    new_kb = build_stock_batch_channel_keyboard(
+        batch_id=batch_id,
+        items=batch_data.get("items", []),
+        store_bot_username=store_uname,
+        canva_enabled=promo_flags.get("canva_enabled", True),
+        expanded=expanded,
+    )
+    try:
+        await callback.message.edit_reply_markup(reply_markup=new_kb)
+    except Exception as e:
+        logger.debug(f"Channel quick order markup toggle failed: {e}")
+    await callback.answer("Pilih nomor 1–5 untuk langsung membuka produk di Bot Store!" if expanded else "")
+
+
 @router.callback_query(F.data.startswith("stk_pg:"))
 async def cb_stock_batch_page(callback: CallbackQuery):
     """Handle 5-item pagination navigation for stock update batches."""

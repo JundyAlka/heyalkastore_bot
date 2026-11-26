@@ -2514,47 +2514,25 @@ function updateEditLivePreview() {
 
     if (liveTitle) liveTitle.innerHTML = `${formatPreviewLine(emoji)} <b>${escapeHtml(name)}${escapeHtml(durStr)}</b>`;
     if (livePriceIdr) livePriceIdr.textContent = `Rp ${priceIdr.toLocaleString('id-ID')}`;
-    if (livePriceUsd) livePriceUsd.textContent = `($${priceUsd.toFixed(2)} USD)`;
+    if (livePriceUsd) livePriceUsd.textContent = `($${priceUsd.toFixed(2)})`;
     if (liveStock) {
-        liveStock.textContent = stock > 0 ? `${stock} unit` : '0 (Habis)';
+        liveStock.textContent = stock > 0 ? `${stock}` : '0 (Habis)';
         liveStock.className = stock > 0 ? 'text-green' : 'text-red';
     }
-
-    // Live Wholesale Pricing preview updating in real-time based on selling price
-    const liveWs = document.getElementById('live-tg-wholesale');
-    const liveWsLines = document.getElementById('live-tg-wholesale-lines');
-    if (liveWs && liveWsLines) {
-        let wsHtml = '';
-        const baseSupp = Math.max(0.01, costUsd || 1);
-        const tiers = (currentEditingProduct && currentEditingProduct.wholesale_tiers && currentEditingProduct.wholesale_tiers.length > 0)
-            ? currentEditingProduct.wholesale_tiers
-            : [{ minQty: 10, price: baseSupp * 0.95 }, { minQty: 25, price: baseSupp * 0.90 }, { minQty: 50, price: baseSupp * 0.85 }];
-
-        wsHtml = tiers.map(t => {
-            const minQ = t.minQty || 1;
-            const rawP = parseFloat(t.price || baseSupp);
-            const ratio = minQ === 1 ? 1.0 : Math.min(1.0, rawP / baseSupp);
-            const tierUsd = Number((priceUsd * ratio).toFixed(2));
-            const tierIdr = Math.ceil(tierUsd * rate / 1000.0) * 1000;
-            return `<div class="tg-wholesale-item"><span class="tier-qty">• ${minQ}+ unit:</span><span class="tier-price">Rp ${tierIdr.toLocaleString('id-ID')} <small style="color:var(--text-muted);font-size:10.5px;font-weight:normal;">($${tierUsd.toFixed(2)})</small></span></div>`;
-        }).join('');
-
-        if (wsHtml && priceUsd > 0) {
-            liveWsLines.innerHTML = wsHtml;
-            liveWs.style.display = 'flex';
-        } else {
-            liveWs.style.display = 'none';
-        }
+    const liveStatus = document.getElementById('live-tg-status');
+    if (liveStatus) {
+        liveStatus.textContent = stock > 0 ? '✅ READY STOCK' : '🔴 HABIS';
     }
-
-    // Render Box 1: Fitur Utama ala DS
-    if (liveFeats) {
-        const rawF = featsText || '☑️ Activation Link\n⚡ Instant Delivery\n🌐 Global';
-        const lines = rawF.split('\n').map(l => l.trim()).filter(Boolean);
-        liveFeats.innerHTML = lines.map(l => formatPreviewLine(escapeHtml(l))).join('<br>');
+    const liveSummaryName = document.getElementById('live-tg-summary-name');
+    if (liveSummaryName) {
+        liveSummaryName.innerHTML = `${formatPreviewLine(emoji)} <b>${escapeHtml(name)}${escapeHtml(durStr)}</b>`;
     }
+    const liveTotalIdr = document.getElementById('live-tg-total-idr');
+    if (liveTotalIdr) liveTotalIdr.textContent = `Rp ${priceIdr.toLocaleString('id-ID')}`;
+    const liveBtnPrice = document.getElementById('live-btn-price');
+    if (liveBtnPrice) liveBtnPrice.textContent = `Rp ${priceIdr.toLocaleString('id-ID')}`;
 
-    // Render Box 2: Rincian Produk ala DS
+    // Render Plain-Text Description (matching new Telegram layout)
     if (liveDesc) {
         if (desc) {
             const formattedDesc = desc.split('\n')
@@ -3333,6 +3311,47 @@ async function loadDefaultProductDesc() {
     if (!data) return;
     const input = document.getElementById('default-product-desc-input');
     if (input) input.value = data.description || '';
+}
+
+async function runAutoRefillDescriptions() {
+    const btn = document.getElementById('btn-auto-refill-desc');
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Memindai & Mengisi Deskripsi...';
+    }
+    const res = await fetchAPI('products/auto-refill-descriptions', { method: 'POST' });
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = '⚡ Auto-Refill Deskripsi Kosong Sekarang';
+    }
+    if (res && res.success) {
+        showToast(`✅ ${res.message}`);
+        if (typeof loadProducts === 'function') await loadProducts();
+    } else {
+        showToast('❌ Gagal menjalankan auto-refill deskripsi', 'error');
+    }
+}
+
+async function autoGenCurrentProductDescription() {
+    if (!currentEditingProduct || !currentEditingProduct.id) return;
+    const btn = document.getElementById('btn-autogen-prod-desc');
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Menganalisis...';
+    }
+    const res = await fetchAPI(`product/${currentEditingProduct.id}/autogen-description`, { method: 'POST' });
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = '🤖 Auto-Generate dari Produk Sejenis';
+    }
+    if (res && res.success) {
+        const descEl = document.getElementById('edit-prod-desc');
+        if (descEl) descEl.value = res.description || '';
+        updateEditLivePreview();
+        showToast(`✅ ${res.message}`);
+    } else {
+        showToast(`⚠️ ${res?.error || 'Belum ditemukan produk sejenis'}`, 'warning');
+    }
 }
 
 async function saveDefaultProductDesc() {
@@ -4403,27 +4422,27 @@ function updateBroadcastPreview() {
         if (ctaMode === 'none') {
             ctaEl.innerHTML = '';
         } else if (ctaMode === 'store_only') {
-            ctaEl.innerHTML = `<div class="tg-button">🛍️ Buka Katalog Lengkap @heyalkstore_bot</div>`;
+            ctaEl.innerHTML = `<div class="tg-button">🛍️ Buka Katalog Lengkap</div>`;
         } else if (ctaMode === 'product') {
             const pSel = document.getElementById('broadcast-product-select');
             const pName = pSel && pSel.selectedIndex > 0 ? pSel.options[pSel.selectedIndex].text.split('—')[0].trim() : 'Produk Pilihan';
             ctaEl.innerHTML =
                 `<div class="tg-button">⚡ Beli ${escapeHtml(pName)} Sekarang</div>` +
-                `<div class="tg-inline-row"><div class="tg-button">🛍️ Lihat Katalog</div><div class="tg-button">🎁 Canva Gratis</div></div>`;
+                `<div class="tg-inline-row"><div class="tg-button">🛍️ Lihat Katalog</div><div class="tg-button">🎁 Claim Canva Pro Gratis</div></div>`;
         } else if (ctaMode === 'canva') {
-            ctaEl.innerHTML = `<div class="tg-button">🎨 Canva Pro Gratis</div><div class="tg-button">🛍️ Belanja di @heyalkstore_bot</div>`;
+            ctaEl.innerHTML = `<div class="tg-button">🎁 Claim Canva Pro Gratis</div><div class="tg-button">🛍️ Buka Katalog Lengkap</div>`;
         } else if (ctaMode === 'capcut') {
-            ctaEl.innerHTML = `<div class="tg-button">${escapeHtml(p2Btn)}</div><div class="tg-button">🛍️ Belanja di @heyalkstore_bot</div>`;
+            ctaEl.innerHTML = `<div class="tg-button">${escapeHtml(p2Btn)}</div><div class="tg-button">🛍️ Buka Katalog Lengkap</div>`;
         } else if (ctaMode === 'all_promos') {
             const promoRow = p2.enabled
-                ? `<div class="tg-inline-row"><div class="tg-button">🎨 Canva Pro Gratis</div><div class="tg-button">${escapeHtml(p2Btn)}</div></div>`
-                : `<div class="tg-button">🎨 Canva Pro Gratis</div>`;
-            ctaEl.innerHTML = promoRow + `<div class="tg-button">🛍️ Buka Katalog Lengkap @heyalkstore_bot</div>`;
+                ? `<div class="tg-inline-row"><div class="tg-button">🎁 Claim Canva Pro Gratis</div><div class="tg-button">${escapeHtml(p2Btn)}</div></div>`
+                : `<div class="tg-button">🎁 Claim Canva Pro Gratis</div>`;
+            ctaEl.innerHTML = promoRow + `<div class="tg-button">🛍️ Buka Katalog Lengkap</div>`;
         } else {
             const promoRow = p2.enabled
-                ? `<div class="tg-inline-row"><div class="tg-button">🎨 Canva Gratis</div><div class="tg-button">${escapeHtml(p2Btn)}</div></div>`
-                : `<div class="tg-button">🎨 Canva Pro Gratis</div>`;
-            ctaEl.innerHTML = `<div class="tg-button">🛍️ Belanja Otomatis di @heyalkstore_bot</div>` + promoRow;
+                ? `<div class="tg-inline-row"><div class="tg-button">🎁 Claim Canva Pro Gratis</div><div class="tg-button">${escapeHtml(p2Btn)}</div></div>`
+                : `<div class="tg-button">🎁 Claim Canva Pro Gratis</div>`;
+            ctaEl.innerHTML = `<div class="tg-button">🛍️ Buka Katalog Lengkap</div>` + promoRow;
         }
     }
 }
