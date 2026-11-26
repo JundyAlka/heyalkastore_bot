@@ -15,16 +15,60 @@
             } catch (_) {}
         })();
     </script>
-    <link rel="stylesheet" href="/static/css/ui/aurora-tokens.css?v=20261126_craft_v6">
-    <link rel="stylesheet" href="/static/css/style.css?v=20261126_craft_v6">
-    <link rel="stylesheet" href="/static/css/ui/aurora-components.css?v=20261126_craft_v6">
-    <link rel="stylesheet" href="/static/css/ui/aurora-craft.css?v=20261126_craft_v6">
+    <link rel="stylesheet" href="/static/css/ui/aurora-tokens.css?v=20261126_craft_v7">
+    <link rel="stylesheet" href="/static/css/style.css?v=20261126_craft_v7">
+    <link rel="stylesheet" href="/static/css/ui/aurora-components.css?v=20261126_craft_v7">
+    <link rel="stylesheet" href="/static/css/ui/aurora-craft.css?v=20261126_craft_v7">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
+    <!-- Unified Precision SVG Icon Sprite (Lucide-Grade 24x24, stroke 1.8px) -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="aurora-svg-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+        <defs>
+            <symbol id="ic-overview" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+            <symbol id="ic-catalog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+            <symbol id="ic-suppliers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></symbol>
+            <symbol id="ic-router" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+            <symbol id="ic-payment" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></symbol>
+            <symbol id="ic-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+            <symbol id="ic-promo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+            <symbol id="ic-broadcast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+            <symbol id="ic-orders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></symbol>
+            <symbol id="ic-radar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/><path d="M4 6h.01"/><path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/><path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/><path d="M12 18h.01"/><path d="M17.99 11.66A6 6 0 0 1 15.77 16.67"/><circle cx="12" cy="12" r="2"/></symbol>
+            <symbol id="ic-analytics" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+            <symbol id="ic-orchestrator" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path d="M8 22h8"/><circle cx="5" cy="5" r="1.5"/><circle cx="19" cy="5" r="1.5"/></symbol>
+            <symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+            <symbol id="ic-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+            <symbol id="ic-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+            <symbol id="ic-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+            <symbol id="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+            <symbol id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+            <symbol id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+            <symbol id="ic-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></symbol>
+            <symbol id="ic-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+            <symbol id="ic-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+            <symbol id="ic-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+            <symbol id="ic-trending-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol>
+            <symbol id="ic-shield-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1Z"/><rect width="8" height="6" x="8" y="11" rx="1"/><path d="M10 11V9a2 2 0 1 1 4 0v2"/></symbol>
+            <symbol id="ic-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
+            <symbol id="ic-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1Z"/></symbol>
+            <symbol id="ic-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+            <symbol id="ic-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+            <symbol id="ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+            <symbol id="ic-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+            <symbol id="ic-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+            <symbol id="ic-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+            <symbol id="ic-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></symbol>
+            <symbol id="ic-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></symbol>
+            <symbol id="ic-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+            <symbol id="ic-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+            <symbol id="ic-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+            <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+        </defs>
+    </svg>
     <!-- Background Gradient Orbs -->
     <div class="bg-orb orb-1"></div>
     <div class="bg-orb orb-2"></div>
@@ -35,33 +79,48 @@
         <nav class="sidebar" id="sidebar">
             <div class="sidebar-header">
                 <div class="logo">
-                    <span class="logo-icon">🤖</span>
-                    <div>
-                        <div class="logo-text">Heyalk Store</div>
-                        <div class="logo-sub">Dropship & Orchestrator</div>
+                    <span class="logo-icon" aria-hidden="true">
+                        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="heyalkBrandGrad" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#1d4ed8"/>
+                                    <stop offset="55%" stop-color="#2b5eff"/>
+                                    <stop offset="100%" stop-color="#0ea5e9"/>
+                                </linearGradient>
+                            </defs>
+                            <rect x="1" y="1" width="34" height="34" rx="10" fill="url(#heyalkBrandGrad)" stroke="rgba(186,220,255,0.42)" stroke-width="1"/>
+                            <path d="M11 10.5V25.5M25 10.5V25.5M11 18H25" stroke="#ffffff" stroke-width="2.75" stroke-linecap="round"/>
+                            <circle cx="26.5" cy="9.5" r="2.2" fill="#7dd3fc"/>
+                        </svg>
+                    </span>
+                    <div class="logo-lockup">
+                        <div class="logo-text">HeyAlk <span class="version">v1.4</span></div>
+                        <div class="logo-sub">Store Command</div>
                     </div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
                     <button type="button" id="btn-theme-toggle-sidebar" class="theme-toggle-btn theme-toggle-btn--compact" data-aurora-theme-toggle onclick="toggleAuroraTheme()" aria-label="Ganti Tema Gelap / Terang" title="Ganti Tema">
-                        <span class="theme-toggle-icon">🌙</span>
+                        <span class="theme-toggle-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-moon"/></svg></span>
                     </button>
-                    <span class="version">v1.4</span>
                     <button class="sidebar-close-btn" onclick="toggleMobileSidebar()" aria-label="Tutup menu">&times;</button>
                 </div>
             </div>
             <ul class="nav-links">
-                <li class="active"><a href="#" data-section="overview"><span class="nav-icon">📊</span> Overview</a></li>
-                <li><a href="#" data-section="products"><span class="nav-icon">📦</span> Katalog Produk</a></li>
-                <li><a href="#" data-section="suppliers"><span class="nav-icon">🏪</span> Mitra Supplier</a></li>
-                <li><a href="#" data-section="smart-router"><span class="nav-icon">⚡</span> Smart Router &amp; Failover</a></li>
-                <li><a href="#" data-section="settings"><span class="nav-icon">💳</span> Pembayaran & Toko</a></li>
-                <li><a href="#" data-section="bot-panels"><span class="nav-icon">🤖</span> Panel &amp; Menu Bot</a></li>
-                <li><a href="#" data-section="promo-campaign"><span class="nav-icon">🎯</span> Campaign Promo</a></li>
-                <li><a href="#" data-section="broadcast"><span class="nav-icon">📢</span> Siaran Channel</a></li>
-                <li><a href="#" data-section="orders"><span class="nav-icon">🧾</span> Riwayat Pesanan</a></li>
-                <li><a href="#" data-section="interactions"><span class="nav-icon">👁️</span> Interaksi Pembeli <span class="badge-live-dot" title="Live Realtime">● LIVE</span></a></li>
-                <li><a href="#" data-section="analytics"><span class="nav-icon">📈</span> Analisis Omset</a></li>
-                <li><a href="#" data-section="orchestrator"><span class="nav-icon">🧠</span> Orchestrator AI</a></li>
+                <li class="nav-group-label" aria-hidden="true">CORE</li>
+                <li class="active"><a href="#" data-section="overview"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-overview"/></svg></span> Overview</a></li>
+                <li><a href="#" data-section="products"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg></span> Katalog Produk</a></li>
+                <li><a href="#" data-section="suppliers"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-suppliers"/></svg></span> Mitra Supplier</a></li>
+                <li><a href="#" data-section="smart-router"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-router"/></svg></span> Smart Router &amp; Failover</a></li>
+                <li class="nav-group-label" aria-hidden="true">COMMERCE &amp; BOT</li>
+                <li><a href="#" data-section="settings"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-payment"/></svg></span> Pembayaran & Toko</a></li>
+                <li><a href="#" data-section="bot-panels"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-bot"/></svg></span> Panel &amp; Menu Bot</a></li>
+                <li><a href="#" data-section="promo-campaign"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-promo"/></svg></span> Campaign Promo</a></li>
+                <li><a href="#" data-section="broadcast"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-broadcast"/></svg></span> Siaran Channel</a></li>
+                <li class="nav-group-label" aria-hidden="true">OPERATIONS</li>
+                <li><a href="#" data-section="orders"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orders"/></svg></span> Riwayat Pesanan</a></li>
+                <li><a href="#" data-section="interactions"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-radar"/></svg></span> Interaksi Pembeli <span class="badge-live-dot" title="Live Realtime">● LIVE</span></a></li>
+                <li><a href="#" data-section="analytics"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-analytics"/></svg></span> Analisis Omset</a></li>
+                <li><a href="#" data-section="orchestrator"><span class="nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orchestrator"/></svg></span> Orchestrator AI</a></li>
             </ul>
 
             <!-- Sidebar Engine Status Widget (Midnight Aurora Featured) -->
@@ -71,7 +130,7 @@
                     <span class="engine-title">Hermes Bot Engine</span>
                 </div>
                 <div class="engine-card-desc" id="sidebar-sync-interval-desc">Sinkronisasi multi-supplier aktif otomatis tiap 60 menit.</div>
-                <button class="engine-card-btn" onclick="syncAllSuppliers()">⚡ Quick Sync All</button>
+                <button class="engine-card-btn" onclick="syncAllSuppliers()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Quick Sync All</button>
             </div>
 
             <div class="sidebar-footer">
@@ -92,11 +151,11 @@
                 <div class="top-bar-row">
                     <div class="top-bar-left">
                         <button id="btn-mobile-menu" class="btn-mobile-menu" onclick="toggleMobileSidebar()" aria-label="Buka Menu">
-                            <span class="hamburger-icon">☰</span>
+                            <span class="hamburger-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-menu"/></svg></span>
                         </button>
                         <!-- Finovate Search Pill with Live Instant Results -->
                         <div class="top-search-wrap" onclick="focusSearch()">
-                            <span class="search-icon">🔍</span>
+                            <span class="search-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-search"/></svg></span>
                             <input type="text" id="global-search-input" placeholder="Cari nama produk, durasi, order, supplier..." oninput="handleGlobalSearch(event)" onkeyup="handleGlobalSearch(event)" onfocus="handleGlobalSearch(event)" autocomplete="off">
                             <kbd class="search-kbd" id="global-search-kbd" onclick="onSearchKbdClick(event)" title="Tekan Ctrl+K untuk cari">Ctrl+K</kbd>
                             <!-- Live Dropdown Results -->
@@ -109,27 +168,27 @@
                         <div class="live-rate-badge" id="live-rate-badge" title="Kurs USD/IDR Real-Time dari Pasar Keuangan">
                             <span class="rate-dot"></span>
                             <span class="rate-text" id="header-usd-rate">1 USD = Rp 16.300</span>
-                            <button class="btn-rate-refresh" onclick="refreshCurrencyRate()" title="Cek Kurs Real-Time Sekarang">🔄</button>
+                            <button class="btn-rate-refresh" onclick="refreshCurrencyRate()" title="Cek Kurs Real-Time Sekarang" aria-label="Segarkan Kurs"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg></button>
                         </div>
 
                         <!-- Public Domain Badge -->
                         <div class="domain-badge" title="Public domain bot Anda">
                             <span class="pulse-dot"></span>
                             <a href="https://heyalk-bot.101.32.245.240.nip.io" target="_blank" id="public-domain-url">heyalk-bot.nip.io</a>
-                            <button class="btn-icon" onclick="copyDomain()" title="Salin Link Domain">📋</button>
+                            <button class="btn-icon" onclick="copyDomain()" title="Salin Link Domain" aria-label="Salin Link Domain"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg></button>
                         </div>
 
                         <!-- Notification Bell & Executive Briefing -->
                         <div class="notif-bell-wrap" id="header-notif-bell" onclick="openExecutiveBriefingModal()" title="Laporan & Ringkasan Performa Toko">
                             <button class="btn-notif-bell" aria-label="Notifikasi & Laporan">
-                                <span class="bell-icon">🔔</span>
+                                <span class="bell-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-bell"/></svg></span>
                                 <span class="notif-badge" id="header-notif-badge">1</span>
                             </button>
                         </div>
 
                         <!-- Dark / Light Mode Toggle -->
                         <button type="button" id="btn-theme-toggle" class="theme-toggle-btn" data-aurora-theme-toggle onclick="toggleAuroraTheme()" aria-label="Ganti Tema Gelap / Terang" aria-pressed="false" title="Ganti Tema">
-                            <span class="theme-toggle-icon">🌙</span>
+                            <span class="theme-toggle-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-moon"/></svg></span>
                             <span class="theme-toggle-label">Midnight</span>
                         </button>
 
@@ -147,27 +206,27 @@
                 <!-- Navigation Pills Bar -->
                 <div class="header-bar-nav">
                     <div class="header-nav-pills" id="header-nav-pills">
-                        <button class="nav-pill active" data-section="overview" onclick="setActiveSection('overview')">📊 Overview</button>
-                        <button class="nav-pill" data-section="products" onclick="setActiveSection('products')">📦 Katalog</button>
-                        <button class="nav-pill" data-section="suppliers" onclick="setActiveSection('suppliers')">🏪 Supplier</button>
-                        <button class="nav-pill" data-section="smart-router" onclick="setActiveSection('smart-router')">⚡ Smart Router</button>
-                        <button class="nav-pill" data-section="settings" onclick="setActiveSection('settings')">💳 Pembayaran</button>
-                        <button class="nav-pill" data-section="bot-panels" onclick="setActiveSection('bot-panels')">🤖 Panel Bot</button>
-                        <button class="nav-pill" data-section="promo-campaign" onclick="setActiveSection('promo-campaign')">🎯 Campaign Promo</button>
-                        <button class="nav-pill" data-section="broadcast" onclick="setActiveSection('broadcast')">📢 Broadcast</button>
-                        <button class="nav-pill" data-section="orders" onclick="setActiveSection('orders')">🧾 Pesanan</button>
-                        <button class="nav-pill" data-section="interactions" onclick="setActiveSection('interactions')">👁️ Interaksi <span class="pill-live-badge">LIVE</span></button>
-                        <button class="nav-pill" data-section="analytics" onclick="setActiveSection('analytics')">📈 Analisis</button>
+                        <button class="nav-pill active" data-section="overview" onclick="setActiveSection('overview')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-overview"/></svg> Overview</button>
+                        <button class="nav-pill" data-section="products" onclick="setActiveSection('products')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg> Katalog</button>
+                        <button class="nav-pill" data-section="suppliers" onclick="setActiveSection('suppliers')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-suppliers"/></svg> Supplier</button>
+                        <button class="nav-pill" data-section="smart-router" onclick="setActiveSection('smart-router')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-router"/></svg> Smart Router</button>
+                        <button class="nav-pill" data-section="settings" onclick="setActiveSection('settings')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-payment"/></svg> Pembayaran</button>
+                        <button class="nav-pill" data-section="bot-panels" onclick="setActiveSection('bot-panels')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-bot"/></svg> Panel Bot</button>
+                        <button class="nav-pill" data-section="promo-campaign" onclick="setActiveSection('promo-campaign')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-promo"/></svg> Campaign Promo</button>
+                        <button class="nav-pill" data-section="broadcast" onclick="setActiveSection('broadcast')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-broadcast"/></svg> Broadcast</button>
+                        <button class="nav-pill" data-section="orders" onclick="setActiveSection('orders')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orders"/></svg> Pesanan</button>
+                        <button class="nav-pill" data-section="interactions" onclick="setActiveSection('interactions')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-radar"/></svg> Interaksi <span class="pill-live-badge">LIVE</span></button>
+                        <button class="nav-pill" data-section="analytics" onclick="setActiveSection('analytics')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-analytics"/></svg> Analisis</button>
                     </div>
                     <div class="header-actions">
                         <button class="btn btn-secondary" onclick="syncAllSuppliers()" id="btn-sync-all">
-                            <span id="sync-icon">🔄</span> Sync Multi-Supplier
+                            <span id="sync-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg></span> Sync Multi-Supplier
                         </button>
                         <button class="btn btn-secondary" onclick="openKeyModal()">
-                            🔑 API Keys
+                            <svg class="ui-ic" aria-hidden="true"><use href="#ic-key"/></svg> API Keys
                         </button>
                         <button class="btn btn-secondary" onclick="forceRefresh()">
-                            🔄 Refresh
+                            <svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Refresh
                         </button>
                         <span class="last-update" id="last-update">Updated just now</span>
                     </div>
@@ -179,13 +238,13 @@
                 <!-- Welcome Banner -->
                 <div class="overview-welcome-banner aurora-card-featured">
                     <div class="welcome-left">
-                        <div class="welcome-greeting">Good day, HeyAlk Admin 👋</div>
+                        <div class="welcome-greeting"><span class="eyebrow-dot" aria-hidden="true"></span> HEYALK COMMAND CENTER</div>
                         <h2 class="welcome-title">Finance & Orchestrator Dashboard</h2>
                         <p class="welcome-sub">Pantau real-time omset, margin laba otomatis (+50%), arus kas supplier, dan eksekusi bot.</p>
                     </div>
                     <div class="welcome-right">
                         <div class="date-range-badge">
-                            <span>📅 30 Hari Terakhir</span>
+                            <span><svg class="ui-ic" aria-hidden="true"><use href="#ic-calendar"/></svg> 30 Hari Terakhir</span>
                             <span class="live-dot-pill">● LIVE</span>
                         </div>
                     </div>
@@ -196,8 +255,8 @@
                     <!-- Stat 1: Total Revenue -->
                     <div class="finovate-stat-card card-cyan">
                         <div class="stat-card-head">
-                            <div class="stat-icon-box icon-cyan">💰</div>
-                            <div class="stat-trend-badge up" id="spark-rev-trend">📈 +12.5%</div>
+                            <div class="stat-icon-box icon-cyan"><svg class="ui-ic" aria-hidden="true"><use href="#ic-wallet"/></svg></div>
+                            <div class="stat-trend-badge up" id="spark-rev-trend"><svg class="ui-ic" aria-hidden="true"><use href="#ic-trending-up"/></svg> +12.5%</div>
                         </div>
                         <div class="stat-card-body">
                             <div class="stat-card-label">Total Omset (Revenue)</div>
@@ -221,8 +280,8 @@
                     <!-- Stat 2: Total Net Profit -->
                     <div class="finovate-stat-card card-green">
                         <div class="stat-card-head">
-                            <div class="stat-icon-box icon-green">📊</div>
-                            <div class="stat-trend-badge up" id="spark-profit-trend">📈 +14.7%</div>
+                            <div class="stat-icon-box icon-green"><svg class="ui-ic" aria-hidden="true"><use href="#ic-analytics"/></svg></div>
+                            <div class="stat-trend-badge up" id="spark-profit-trend"><svg class="ui-ic" aria-hidden="true"><use href="#ic-trending-up"/></svg> +14.7%</div>
                         </div>
                         <div class="stat-card-body">
                             <div class="stat-card-label">Laba Bersih (Net Profit)</div>
@@ -246,7 +305,7 @@
                     <!-- Stat 3: Total Orders -->
                     <div class="finovate-stat-card card-purple">
                         <div class="stat-card-head">
-                            <div class="stat-icon-box icon-purple">🧾</div>
+                            <div class="stat-icon-box icon-purple"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orders"/></svg></div>
                             <div class="stat-trend-badge neutral" id="spark-orders-trend">30 Hari</div>
                         </div>
                         <div class="stat-card-body">
@@ -271,7 +330,7 @@
                     <!-- Stat 4: Catalog Products -->
                     <div class="finovate-stat-card card-blue">
                         <div class="stat-card-head">
-                            <div class="stat-icon-box icon-blue">📦</div>
+                            <div class="stat-icon-box icon-blue"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg></div>
                             <div class="stat-trend-badge blue">Stok Siap</div>
                         </div>
                         <div class="stat-card-body">
@@ -300,7 +359,7 @@
                     <div class="card finovate-chart-card">
                         <div class="chart-header-custom">
                             <div>
-                                <h3 class="chart-title-text">💹 Arus Kas & Performa Omset (Cash Flow)</h3>
+                                <h3 class="chart-title-text"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-analytics"/></svg></span> Arus Kas & Performa Omset (Cash Flow)</h3>
                                 <div class="chart-sub-text">Perbandingan Omset Penjualan vs Modal Supplier (IDR)</div>
                             </div>
                             <div class="chart-header-actions">
@@ -324,7 +383,7 @@
                     <div class="card finovate-pnl-card aurora-card-highlight">
                         <div class="pnl-header">
                             <div>
-                                <h3 class="chart-title-text">📊 Profit & Loss Summary</h3>
+                                <h3 class="chart-title-text"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-overview"/></svg></span> Profit & Loss Summary</h3>
                                 <div class="chart-sub-text">Ringkasan Margin Laba Bersih</div>
                             </div>
                             <span class="badge badge-accent">30 Hari</span>
@@ -577,7 +636,7 @@
 
                 <!-- Orchestrator Recommendations -->
                 <div class="card">
-                    <h2 class="card-title">🧠 Orchestrator Recommendations & Peringatan Stok</h2>
+                    <h2 class="card-title"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orchestrator"/></svg></span> Orchestrator Recommendations & Peringatan Stok</h2>
                     <div id="recommendations" class="recommendations-list">
                         <div class="loading-shimmer">Loading analysis...</div>
                     </div>
@@ -586,7 +645,7 @@
                 <!-- Recent Orders -->
                 <div class="card">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <h2 class="card-title" style="margin: 0;">🧾 Pesanan Terbaru</h2>
+                        <h2 class="card-title" style="margin: 0;"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orders"/></svg></span> Pesanan Terbaru</h2>
                         <button class="btn btn-sm btn-secondary" onclick="setActiveSection('orders')">Lihat Semua →</button>
                     </div>
                     <!-- Mobile Scroll Hint -->
@@ -631,7 +690,7 @@
                     <div class="catalog-header-bar">
                         <div class="catalog-header-text">
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <h2 class="card-title" style="margin: 0;">📦 Katalog Produk & Atur Harga Real-time</h2>
+                                <h2 class="card-title" style="margin: 0;"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg></span> Katalog Produk & Atur Harga Real-time</h2>
                                 <span class="badge badge-accent" id="badge-catalog-summary" style="font-size: 11px; padding: 3px 8px;">58 Produk Aktif Ready</span>
                             </div>
                             <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px; margin-bottom: 8px;">
@@ -837,15 +896,15 @@
                 <div class="card">
                     <div class="aurora-section-banner">
                         <div>
-                            <h2 class="card-title" style="margin: 0;">🏪 Mitra Supplier & Saldo Deposit</h2>
+                            <h2 class="card-title" style="margin: 0;"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-suppliers"/></svg></span> Mitra Supplier & Saldo Deposit</h2>
                             <p style="font-size: 12px; color: var(--aurora-text-muted); margin-top: 4px;">
                                 Kelola saldo dan sambungkan supplier bot baru secara instan.
                             </p>
                         </div>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <button class="btn btn-accent" onclick="openAddSupplierModal()">➕ Tambah Supplier Baru</button>
-                            <button class="btn btn-secondary" onclick="syncAllSuppliers()">🔄 Sync Semua</button>
-                            <button class="btn btn-secondary" onclick="openKeyModal()">🔑 API Keys</button>
+                            <button class="btn btn-accent" onclick="openAddSupplierModal()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-plus"/></svg> Tambah Supplier Baru</button>
+                            <button class="btn btn-secondary" onclick="syncAllSuppliers()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Sync Semua</button>
+                            <button class="btn btn-secondary" onclick="openKeyModal()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-key"/></svg> API Keys</button>
                         </div>
                     </div>
                     <div id="suppliers-grid" class="suppliers-grid">
@@ -860,23 +919,23 @@
                     <div class="aurora-section-banner">
                         <div style="flex: 1 1 320px; min-width: 0;">
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <h2 class="card-title" style="margin: 0;">⚡ Smart Router &amp; Dynamic Failover Antar-Supplier</h2>
-                                <span class="badge badge-success" id="badge-router-mode">🟢 Aktif</span>
+                                <h2 class="card-title" style="margin: 0;"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-router"/></svg></span> Smart Router &amp; Dynamic Failover Antar-Supplier</h2>
+                                <span class="badge badge-success" id="badge-router-mode">● Aktif</span>
                             </div>
                             <p style="font-size: 12.5px; color: var(--aurora-text-muted); margin-top: 5px;">
                                 Otomatis memprioritaskan supplier dengan harga modal (HPP) termurah, dan otomatis menyalakan produk pengganti saat stok kosong (auto-failover/subsidi stok).
                             </p>
                         </div>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                            <button class="btn btn-sm btn-secondary" onclick="toggleSmartRouting()" id="btn-toggle-router">⏸️ Nonaktifkan Auto-Routing</button>
-                            <button class="btn btn-sm btn-accent" onclick="optimizeSmartRouting()" id="btn-optimize-router">⚡ Optimalkan &amp; Sinkronkan Sekarang</button>
+                            <button class="btn btn-sm btn-secondary" onclick="toggleSmartRouting()" id="btn-toggle-router">Nonaktifkan Auto-Routing</button>
+                            <button class="btn btn-sm btn-accent" onclick="optimizeSmartRouting()" id="btn-optimize-router"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Optimalkan &amp; Sinkronkan Sekarang</button>
                         </div>
                     </div>
 
                     <!-- Metric Stats Bar (Responsive Compact Cards) -->
                     <div class="router-metrics-grid">
                         <div class="router-stat-box border-cyan">
-                            <div class="router-stat-icon-wrap bg-cyan-soft">⚡</div>
+                            <div class="router-stat-icon-wrap bg-cyan-soft"><svg class="ui-ic" aria-hidden="true"><use href="#ic-router"/></svg></div>
                             <div class="router-stat-info">
                                 <span class="router-stat-label">Produk Beririsan</span>
                                 <span class="router-stat-val text-cyan" id="router-stat-clusters">0 Grup</span>
@@ -884,7 +943,7 @@
                             </div>
                         </div>
                         <div class="router-stat-box border-green">
-                            <div class="router-stat-icon-wrap bg-green-soft">💎</div>
+                            <div class="router-stat-icon-wrap bg-green-soft"><svg class="ui-ic" aria-hidden="true"><use href="#ic-trending-up"/></svg></div>
                             <div class="router-stat-info">
                                 <span class="router-stat-label">Prioritas Termurah</span>
                                 <span class="router-stat-val text-green" id="router-stat-active">0 Produk</span>
@@ -892,7 +951,7 @@
                             </div>
                         </div>
                         <div class="router-stat-box border-amber">
-                            <div class="router-stat-icon-wrap bg-amber-soft">🛡️</div>
+                            <div class="router-stat-icon-wrap bg-amber-soft"><svg class="ui-ic" aria-hidden="true"><use href="#ic-shield-lock"/></svg></div>
                             <div class="router-stat-info">
                                 <span class="router-stat-label">Cadangan Standby</span>
                                 <span class="router-stat-val text-amber" id="router-stat-standby">0 Cadangan</span>
@@ -900,7 +959,7 @@
                             </div>
                         </div>
                         <div class="router-stat-box border-pink">
-                            <div class="router-stat-icon-wrap bg-pink-soft">🔄</div>
+                            <div class="router-stat-icon-wrap bg-pink-soft"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg></div>
                             <div class="router-stat-info">
                                 <span class="router-stat-label">Failover Live</span>
                                 <span class="router-stat-val text-pink" id="router-stat-failovers">0 Aksi</span>
@@ -921,12 +980,12 @@
                 <div class="card settings-main-card">
                     <div class="settings-header-banner">
                         <div class="settings-header-text">
-                            <h2 class="card-title">💳 Pengaturan Metode Pembayaran &amp; Checkout Toko</h2>
+                            <h2 class="card-title"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-payment"/></svg></span> Pengaturan Metode Pembayaran &amp; Checkout Toko</h2>
                             <p class="settings-header-sub">
                                 Atur metode checkout yang tersedia untuk pembeli di Bot Telegram @heyalkstore_bot.
                             </p>
                         </div>
-                        <button class="btn btn-accent btn-save-settings-top" onclick="savePaymentSettings()">💾 Simpan Semua Pengaturan</button>
+                        <button class="btn btn-accent btn-save-settings-top" onclick="savePaymentSettings()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Semua Pengaturan</button>
                     </div>
 
                     <div class="settings-grid">
@@ -1613,7 +1672,7 @@
                     <div class="canva-header-banner" style="border-bottom: 1px solid var(--aurora-border); padding-bottom: 16px; margin-bottom: 20px;">
                         <div class="settings-header-text">
                             <h2 class="canva-header-title">
-                                🎯 Campaign Promo
+                                <span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-promo"/></svg></span> Campaign Promo
                             </h2>
                             <p class="canva-header-sub">
                                 Kelola program klaim gratis untuk calon pembeli (Lead Magnet). Anda bisa mengaktifkan atau menonaktifkan masing-masing promo secara mandiri kapan saja, memperbarui link invite, dan membagikan tautan siap sebar.
@@ -1621,10 +1680,10 @@
                         </div>
                         <div class="canva-header-actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
                             <button type="button" class="btn btn-accent" id="btn-tab-canva" onclick="switchCampaignTab('canva')" style="font-weight: 700; border-radius: 20px; padding: 7px 18px;">
-                                🎨 Canva Pro Tim
+                                Canva Pro Tim
                             </button>
                             <button type="button" class="btn btn-secondary" id="btn-tab-capcut" onclick="switchCampaignTab('capcut')" style="font-weight: 700; border-radius: 20px; padding: 7px 18px;">
-                                🎬 CapCut Pro
+                                CapCut Pro
                             </button>
                         </div>
                     </div>
@@ -1956,17 +2015,17 @@
                 <div class="card settings-main-card">
                     <div class="settings-header-banner">
                         <div class="settings-header-text">
-                            <h2 class="card-title">🤖 Kustomisasi Panel &amp; Sub-Menu Bot Store</h2>
+                            <h2 class="card-title"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-bot"/></svg></span> Kustomisasi Panel &amp; Sub-Menu Bot Store</h2>
                             <p class="settings-header-sub">
                                 Atur deskripsi pesan, ikon panel (emoji biasa / animated &lt;tg-emoji&gt;), serta label tombol keyboard untuk tiap panel sub-menu di Telegram Bot Store Anda secara real-time.
                             </p>
                         </div>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                             <button class="btn btn-secondary" onclick="resetCurrentBotPanel()" title="Kembalikan panel aktif ke teks bawaan pabrik">
-                                🔄 Reset Panel Aktif
+                                <svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Reset Panel Aktif
                             </button>
                             <button class="btn btn-accent" onclick="saveCurrentBotPanel()">
-                                💾 Simpan Panel Ini
+                                <svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Panel Ini
                             </button>
                             <button class="btn btn-primary" onclick="saveAllBotPanels()">
                                 🚀 Simpan Semua Panel
@@ -2119,24 +2178,24 @@
                 <!-- KPI Summary Strip -->
                 <div class="channel-kpi-grid">
                     <div class="channel-kpi-card">
-                        <div class="channel-kpi-label">📢 Target Channel</div>
+                        <div class="channel-kpi-label"><svg class="ui-ic" aria-hidden="true"><use href="#ic-broadcast"/></svg> Target Channel</div>
                         <div class="channel-kpi-value" id="ch-kpi-title">Heyalk Store Information</div>
                         <div class="channel-kpi-sub" id="ch-kpi-target">Belum terhubung</div>
                     </div>
                     <div class="channel-kpi-card">
-                        <div class="channel-kpi-label">🔒 Force-Join Gate</div>
+                        <div class="channel-kpi-label"><svg class="ui-ic" aria-hidden="true"><use href="#ic-shield-lock"/></svg> Force-Join Gate</div>
                         <div class="channel-kpi-value" id="ch-kpi-fjoin">Aktif (Menunggu Channel)</div>
                         <div class="channel-kpi-sub">Berlaku untuk user baru & lama</div>
                     </div>
                     <div class="channel-kpi-card">
-                        <div class="channel-kpi-label">✅ Lolos Verifikasi</div>
+                        <div class="channel-kpi-label"><svg class="ui-ic" aria-hidden="true"><use href="#ic-check-circle"/></svg> Lolos Verifikasi</div>
                         <div class="channel-kpi-value" id="ch-kpi-verified">0 Member</div>
                         <div class="channel-kpi-sub" id="ch-kpi-subscribers">Subscriber channel: -</div>
                     </div>
                     <div class="channel-kpi-card">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                            <div class="channel-kpi-label">🤖 Bot Admin Status</div>
-                            <button class="quick-btn" onclick="openBotTokensModal()" style="padding:3px 8px; font-size:11px;">🔑 Atur Token Bot</button>
+                            <div class="channel-kpi-label"><svg class="ui-ic" aria-hidden="true"><use href="#ic-bot"/></svg> Bot Admin Status</div>
+                            <button class="quick-btn" onclick="openBotTokensModal()" style="padding:3px 8px; font-size:11px;"><svg class="ui-ic" aria-hidden="true"><use href="#ic-key"/></svg> Atur Token Bot</button>
                         </div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
                             <span class="channel-badge-pill warn" id="ch-badge-stock-bot">Bot Utama: Cek...</span>
@@ -2150,34 +2209,34 @@
                 <div class="card" style="margin-bottom: 18px;">
                     <div class="aurora-section-banner">
                         <div>
-                            <h2 class="card-title" style="margin: 0;">🔒 Heyalk Store Information + Wajib Join Gate</h2>
+                            <h2 class="card-title" style="margin: 0;"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-shield-lock"/></svg></span> Heyalk Store Information + Wajib Join Gate</h2>
                             <p style="font-size: 12.5px; color: var(--aurora-text-muted); margin-top: 4px;">
                                 Wajibkan user baru & lama bergabung ke channel sebelum memakai Bot Store, serta kelola Bot Utama (@heyalk_bot) sebagai Administrator siaran.
                             </p>
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                            <button class="btn btn-secondary btn-sm" onclick="openBotTokensModal()">🔑 Token Bot</button>
-                            <button class="btn btn-secondary btn-sm" onclick="checkChannelBotHealth()" id="btn-check-ch-health">🔍 Cek Kesehatan & Hak Admin</button>
-                            <button class="btn btn-secondary btn-sm" onclick="sendWelcomePinBroadcastNow()" id="btn-send-welcome-pin">📌 Post & Pin Sambutan</button>
+                            <button class="btn btn-secondary btn-sm" onclick="openBotTokensModal()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-key"/></svg> Token Bot</button>
+                            <button class="btn btn-secondary btn-sm" onclick="checkChannelBotHealth()" id="btn-check-ch-health"><svg class="ui-ic" aria-hidden="true"><use href="#ic-search"/></svg> Cek Kesehatan & Hak Admin</button>
+                            <button class="btn btn-secondary btn-sm" onclick="sendWelcomePinBroadcastNow()" id="btn-send-welcome-pin"><svg class="ui-ic" aria-hidden="true"><use href="#ic-pin"/></svg> Post & Pin Sambutan</button>
                         </div>
                     </div>
 
                     <div class="channel-setup-banner">
                         <div style="font-weight: 700; color: var(--aurora-text); margin-bottom: 8px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                            <span>⚡ Wizard Setup Cepat — Hubungkan Channel "Heyalk Store Information"</span>
+                            <span style="display:inline-flex; align-items:center; gap:7px;"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Wizard Setup Cepat — Hubungkan Channel "Heyalk Store Information"</span>
                             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                                <button class="quick-btn" onclick="copyChannelText('title')">📋 Copy Nama Channel</button>
-                                <button class="quick-btn" onclick="copyChannelText('bio')">📋 Copy Bio Channel</button>
+                                <button class="quick-btn" onclick="copyChannelText('title')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Copy Nama Channel</button>
+                                <button class="quick-btn" onclick="copyChannelText('bio')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Copy Bio Channel</button>
                             </div>
                         </div>
-                        <div style="font-size: 12.5px; color: var(--aurora-text-muted); line-height: 1.55;">
-                            1️⃣ Pastikan kedua bot (<strong>@heyalk_bot</strong> &amp; <strong>@heyalkstore_bot</strong>) statusnya <strong>Online</strong> (cek via tombol <em>🔑 Atur Token Bot</em>).<br>
-                            2️⃣ Jika kedua bot sudah dijadikan Administrator di channel <strong>Heyalk Store Information</strong>, cukup <strong>kirim 1 pesan apa saja di channel tersebut</strong> (atau forward 1 pesan channel ke <code>@heyalk_bot</code>) agar ID Channel (<code>-100...</code>) &amp; Link Invite terisi otomatis!<br>
-                            3️⃣ Untuk isi manual di bawah: masukkan <code>@username</code> publik tanpa spasi atau Chat ID angka <code>-100...</code> (bukan nama tampilan channel yang ada spasinya).
+                        <div style="font-size: 12.5px; color: var(--aurora-text-muted); line-height: 1.65;">
+                            <span class="step-num-badge">1</span> Pastikan kedua bot (<strong>@heyalk_bot</strong> &amp; <strong>@heyalkstore_bot</strong>) statusnya <strong>Online</strong> (cek via tombol <em>Atur Token Bot</em>).<br>
+                            <span class="step-num-badge">2</span> Jika kedua bot sudah dijadikan Administrator di channel <strong>Heyalk Store Information</strong>, cukup <strong>kirim 1 pesan apa saja di channel tersebut</strong> (atau forward 1 pesan channel ke <code>@heyalk_bot</code>) agar ID Channel (<code>-100...</code>) &amp; Link Invite terisi otomatis.<br>
+                            <span class="step-num-badge">3</span> Untuk isi manual di bawah: masukkan <code>@username</code> publik tanpa spasi atau Chat ID angka <code>-100...</code> (bukan nama tampilan channel yang ada spasinya).
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-                            <a id="link-admin-stock-bot" href="https://t.me/heyalk_bot?startchannel=true&admin=post_messages+edit_messages+delete_messages+invite_users+pin_messages" target="_blank" class="btn btn-accent btn-sm">🔗 +Admin Bot Utama (1-Klik)</a>
-                            <a id="link-admin-order-bot" href="https://t.me/heyalkstore_bot?startchannel=true&admin=post_messages+edit_messages+delete_messages+invite_users+pin_messages" target="_blank" class="btn btn-secondary btn-sm">🔗 +Admin Bot Store (1-Klik)</a>
+                            <a id="link-admin-stock-bot" href="https://t.me/heyalk_bot?startchannel=true&admin=post_messages+edit_messages+delete_messages+invite_users+pin_messages" target="_blank" class="btn btn-accent btn-sm"><svg class="ui-ic" aria-hidden="true"><use href="#ic-link"/></svg> +Admin Bot Utama (1-Klik)</a>
+                            <a id="link-admin-order-bot" href="https://t.me/heyalkstore_bot?startchannel=true&admin=post_messages+edit_messages+delete_messages+invite_users+pin_messages" target="_blank" class="btn btn-secondary btn-sm"><svg class="ui-ic" aria-hidden="true"><use href="#ic-link"/></svg> +Admin Bot Store (1-Klik)</a>
                         </div>
                     </div>
 
@@ -2186,7 +2245,7 @@
                         <div>
                             <div class="channel-switch-row">
                                 <div>
-                                    <div style="font-weight:600; font-size:13.5px;">🔒 Aktifkan Wajib Join Channel (User Baru & Lama)</div>
+                                    <div style="font-weight:600; font-size:13.5px;">Aktifkan Wajib Join Channel (User Baru & Lama)</div>
                                     <div style="font-size:11.5px; color:var(--aurora-text-muted);">User yang belum join atau keluar dari channel wajib join & verifikasi sebelum membuka toko.</div>
                                 </div>
                                 <label class="switch">
@@ -2197,7 +2256,7 @@
 
                             <div class="channel-switch-row">
                                 <div>
-                                    <div style="font-weight:600; font-size:13.5px;">🎁 Highlight Promo Gratis Saat Lolos Verifikasi</div>
+                                    <div style="font-weight:600; font-size:13.5px;">Highlight Promo Gratis Saat Lolos Verifikasi</div>
                                     <div style="font-size:11.5px; color:var(--aurora-text-muted);">Menampilkan sambutan & tombol klaim Canva Pro / CapCut Pro gratis begitu user lolos join.</div>
                                 </div>
                                 <label class="switch">
@@ -2207,45 +2266,45 @@
                             </div>
 
                             <div style="margin-bottom: 12px;">
-                                <label class="input-label">🏷️ Nama Channel (Ditampilkan di Gate & Siaran):</label>
+                                <label class="input-label">Nama Channel (Ditampilkan di Gate & Siaran)</label>
                                 <input type="text" id="ch-title-input" class="search-input" style="width:100%;" value="Heyalk Store Information" oninput="updateGatePreview(); updateBroadcastPreview();">
                             </div>
 
                             <div style="margin-bottom: 12px;">
-                                <label class="input-label">🆔 Target ID Channel (<code>-100...</code>) atau <code>@username</code> Publik:</label>
+                                <label class="input-label">Target ID Channel (<code>-100...</code>) atau <code>@username</code> Publik</label>
                                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                                     <input type="text" id="broadcast-channel-input" class="search-input" style="flex: 1; min-width: 180px;" value="" placeholder="@heyalkstoreinfo atau -100... (tanpa spasi)" oninput="updateGatePreview()">
-                                    <button class="btn btn-secondary btn-sm" onclick="testBroadcastChannel()" id="btn-test-channel" style="white-space: nowrap;">⚡ Tes Kirim</button>
+                                    <button class="btn btn-secondary btn-sm" onclick="testBroadcastChannel()" id="btn-test-channel" style="white-space: nowrap;"><svg class="ui-ic" aria-hidden="true"><use href="#ic-send"/></svg> Tes Kirim</button>
                                 </div>
                             </div>
 
                             <div style="margin-bottom: 12px;">
-                                <label class="input-label">🔗 Link Invite Channel (Untuk Tombol Gabung Pembeli):</label>
+                                <label class="input-label">Link Invite Channel (Untuk Tombol Gabung Pembeli)</label>
                                 <input type="text" id="ch-invite-link-input" class="search-input" style="width:100%;" placeholder="https://t.me/+... atau https://t.me/namachannel (otomatis jika bot Admin)" oninput="updateGatePreview()">
                             </div>
 
                             <div class="channel-form-two-col" style="margin-bottom:14px;">
                                 <div>
-                                    <label class="input-label">🤖 Bot Pengirim Utama:</label>
+                                    <label class="input-label">Bot Pengirim Utama</label>
                                     <select id="ch-preferred-bot" class="search-input" style="width:100%;">
                                         <option value="stock_bot">Bot Utama Admin (Recommended)</option>
                                         <option value="order_bot">Bot Store Pembeli</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="input-label">💬 Catatan Gate (Opsional):</label>
+                                    <label class="input-label">Catatan Gate (Opsional)</label>
                                     <input type="text" id="ch-custom-note-id" class="search-input" style="width:100%;" placeholder="Misal: Klaim Canva GRATIS setelah join!" oninput="updateGatePreview()">
                                 </div>
                             </div>
 
                             <button class="btn btn-accent" onclick="saveChannelGateConfig()" id="btn-save-ch-config" style="width: 100%;">
-                                💾 Simpan Konfigurasi Channel & Wajib Join
+                                <svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Konfigurasi Channel & Wajib Join
                             </button>
                         </div>
 
                         <!-- Right: Live Force-Join Gate Preview -->
                         <div>
-                            <label class="input-label">👁️ Pratinjau Gate Wajib Join di Bot Pembeli:</label>
+                            <label class="input-label">Pratinjau Gate Wajib Join di Bot Pembeli</label>
                             <div class="telegram-preview-bubble">
                                 <div class="tg-header">
                                     <span class="tg-channel-name">🛍️ @heyalkstore_bot</span>
@@ -2269,13 +2328,13 @@
                 <div class="card">
                     <div class="aurora-section-banner">
                         <div>
-                            <h2 class="card-title" style="margin: 0;">📣 Studio Siaran Channel & Promo Otomatis</h2>
+                            <h2 class="card-title" style="margin: 0;"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-broadcast"/></svg></span> Studio Siaran Channel & Promo Otomatis</h2>
                             <p style="font-size: 12.5px; color: var(--aurora-text-muted); margin-top: 4px;">
                                 Kirim pengumuman teks/gambar, daftar stok ready real-time dari database, lengkap dengan auto-pin & tombol beli langsung.
                             </p>
                         </div>
                         <button class="btn btn-accent btn-sm" onclick="sendAutoStockBroadcastNow()" id="btn-auto-stock-bc">
-                            📦 1-Klik Siarkan Stok Ready & Promo
+                            <svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg> 1-Klik Siarkan Stok Ready & Promo
                         </button>
                     </div>
 
@@ -2283,42 +2342,42 @@
                         <!-- Composer -->
                         <div>
                             <div style="margin-bottom: 10px;">
-                                <label class="input-label">⚡ Template Cepat Siaran:</label>
+                                <label class="input-label">Template Cepat Siaran</label>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                    <button class="quick-btn" onclick="applyBroadcastTemplate('stock_live')">📦 Stok Ready Live (DB)</button>
-                                    <button class="quick-btn" onclick="applyBroadcastTemplate('promo')">🔥 Flash Sale</button>
-                                    <button class="quick-btn" onclick="applyBroadcastTemplate('free_claims')">🎁 Canva & CapCut Gratis</button>
-                                    <button class="quick-btn" onclick="applyBroadcastTemplate('restock')">🚀 Info Restock</button>
-                                    <button class="quick-btn" onclick="applyBroadcastTemplate('welcome_pin')">📌 Sambutan Pin</button>
+                                    <button class="quick-btn" onclick="applyBroadcastTemplate('stock_live')">Stok Ready Live (DB)</button>
+                                    <button class="quick-btn" onclick="applyBroadcastTemplate('promo')">Flash Sale</button>
+                                    <button class="quick-btn" onclick="applyBroadcastTemplate('free_claims')">Canva & CapCut Gratis</button>
+                                    <button class="quick-btn" onclick="applyBroadcastTemplate('restock')">Info Restock</button>
+                                    <button class="quick-btn" onclick="applyBroadcastTemplate('welcome_pin')">Sambutan Pin</button>
                                 </div>
                             </div>
 
                             <div class="channel-form-two-col" style="margin-bottom:10px;">
                                 <div>
-                                    <label class="input-label">🖼️ URL Banner Gambar (Opsional):</label>
+                                    <label class="input-label">URL Banner Gambar (Opsional)</label>
                                     <input type="text" id="broadcast-image-url" class="search-input" style="width:100%;" placeholder="https://.../poster.jpg" oninput="updateBroadcastPreview()">
                                 </div>
                                 <div>
-                                    <label class="input-label">🎯 Tombol CTA Bawah Pesan:</label>
+                                    <label class="input-label">Tombol CTA Bawah Pesan</label>
                                     <select id="broadcast-cta-mode" class="search-input" style="width:100%;" onchange="onBroadcastCtaModeChange()">
-                                        <option value="all_promos">🎁 Canva + CapCut Gratis + Katalog</option>
-                                        <option value="store">🛍️ Buka Katalog Bot Store</option>
-                                        <option value="product">⚡ Deep-Link Produk Spesifik</option>
-                                        <option value="canva">🎨 Klaim Canva Pro Gratis</option>
-                                        <option value="capcut">🎬 Klaim CapCut Pro Gratis</option>
+                                        <option value="all_promos">Canva + CapCut Gratis + Katalog</option>
+                                        <option value="store">Buka Katalog Bot Store</option>
+                                        <option value="product">Deep-Link Produk Spesifik</option>
+                                        <option value="canva">Klaim Canva Pro Gratis</option>
+                                        <option value="capcut">Klaim CapCut Pro Gratis</option>
                                     </select>
                                 </div>
                             </div>
 
                             <div id="broadcast-product-picker-wrap" style="display:none; margin-bottom:10px;">
-                                <label class="input-label">📦 Pilih Produk Target Deep-Link:</label>
+                                <label class="input-label">Pilih Produk Target Deep-Link</label>
                                 <select id="broadcast-product-select" class="search-input" style="width:100%;" onchange="updateBroadcastPreview()">
                                     <option value="">-- Pilih Produk --</option>
                                 </select>
                             </div>
 
                             <div style="margin-bottom: 12px;">
-                                <label class="input-label">✍️ Konten Pesan (Mendukung HTML & Markdown Telegram):</label>
+                                <label class="input-label">Konten Pesan (Mendukung HTML & Markdown Telegram)</label>
                                 <textarea id="broadcast-message-input" class="search-input" rows="8" style="width: 100%; font-size: 13px; line-height: 1.5;"
                                           placeholder="Ketik teks promo, pengumuman restok, atau klik template di atas..."
                                           oninput="updateBroadcastPreview()"></textarea>
@@ -2326,7 +2385,7 @@
 
                             <div class="channel-switch-row" style="margin-bottom:12px;">
                                 <div>
-                                    <div style="font-weight:600; font-size:13px;">📌 Pin Otomatis Pesan di Atas Channel</div>
+                                    <div style="font-weight:600; font-size:13px;">Pin Otomatis Pesan di Atas Channel</div>
                                     <div style="font-size:11.5px; color:var(--aurora-text-muted);">Bot akan otomatis menyematkan (pin) pengumuman ini setelah terkirim.</div>
                                 </div>
                                 <label class="switch">
@@ -2336,13 +2395,13 @@
                             </div>
 
                             <button class="btn btn-accent" onclick="sendBroadcastNow()" id="btn-send-broadcast" style="width: 100%;">
-                                🚀 Siarkan ke Channel Sekarang
+                                <svg class="ui-ic" aria-hidden="true"><use href="#ic-send"/></svg> Siarkan ke Channel Sekarang
                             </button>
                         </div>
 
                         <!-- Live Preview + History -->
                         <div>
-                            <label class="input-label">📱 Pratinjau Tampilan di Channel Telegram:</label>
+                            <label class="input-label">Pratinjau Tampilan di Channel Telegram</label>
                             <div class="telegram-preview-bubble" style="margin-bottom: 16px;">
                                 <div class="tg-header">
                                     <span class="tg-channel-name" id="tg-preview-channel-title">📢 Channel Stok & Promo Informasi</span>
@@ -2358,7 +2417,7 @@
                                 </div>
                             </div>
 
-                            <label class="input-label">🕒 Riwayat Siaran Terakhir:</label>
+                            <label class="input-label">Riwayat Siaran Terakhir</label>
                             <div id="broadcast-history-list" class="broadcast-history-list">
                                 <div style="font-size:12px; color:var(--aurora-text-muted);">Belum ada riwayat siaran dari Studio.</div>
                             </div>
@@ -2373,7 +2432,7 @@
                     <div class="orders-header-wrap">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <h2 class="card-title" style="margin: 0;">🧾 Semua Pesanan Pelanggan</h2>
+                                <h2 class="card-title" style="margin: 0;"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orders"/></svg></span> Semua Pesanan Pelanggan</h2>
                                 <span class="badge badge-accent" id="orders-total-badge">Memuat...</span>
                             </div>
                             <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 4px;">
@@ -2565,7 +2624,7 @@
 
                 <!-- Orchestrator Analytics (kept from before) -->
                 <div class="card">
-                    <h2 class="card-title">🧠 AI Insights & Rekomendasi</h2>
+                    <h2 class="card-title"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orchestrator"/></svg></span> AI Insights & Rekomendasi</h2>
                     <div id="analytics-content">
                         <div class="loading-shimmer">Loading analytics...</div>
                     </div>
@@ -2577,7 +2636,7 @@
                 <div class="card">
                     <div class="aurora-section-banner">
                         <div>
-                            <h2 class="card-title" style="margin: 0;">🧠 Orchestrator AI Report</h2>
+                            <h2 class="card-title" style="margin: 0;"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orchestrator"/></svg></span> Orchestrator AI Report</h2>
                             <p style="font-size: 12.5px; color: var(--aurora-text-muted); margin-top: 4px;">
                                 Ringkasan cerdas rekomendasi margin, stok kritis, dan kesehatan multi-supplier secara real-time.
                             </p>
@@ -2588,7 +2647,7 @@
                     </div>
                 </div>
                 <div class="card">
-                    <h2 class="card-title">💰 Balance Distribution Advice</h2>
+                    <h2 class="card-title"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-wallet"/></svg></span> Balance Distribution Advice</h2>
                     <div id="balance-advice">
                         <div class="loading-shimmer">Loading advice...</div>
                     </div>
@@ -2662,10 +2721,10 @@
                         </label>
                         <div class="ia-action-btns">
                             <button class="btn btn-secondary btn-sm" onclick="exportInteractionsCSV()" title="Unduh log interaksi sebagai CSV">
-                                📥 Unduh CSV
+                                <svg class="ui-ic" aria-hidden="true"><use href="#ic-download"/></svg> Unduh CSV
                             </button>
                             <button class="btn btn-secondary btn-sm" onclick="refreshInteractionsData()" title="Segarkan data analitik">
-                                🔄 Refresh
+                                <svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Refresh
                             </button>
                         </div>
                     </div>
@@ -2676,8 +2735,8 @@
                     <!-- Metric 1: Total Interactions -->
                     <div class="finovate-stat-card card-cyan">
                         <div class="stat-card-head">
-                            <div class="stat-icon-box icon-cyan">⚡</div>
-                            <div class="stat-trend-badge up" id="ia-kpi-total-delta">📈 —</div>
+                            <div class="stat-icon-box icon-cyan"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg></div>
+                            <div class="stat-trend-badge up" id="ia-kpi-total-delta"><svg class="ui-ic" aria-hidden="true"><use href="#ic-trending-up"/></svg> —</div>
                         </div>
                         <div class="stat-card-body">
                             <div class="stat-card-label">Total Aksi Interaksi</div>
@@ -2689,8 +2748,8 @@
                     <!-- Metric 2: Unique Buyers -->
                     <div class="finovate-stat-card card-green">
                         <div class="stat-card-head">
-                            <div class="stat-icon-box icon-green">👥</div>
-                            <div class="stat-trend-badge up" id="ia-kpi-users-delta">📈 —</div>
+                            <div class="stat-icon-box icon-green"><svg class="ui-ic" aria-hidden="true"><use href="#ic-users"/></svg></div>
+                            <div class="stat-trend-badge up" id="ia-kpi-users-delta"><svg class="ui-ic" aria-hidden="true"><use href="#ic-trending-up"/></svg> —</div>
                         </div>
                         <div class="stat-card-body">
                             <div class="stat-card-label">Pengunjung Unik</div>
@@ -2702,7 +2761,7 @@
                     <!-- Metric 3: Sessions & Engagement -->
                     <div class="finovate-stat-card card-purple">
                         <div class="stat-card-head">
-                            <div class="stat-icon-box icon-purple">⏱️</div>
+                            <div class="stat-icon-box icon-purple"><svg class="ui-ic" aria-hidden="true"><use href="#ic-clock"/></svg></div>
                             <div class="stat-trend-badge neutral" id="ia-kpi-bounce">Bounce 0%</div>
                         </div>
                         <div class="stat-card-body">
@@ -2715,7 +2774,7 @@
                     <!-- Metric 4: Checkout Rate -->
                     <div class="finovate-stat-card card-blue">
                         <div class="stat-card-head">
-                            <div class="stat-icon-box icon-blue">🛒</div>
+                            <div class="stat-icon-box icon-blue"><svg class="ui-ic" aria-hidden="true"><use href="#ic-cart"/></svg></div>
                             <div class="stat-trend-badge blue">Minat Beli</div>
                         </div>
                         <div class="stat-card-body">
@@ -2728,7 +2787,7 @@
                     <!-- Metric 5: Payment Rate -->
                     <div class="finovate-stat-card card-cyan">
                         <div class="stat-card-head">
-                            <div class="stat-icon-box icon-cyan">💳</div>
+                            <div class="stat-icon-box icon-cyan"><svg class="ui-ic" aria-hidden="true"><use href="#ic-payment"/></svg></div>
                             <div class="stat-trend-badge up" id="ia-kpi-buyer-count">0 Pembeli</div>
                         </div>
                         <div class="stat-card-body">
@@ -2741,7 +2800,7 @@
                     <!-- Metric 6: Peak Hour & Day -->
                     <div class="finovate-stat-card card-green">
                         <div class="stat-card-head">
-                            <div class="stat-icon-box icon-green">🔥</div>
+                            <div class="stat-icon-box icon-green"><svg class="ui-ic" aria-hidden="true"><use href="#ic-flame"/></svg></div>
                             <div class="stat-trend-badge neutral">Waktu Ramai</div>
                         </div>
                         <div class="stat-card-body">
@@ -3761,23 +3820,23 @@
     <!-- Mobile Bottom Navigation Bar -->
     <nav class="bottom-nav">
         <a href="#" data-section="overview" class="active" onclick="switchSectionMobile('overview', this); return false;">
-            <span class="bottom-nav-icon">📊</span>
+            <span class="bottom-nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-overview"/></svg></span>
             <span>Home</span>
         </a>
         <a href="#" data-section="products" onclick="switchSectionMobile('products', this); return false;">
-            <span class="bottom-nav-icon">📦</span>
+            <span class="bottom-nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg></span>
             <span>Produk</span>
         </a>
         <a href="#" data-section="settings" onclick="switchSectionMobile('settings', this); return false;">
-            <span class="bottom-nav-icon">💳</span>
+            <span class="bottom-nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-payment"/></svg></span>
             <span>Bayar</span>
         </a>
         <a href="#" data-section="broadcast" onclick="switchSectionMobile('broadcast', this); return false;">
-            <span class="bottom-nav-icon">📢</span>
+            <span class="bottom-nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-broadcast"/></svg></span>
             <span>Siaran</span>
         </a>
         <a href="#" onclick="toggleMobileSidebar(); return false;">
-            <span class="bottom-nav-icon">☰</span>
+            <span class="bottom-nav-icon"><svg class="ui-ic" aria-hidden="true"><use href="#ic-menu"/></svg></span>
             <span>Menu</span>
         </a>
     </nav>
@@ -4139,7 +4198,7 @@
     <div id="modal-bot-tokens" class="modal-backdrop">
         <div class="modal-card" style="max-width: 540px;">
             <button class="modal-close" onclick="closeModal('modal-bot-tokens')">&times;</button>
-            <h3 class="card-title" style="margin-top:0;">🔑 Pengaturan Token Bot Telegram</h3>
+            <h3 class="card-title" style="margin-top:0;"><span class="title-ic"><svg class="ui-ic" aria-hidden="true"><use href="#ic-key"/></svg></span> Pengaturan Token Bot Telegram</h3>
             <p style="font-size: 12.5px; color: var(--aurora-text-muted); margin-bottom: 14px; line-height: 1.5;">
                 Aktifkan <strong>Bot Utama</strong> (<code>@heyalk_bot</code>) &amp; <strong>Bot Store</strong> (<code>@heyalkstore_bot</code>) langsung dari sini. Token divalidasi real-time ke API Telegram sebelum disimpan.
             </p>
@@ -4147,7 +4206,7 @@
             <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:14px;">
                 <div style="padding:12px; border-radius:12px; border:1px solid var(--aurora-border); background:var(--aurora-surface-subtle);">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-                        <span style="font-weight:700; font-size:13px;">🤖 Bot Utama Admin (<code>STOCK_BOT_TOKEN</code>)</span>
+                        <span style="font-weight:700; font-size:13px;">Bot Utama Admin (<code>STOCK_BOT_TOKEN</code>)</span>
                         <span id="tok-status-stock" class="channel-badge-pill warn">Memuat...</span>
                     </div>
                     <div style="font-size:11.5px; color:var(--aurora-text-muted); margin-bottom:8px;">Saat ini: <code id="tok-masked-stock">-</code></div>
@@ -4156,7 +4215,7 @@
 
                 <div style="padding:12px; border-radius:12px; border:1px solid var(--aurora-border); background:var(--aurora-surface-subtle);">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-                        <span style="font-weight:700; font-size:13px;">🛍️ Bot Store Pembeli (<code>ORDER_BOT_TOKEN</code>)</span>
+                        <span style="font-weight:700; font-size:13px;">Bot Store Pembeli (<code>ORDER_BOT_TOKEN</code>)</span>
                         <span id="tok-status-order" class="channel-badge-pill warn">Memuat...</span>
                     </div>
                     <div style="font-size:11.5px; color:var(--aurora-text-muted); margin-bottom:8px;">Saat ini: <code id="tok-masked-order">-</code></div>
@@ -4166,12 +4225,12 @@
 
             <div style="display:flex; gap:10px; justify-content:flex-end;">
                 <button type="button" class="btn btn-secondary" onclick="closeModal('modal-bot-tokens')">Batal</button>
-                <button type="button" class="btn btn-accent" id="btn-save-bot-tokens" onclick="saveBotTokensFromModal()">💾 Validasi &amp; Aktifkan Bot</button>
+                <button type="button" class="btn btn-accent" id="btn-save-bot-tokens" onclick="saveBotTokensFromModal()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Validasi &amp; Aktifkan Bot</button>
             </div>
         </div>
     </div>
 
-    <script src="/static/js/ui/aurora-theme.js?v=20261126_craft_v6"></script>
-    <script src="/static/js/dashboard.js?v=20261126_craft_v6"></script>
+    <script src="/static/js/ui/aurora-theme.js?v=20261126_craft_v7"></script>
+    <script src="/static/js/dashboard.js?v=20261126_craft_v7"></script>
 </body>
 </html>

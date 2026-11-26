@@ -51,7 +51,11 @@
             );
             const iconEl = btn.querySelector('.theme-toggle-icon');
             const labelEl = btn.querySelector('.theme-toggle-label');
-            if (iconEl) iconEl.textContent = isDark ? '🌙' : '☀️';
+            if (iconEl) {
+                iconEl.innerHTML = isDark
+                    ? '<svg class="ui-ic" aria-hidden="true"><use href="#ic-moon"/></svg>'
+                    : '<svg class="ui-ic" aria-hidden="true"><use href="#ic-sun"/></svg>';
+            }
             if (labelEl) labelEl.textContent = isDark ? 'Midnight' : 'Periwinkle';
         });
     }

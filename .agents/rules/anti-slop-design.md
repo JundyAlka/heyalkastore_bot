@@ -21,3 +21,7 @@ Derived from globally installed design skills (`antislop-ui`, `impeccable`, `fro
 - Toasts anchor bottom-right (`bottom: 24px; right: 24px` desktop, above bottom nav on mobile) so they never overlap the topbar bell badge or user profile.
 - Every section and modal must pass Desktop (`1440px`), Tablet (`768px–1024px`), and Mobile (`390px`) with zero horizontal overflow (`scrollWidth <= innerWidth`).
 - Maintain existing element IDs, JS handlers, and API contracts while tightening copy, alignment, and contrast.
+
+## 5. Zero Raw Emoji Chrome (SVG Icon Sprite Standard)
+- Never use raw Unicode emojis (`🤖`, `📊`, `📦`, `💳`, `🔑`, `🔄`, `⚡`, etc.) for brand logos, sidebar navigation items, topbar pills, action buttons, KPI icon boxes, or section headers. Use the unified SVG sprite (`<svg class="ui-ic"><use href="#ic-..."/></svg>`) at `1.8px` stroke and monochrome `currentColor`.
+- Only keep emojis inside user-configurable Telegram message templates, Telegram live preview bubbles, and explicit Telegram icon pickers.

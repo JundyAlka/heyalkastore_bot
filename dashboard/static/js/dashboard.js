@@ -76,19 +76,19 @@ function setActiveSection(section) {
 
     // Update title
     const titles = {
-        overview: '📊 Overview & Live Status',
-        products: '📦 Katalog Produk & Harga',
-        suppliers: '🏪 Mitra Supplier',
-        'smart-router': '⚡ Smart Router & Dynamic Failover Antar-Supplier',
-        settings: '💳 Pembayaran & Toko',
-        broadcast: '📢 Siaran Channel',
-        orders: '🧾 Riwayat Pesanan',
-        interactions: '👁️ Deteksi Interaksi Pembeli (Realtime Radar)',
-        analytics: '📈 Analisis Omset',
-        orchestrator: '🧠 Orchestrator AI',
-        'bot-panels': '🤖 Kustomisasi Panel & Menu Bot Store',
-        'promo-campaign': '🎯 Campaign Promo',
-        'promo-canva': '🎯 Campaign Promo',
+        overview: 'Overview & Live Status',
+        products: 'Katalog Produk & Harga',
+        suppliers: 'Mitra Supplier',
+        'smart-router': 'Smart Router & Dynamic Failover Antar-Supplier',
+        settings: 'Pembayaran & Toko',
+        broadcast: 'Siaran Channel',
+        orders: 'Riwayat Pesanan',
+        interactions: 'Deteksi Interaksi Pembeli (Realtime Radar)',
+        analytics: 'Analisis Omset',
+        orchestrator: 'Orchestrator AI',
+        'bot-panels': 'Kustomisasi Panel & Menu Bot Store',
+        'promo-campaign': 'Campaign Promo',
+        'promo-canva': 'Campaign Promo',
     };
     const titleEl = document.getElementById('page-title');
     if (titleEl) titleEl.textContent = titles[section] || section;

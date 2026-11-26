@@ -811,3 +811,253 @@ textarea.form-textarea,
         animation: none !important;
     }
 }
+
+/* ── 7. BESPOKE BRAND MARK, PRECISION SVG ICONS & ARCHITECTURAL SIDEBAR GROUPS ── */
+.ui-ic {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    vertical-align: -0.125em;
+    display: inline-block;
+}
+
+.nav-icon {
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--aurora-text-subtle);
+    transition: color 150ms var(--ease-out-craft);
+}
+
+.nav-icon .ui-ic {
+    width: 16px;
+    height: 16px;
+}
+
+.nav-links a {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+}
+
+.nav-links a:hover .nav-icon,
+.nav-links li.active a .nav-icon {
+    color: #60a5fa;
+}
+
+:root:not(.dark) .nav-links a:hover .nav-icon,
+[data-theme="light"] .nav-links a:hover .nav-icon,
+:root:not(.dark) .nav-links li.active a .nav-icon,
+[data-theme="light"] .nav-links li.active a .nav-icon {
+    color: #2554e8;
+}
+
+.nav-group-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--aurora-text-subtle);
+    padding: 12px 12px 5px;
+    pointer-events: none;
+    user-select: none;
+    list-style: none;
+}
+
+.nav-group-label:first-child {
+    padding-top: 2px;
+}
+
+/* Brand Header & Monogram Lockup */
+.sidebar-header {
+    padding: 16px 14px 14px !important;
+    gap: 8px;
+}
+
+.logo-icon {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: 0 6px 16px -6px rgba(43, 94, 255, 0.55) !important;
+    border-radius: 10px !important;
+    flex-shrink: 0;
+}
+
+.logo-lockup {
+    min-width: 0;
+}
+
+.logo-text {
+    background: none !important;
+    -webkit-background-clip: initial !important;
+    -webkit-text-fill-color: currentColor !important;
+    color: var(--aurora-text) !important;
+    font-size: 15.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    line-height: 1.2;
+}
+
+.logo-sub {
+    font-size: 11px !important;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--aurora-text-muted) !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Title & KPI Vector Chips */
+.card-title,
+.chart-title-text,
+.canva-header-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.title-ic {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: var(--aurora-accent-soft);
+    border: 1px solid rgba(96, 165, 250, 0.24);
+    color: #60a5fa;
+}
+
+:root:not(.dark) .title-ic,
+[data-theme="light"] .title-ic {
+    background: rgba(37, 84, 232, 0.09);
+    border-color: rgba(37, 84, 232, 0.18);
+    color: #2554e8;
+}
+
+.title-ic .ui-ic {
+    width: 15px;
+    height: 15px;
+}
+
+.stat-icon-box .ui-ic,
+.router-stat-icon-wrap .ui-ic {
+    width: 20px;
+    height: 20px;
+}
+
+.stat-icon-box.icon-cyan { color: #38bdf8; }
+.stat-icon-box.icon-green { color: #10b981; }
+.stat-icon-box.icon-purple { color: #818cf8; }
+.stat-icon-box.icon-blue { color: #60a5fa; }
+
+:root:not(.dark) .stat-icon-box.icon-cyan { color: #0284c7; }
+:root:not(.dark) .stat-icon-box.icon-green { color: #059669; }
+:root:not(.dark) .stat-icon-box.icon-purple { color: #4f46e5; }
+:root:not(.dark) .stat-icon-box.icon-blue { color: #2554e8; }
+
+.router-stat-icon-wrap.bg-cyan-soft { color: #38bdf8; }
+.router-stat-icon-wrap.bg-green-soft { color: #10b981; }
+.router-stat-icon-wrap.bg-amber-soft { color: #f59e0b; }
+.router-stat-icon-wrap.bg-pink-soft { color: #ec4899; }
+
+.channel-kpi-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.channel-kpi-label .ui-ic {
+    color: var(--aurora-accent);
+}
+
+.bottom-nav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bottom-nav-icon .ui-ic {
+    width: 18px;
+    height: 18px;
+}
+
+.theme-toggle-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.search-icon,
+.bell-icon,
+.hamburger-icon,
+.btn-rate-refresh,
+.domain-badge .btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#sync-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Overview Welcome Eyebrow & Wizard Step Badges */
+.welcome-greeting {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #93c5fd !important;
+}
+
+:root:not(.dark) .welcome-greeting,
+[data-theme="light"] .welcome-greeting {
+    color: #2554e8 !important;
+}
+
+.eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #38bdf8;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.step-num-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 999px;
+    background: var(--aurora-accent-soft);
+    border: 1px solid var(--aurora-border-strong);
+    color: #93c5fd;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    margin-right: 6px;
+    vertical-align: 1px;
+}
+
+:root:not(.dark) .step-num-badge,
+[data-theme="light"] .step-num-badge {
+    color: #2554e8;
+}
