@@ -831,6 +831,50 @@ class Database:
 
         return False, 0, 0
 
+    async def swap_product_positions(self, product_id_a: int, product_id_b: int) -> tuple[bool, int, int]:
+        """
+        Swap catalog positions directly between two products without shifting the rest of the catalog.
+        Returns (success, pos_a, pos_b).
+        """
+        import json
+        if product_id_a == product_id_b:
+            enabled_prods = await self.get_all_products(enabled_only=True)
+            enabled_ids = [p.id for p in enabled_prods]
+            if product_id_a in enabled_ids:
+                pos = enabled_ids.index(product_id_a) + 1
+                return True, pos, pos
+            return False, 0, 0
+
+        enabled_prods = await self.get_all_products(enabled_only=True)
+        enabled_ids = [p.id for p in enabled_prods]
+        all_prods = await self.get_all_products(enabled_only=False)
+        all_ids = [p.id for p in all_prods]
+        disabled_ids = [pid for pid in all_ids if pid not in enabled_ids]
+
+        if product_id_a in enabled_ids and product_id_b in enabled_ids:
+            idx_a = enabled_ids.index(product_id_a)
+            idx_b = enabled_ids.index(product_id_b)
+            pos_a, pos_b = idx_a + 1, idx_b + 1
+            enabled_ids[idx_a], enabled_ids[idx_b] = enabled_ids[idx_b], enabled_ids[idx_a]
+            final_pins = enabled_ids + disabled_ids
+            await self.set_setting("catalog_custom_pins", json.dumps(final_pins))
+            await self.set_setting("catalog_order_preset", "custom")
+            await self.set_fixed_top_pin_ids(enabled_ids[:20])
+            self.clear_products_cache()
+            return True, pos_a, pos_b
+
+        if product_id_a in all_ids and product_id_b in all_ids:
+            idx_a = all_ids.index(product_id_a)
+            idx_b = all_ids.index(product_id_b)
+            pos_a, pos_b = idx_a + 1, idx_b + 1
+            all_ids[idx_a], all_ids[idx_b] = all_ids[idx_b], all_ids[idx_a]
+            await self.set_setting("catalog_custom_pins", json.dumps(all_ids))
+            await self.set_setting("catalog_order_preset", "custom")
+            self.clear_products_cache()
+            return True, pos_a, pos_b
+
+        return False, 0, 0
+
     async def get_product(self, product_id: int) -> Optional[Product]:
         cursor = await self.db.execute("SELECT * FROM products WHERE id=?", (product_id,))
         row = await cursor.fetchone()

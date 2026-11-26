@@ -481,21 +481,32 @@ async def get_user_main_menu_keyboard(user_id: int, lang: str = "en", balance: f
 
 
 def format_new_member_welcome_message(name: str = "", username: str = "", lang: str = "en") -> str:
-    """Clean, concise welcome banner for new members before claiming free Canva Pro."""
+    """Special welcoming banner message for new members before claiming free Canva Pro."""
     if lang == "en":
         return (
-            f"👋 <b>Welcome to HeyAlk Store, {html.escape(name)}!</b>\n"
-            f"⚡ Automated  •  🔐 Practical  •  💳 Instant 24/7\n\n"
-            f"<blockquote>🎁 <b>New Member Bonus:</b>\n"
-            f"Claim <b>Free Canva Pro</b> team access below before browsing the catalog!</blockquote>\n\n"
-            f"👇 <i>Tap below to claim or explore products:</i>"
+            f"👋 <b>WELCOME NEW MEMBER!</b> 🎉\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            f"Hello <b>{html.escape(name)}</b>! Welcome to <b>HeyAlk Store</b>. ✨\n\n"
+            f"🎁 <b>SPECIAL NEW MEMBER WELCOME GIFT:</b>\n"
+            f"As a warm greeting, you are eligible to claim <b>Free Canva Pro (Official Team Access)</b>! 🚀\n\n"
+            f"<blockquote>🎨 <b>Canva Pro Features:</b>\n"
+            f"• 100M+ Pro photos, videos, and graphics\n"
+            f"• Instant background remover &amp; magic resize\n"
+            f"• High quality export without watermarks</blockquote>\n\n"
+            f"👇 <i>Click the button below to claim your free Canva Pro access right away!</i>"
         )
     return (
-        f"👋 <b>Selamat datang di HeyAlk Store, {html.escape(name)}!</b>\n"
-        f"⚡ Otomatis  •  🔐 Praktis  •  💳 Instan 24/7\n\n"
-        f"<blockquote>🎁 <b>Bonus Member Baru:</b>\n"
-        f"Klaim akses <b>Canva Pro Gratis</b> lewat tombol di bawah sebelum mulai belanja!</blockquote>\n\n"
-        f"👇 <i>Silakan klaim atau langsung jelajahi katalog:</i>"
+        f"👋 <b>SELAMAT DATANG MEMBER BARU!</b> 🎉\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"Halo <b>{html.escape(name)}</b>! Senang sekali kamu bergabung di <b>HeyAlk Store</b>. ✨\n\n"
+        f"🎁 <b>BONUS SPESIAL KHUSUS MEMBER BARU:</b>\n"
+        f"Sebagai hadiah sambutan hangat, kamu berhak mendapatkan akses <b>Canva Pro (Tim Resmi) 100% GRATIS</b>! 🚀\n\n"
+        f"<blockquote>🎨 <b>Fitur Canva Pro yang Kamu Dapatkan:</b>\n"
+        f"• 100+ Juta foto, video, audio &amp; elemen Pro tanpa batas\n"
+        f"• Hapus background foto otomatis (Background Remover)\n"
+        f"• Magic Resizer &amp; download PNG transparan kualitas HD\n"
+        f"• Ribuan template premium resmi tanpa watermark</blockquote>\n\n"
+        f"👇 <i>Silakan klik tombol di bawah untuk mengklaim jatah Canva Pro kamu sekarang juga:</i>"
     )
 
 
@@ -962,6 +973,18 @@ async def cmd_start(message: Message):
                 username=message.from_user.username or "", bot=message.bot
             )
             await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+            return
+
+        # Direct deep link for Favorite / Best-Selling products
+        if param.lower() in ("favorites", "favorit", "fav", "terlaris"):
+            class _FakeCb:
+                def __init__(self, msg, user, bot_inst):
+                    self.message = msg
+                    self.from_user = user
+                    self.bot = bot_inst
+                async def answer(self, *args, **kwargs):
+                    return None
+            await cb_favorites(_FakeCb(message, message.from_user, message.bot))
             return
 
         if param.startswith("prod_"):
@@ -1502,53 +1525,90 @@ async def cb_favorites(callback: CallbackQuery):
     in_stock = [p for p in all_prods if p.stock > 0]
 
     # Combine real order popularity from DB with AI/flagship priority
-    pop_counts: dict[int, int] = {}
+    sales_qty: dict[int, int] = {}
+    sales_orders: dict[int, int] = {}
     try:
-        cur = await db.db.execute(
-            "SELECT product_id, COUNT(*) as cnt FROM orders WHERE product_id > 0 GROUP BY product_id"
-        )
+        if ADMIN_USER_ID:
+            cur = await db.db.execute(
+                "SELECT product_id, SUM(COALESCE(quantity, 1)) AS total_qty, COUNT(*) AS cnt "
+                "FROM orders WHERE product_id > 0 AND status IN ('delivered', 'paid', 'processing') "
+                "AND user_id != ? GROUP BY product_id",
+                (ADMIN_USER_ID,),
+            )
+        else:
+            cur = await db.db.execute(
+                "SELECT product_id, SUM(COALESCE(quantity, 1)) AS total_qty, COUNT(*) AS cnt "
+                "FROM orders WHERE product_id > 0 AND status IN ('delivered', 'paid', 'processing') "
+                "GROUP BY product_id"
+            )
         for r in await cur.fetchall():
-            pop_counts[int(r["product_id"])] = int(r["cnt"])
+            pid = int(r["product_id"])
+            sales_qty[pid] = int(r["total_qty"] or 0)
+            sales_orders[pid] = int(r["cnt"] or 0)
     except Exception:
         pass
 
-    ai_kw = ("gemini", "chatgpt", "gpt", "claude", "lovable", "cursor", "perplexity", "deepseek", "elevenlabs")
+    ai_kw = ("gemini", "chatgpt", "gpt", "claude", "lovable", "grok", "cursor", "perplexity", "deepseek", "elevenlabs")
     pop_kw = ("canva", "capcut", "spotify", "netflix", "youtube", "notion", "adobe", "duolingo")
 
     def fav_score(p):
         n = (p.name or "").lower()
         c = (p.category or "").lower()
-        orders_score = pop_counts.get(p.id, 0) * 10
+        qty_sold = sales_qty.get(p.id, 0)
+        ord_cnt = sales_orders.get(p.id, 0)
+        has_sale = 1 if qty_sold > 0 else 0
+        sales_rank = qty_sold + (ord_cnt * 0.5)
         tier = 100 if (any(k in n for k in ai_kw) or c == "ai tools") else (60 if any(k in n for k in pop_kw) else 10)
-        return (-(orders_score + tier), p.our_price)
+        return (-has_sale, -sales_rank, -tier, p.our_price)
 
-    favs = sorted(in_stock, key=fav_score)[:8]
+    sold_active_count = sum(1 for p in in_stock if sales_qty.get(p.id, 0) > 0)
+    if sold_active_count == 0:
+        fav_limit = 5
+    elif sold_active_count <= 2:
+        fav_limit = 6
+    elif sold_active_count <= 5:
+        fav_limit = 7
+    else:
+        fav_limit = 10
+
+    favs = sorted(in_stock, key=fav_score)[:fav_limit]
 
     from core.currency import get_usd_to_idr_rate
     usd_rate = await get_usd_to_idr_rate(db)
 
     if lang == "en":
+        subtitle = (
+            f"Top {len(favs)} best-sellers ranked by real customer orders:"
+            if sold_active_count > 0
+            else f"Top {len(favs)} featured products ready for instant 24/7 delivery:"
+        )
         lines = [
             "⭐ <b>FAVORITE &amp; BEST-SELLING PRODUCTS</b>",
             "━━━━━━━━━━━━━━━━━━━━",
-            "<i>Most-requested AI Plans &amp; Premium Accounts ready for instant 24/7 delivery:</i>\n",
+            f"<i>{subtitle}</i>\n",
         ]
     else:
+        subtitle = (
+            f"Top {len(favs)} peringkat terlaris otomatis dari rata-rata penjualan:"
+            if sold_active_count > 0
+            else f"Top {len(favs)} pilihan unggulan saat ini (otomatis bertambah &amp; urut dari orderan asli):"
+        )
         lines = [
             "⭐ <b>PRODUK FAVORIT &amp; TERLARIS HEYALK STORE</b>",
             "━━━━━━━━━━━━━━━━━━━━",
-            "<i>Pilihan Akun AI Plan &amp; Produk Premium paling laris dengan pengiriman instan 24/7:</i>\n",
+            f"<i>{subtitle}</i>\n",
         ]
 
     import math
     rows = []
-    for p in favs:
+    for idx, p in enumerate(favs, start=1):
         price_idr = int(math.ceil(p.our_price * usd_rate / 1000.0) * 1000) if p.our_price > 0 else 0
         idr_str = f"Rp {price_idr:,}".replace(",", ".")
         emoji = p.emoji or "⭐"
         dur = f" ({p.duration})" if p.duration else ""
-        lines.append(f"• {emoji} <b>{html.escape(p.name)}{html.escape(dur)}</b> — <b>{idr_str}</b> <i>(Stok: {p.stock})</i>")
-        btn_lbl = f"{emoji} {p.name[:24]} • {idr_str}"
+        sold_info = f" • {sales_qty[p.id]} terjual" if sales_qty.get(p.id, 0) > 0 else ""
+        lines.append(f"<b>{idx}.</b> {emoji} <b>{html.escape(p.name)}{html.escape(dur)}</b> — <b>{idr_str}</b> <i>(Stok: {p.stock}{sold_info})</i>")
+        btn_lbl = format_product_button(p, lang=lang, usd_rate=usd_rate)
         rows.append([InlineKeyboardButton(text=btn_lbl, callback_data=f"prod:{p.id}:all")])
 
     rows.append([
@@ -4052,6 +4112,16 @@ async def cb_force_join_actions(callback: CallbackQuery):
                 uid, first_name, lang, username=username_clean, bot=callback.bot
             )
             await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+            return
+        if low_p in ("favorites", "favorit", "fav", "terlaris"):
+            class _FakeCb:
+                def __init__(self, msg, user, bot_inst):
+                    self.message = msg
+                    self.from_user = user
+                    self.bot = bot_inst
+                async def answer(self, *args, **kwargs):
+                    return None
+            await cb_favorites(_FakeCb(callback.message, callback.from_user, callback.bot))
             return
         if low_p.startswith("prod_"):
             try:

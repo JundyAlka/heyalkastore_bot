@@ -285,10 +285,15 @@ def admin_reorder_keyboard(
                 text=f"⏸️ #{global_pos}",
                 callback_data=f"adm_reorder:off:{p.id}:{global_pos}:{page}"
             )
+        elif mode == "swap":
+            btn = InlineKeyboardButton(
+                text=f"🔄 #{global_pos}",
+                callback_data=f"adm_reorder:select:{p.id}:{global_pos}:{page}:swap"
+            )
         else:
             btn = InlineKeyboardButton(
                 text=f"#{global_pos}",
-                callback_data=f"adm_reorder:select:{p.id}:{global_pos}:{page}"
+                callback_data=f"adm_reorder:select:{p.id}:{global_pos}:{page}:move"
             )
         if idx_in_page < 5:
             row1.append(btn)
@@ -313,13 +318,16 @@ def admin_reorder_keyboard(
             ),
         ])
 
-    if mode == "toggle":
-        mode_btn = InlineKeyboardButton(text="🔢 Mode: Pindah Urutan", callback_data=f"adm_reorder:mode:move:{page}")
-    else:
-        mode_btn = InlineKeyboardButton(text="⏸️ Mode: Nonaktifkan Cepat", callback_data=f"adm_reorder:mode:toggle:{page}")
+    move_lbl = "✅ 📥 Sisipkan/Turun" if mode == "move" else "📥 Sisipkan/Turun"
+    swap_lbl = "✅ 🔄 Tukar (Swap)" if mode == "swap" else "🔄 Tukar Posisi"
+    toggle_lbl = "✅ ⏸️ Nonaktifkan" if mode == "toggle" else "⏸️ Nonaktifkan Cepat"
 
     buttons.append([
-        mode_btn,
+        InlineKeyboardButton(text=move_lbl, callback_data=f"adm_reorder:mode:move:{page}"),
+        InlineKeyboardButton(text=swap_lbl, callback_data=f"adm_reorder:mode:swap:{page}"),
+    ])
+    buttons.append([
+        InlineKeyboardButton(text=toggle_lbl, callback_data=f"adm_reorder:mode:toggle:{page}"),
         InlineKeyboardButton(text=f"⚪ Nonaktif ({disabled_count})", callback_data="adm:prod_toggle_menu:off:0"),
     ])
     buttons.append([

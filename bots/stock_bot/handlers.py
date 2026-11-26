@@ -151,11 +151,12 @@ async def _build_reorder_view(page: int = 0, notice: str = "", mode: str = "move
         lines.append(notice)
         lines.append("")
 
-    title_hdr = (
-        f"⏸️ <b>NONAKTIFKAN PRODUK KATALOG (HALAMAN {page + 1} / {total_pages})</b>"
-        if mode == "toggle"
-        else f"🔢 <b>ATUR URUTAN PRODUK KATALOG (HALAMAN {page + 1} / {total_pages})</b>"
-    )
+    if mode == "toggle":
+        title_hdr = f"⏸️ <b>NONAKTIFKAN PRODUK KATALOG (HALAMAN {page + 1} / {total_pages})</b>"
+    elif mode == "swap":
+        title_hdr = f"🔄 <b>TUKAR POSISI PRODUK (SWAP) (HALAMAN {page + 1} / {total_pages})</b>"
+    else:
+        title_hdr = f"📥 <b>SISIPKAN &amp; GESER URUTAN KATALOG (HALAMAN {page + 1} / {total_pages})</b>"
     lines.extend([
         title_hdr,
         f"<i>Menampilkan Slot #{start + 1 if total else 0} – #{min(end, total)} dari {total} aktif ({disabled_count} nonaktif)</i>",
@@ -177,13 +178,21 @@ async def _build_reorder_view(page: int = 0, notice: str = "", mode: str = "move
             "• Ketuk tombol <b>[ ⏸️ #.. ]</b> di bawah untuk langsung menyembunyikan produk dari Store Bot.",
             "• Ketuk <b>[ ⚪ Nonaktif ]</b> atau kirim <code>/aktif</code> untuk menyalakan kembali.",
         ])
+    elif mode == "swap":
+        lines.extend([
+            "━━━━━━━━━━━━━━━━━━━━",
+            "💡 <b>Mode Tukar Posisi (Swap 1-Lawan-1) Aktif:</b>",
+            "1️⃣ Ketuk <b>[ 🔄 #.. ]</b> untuk memilih produk, lalu ketik slot lawan tukar.",
+            "2️⃣ Atau ketik langsung: <code>15 tukar 1</code> — hanya 2 produk bertukar posisi (produk lain tidak bergeser!).",
+            "3️⃣ Ingin geser turun berurutan? Tekan <b>[ 📥 Sisipkan/Turun ]</b> atau ketik <code>15 ke 1</code>.",
+        ])
     else:
         lines.extend([
             "━━━━━━━━━━━━━━━━━━━━",
-            "💡 <b>Cara Cepat Pindahkan / Nonaktifkan:</b>",
-            "1️⃣ Klik tombol nomor slot <b>[ #.. ]</b>, lalu ketik angka urutan barunya.",
-            "2️⃣ Ketik langsung: <code>15 ke 1</code> atau <code>/nonaktif 15</code> untuk menonaktifkan.",
-            "3️⃣ Atau tekan <b>[ ⏸️ Mode: Nonaktifkan Cepat ]</b> di bawah untuk mematikan dengan 1 klik!",
+            "💡 <b>Mode Sisipkan &amp; Geser Turun Aktif:</b>",
+            "1️⃣ Klik tombol nomor slot <b>[ #.. ]</b>, lalu ketik angka urutan barunya (produk lama otomatis turun).",
+            "2️⃣ Ketik cepat: <code>15 ke 1</code> (sisipkan) • <code>15 tukar 1</code> (tukar langsung) • <code>/nonaktif 15</code>.",
+            "3️⃣ Atau pilih <b>[ 🔄 Tukar Posisi ]</b> / <b>[ ⏸️ Nonaktifkan Cepat ]</b> di bawah!",
         ])
 
     kb = admin_reorder_keyboard(prods, page=page, per_page=per_page, mode=mode, disabled_count=disabled_count)
@@ -255,11 +264,37 @@ async def _execute_move_by_slots(from_pos: int, to_pos: int) -> tuple[bool, str,
     dur = f" ({html.escape(prod.duration)})" if prod.duration else ""
     new_page = max(0, (new_pos - 1) // 10)
     notice = (
-        f"✅ <b>URUTAN PRODUK BERHASIL DIPINDAHKAN!</b>\n"
+        f"✅ <b>PRODUK DISISIPKAN (LAINNYA BERGESER TURUN)!</b>\n"
         f"📦 <b>{prod.emoji or '📦'} {html.escape(prod.name)}{dur}</b>\n"
         f"📍 Posisi: <b>Slot #{old_pos}</b> ➡️ <b>Slot #{new_pos}</b> (Halaman {new_page + 1})"
     )
-    text, kb = await _build_reorder_view(page=new_page, notice=notice)
+    text, kb = await _build_reorder_view(page=new_page, notice=notice, mode="move")
+    return True, text, kb
+
+
+async def _execute_swap_by_slots(pos_a: int, pos_b: int) -> tuple[bool, str, InlineKeyboardMarkup]:
+    """Swap positions directly between two 1-based catalog slots without shifting others."""
+    prods = await db.get_all_products(enabled_only=True)
+    total = len(prods)
+    if total == 0:
+        return False, "❌ Katalog produk masih kosong.", back_to_admin_menu_keyboard()
+    if pos_a < 1 or pos_a > total or pos_b < 1 or pos_b > total:
+        return False, f"❌ Nomor slot tidak valid (rentang tersedia: <code>1 s/d {total}</code>).", back_to_admin_menu_keyboard()
+
+    prod_a = prods[pos_a - 1]
+    prod_b = prods[pos_b - 1]
+    ok, real_a, real_b = await db.swap_product_positions(prod_a.id, prod_b.id)
+    if not ok:
+        return False, "❌ Gagal menukar posisi produk.", back_to_admin_menu_keyboard()
+
+    target_page = max(0, (real_b - 1) // 10)
+    notice = (
+        f"🔄 <b>POSISI PRODUK BERHASIL DITUKAR (SWAP)!</b>\n"
+        f"• Slot <b>#{real_b}</b> ⬅️ {prod_a.emoji or '📦'} <b>{html.escape(prod_a.name)}</b>\n"
+        f"• Slot <b>#{real_a}</b> ⬅️ {prod_b.emoji or '📦'} <b>{html.escape(prod_b.name)}</b>\n"
+        f"✨ <i>Produk lain tetap pada urutannya masing-masing.</i>"
+    )
+    text, kb = await _build_reorder_view(page=target_page, notice=notice, mode="swap")
     return True, text, kb
 
 
@@ -843,7 +878,8 @@ async def cmd_help(message: Message):
         "• `/reset_canva <id>` - Reset Status Klaim Member\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
         "💡 *Tips Super Praktis:*\n"
-        "• Ketik langsung `15 ke 1` untuk memindahkan produk Slot #15 ke urutan #1.\n"
+        "• Ketik `15 ke 1` untuk menyisipkan Slot #15 ke #1 (produk lain turun).\n"
+        "• Ketik `15 tukar 1` untuk menukar langsung posisi #15 ↔ #1.\n"
         "• Forward pesan dari bot supplier ke sini untuk mendaftarkannya otomatis!"
     )
     await message.answer(text, parse_mode=ParseMode.MARKDOWN)
@@ -851,17 +887,20 @@ async def cmd_help(message: Message):
 
 @router.message(Command("urutan", "reorder", "sort_produk", "pindah"))
 async def cmd_reorder_products(message: Message):
-    """Interactive product catalog reordering via admin bot. Supports '/urutan 15 1' or interactive UI."""
+    """Interactive product catalog reordering via admin bot. Supports '/urutan 15 1', '/urutan 15 tukar 1', or interactive UI."""
     if not is_admin(message.from_user.id):
         return
 
     args_text = (message.text or "").split(maxsplit=1)
     if len(args_text) > 1:
-        nums = re.findall(r"\d+", args_text[1])
+        raw_arg = args_text[1].strip()
+        nums = re.findall(r"\d+", raw_arg)
         if len(nums) >= 2:
-            from_pos = int(nums[0])
-            to_pos = int(nums[1])
-            _, reply_text, kb = await _execute_move_by_slots(from_pos, to_pos)
+            pos1, pos2 = int(nums[0]), int(nums[1])
+            if re.search(r"\b(tukar|swap)\b|<->", raw_arg, re.IGNORECASE):
+                _, reply_text, kb = await _execute_swap_by_slots(pos1, pos2)
+            else:
+                _, reply_text, kb = await _execute_move_by_slots(pos1, pos2)
             await message.answer(reply_text, reply_markup=kb, parse_mode=ParseMode.HTML)
             return
 
@@ -1025,9 +1064,8 @@ async def on_smart_supplier_input(message: Message):
         pending = admin_pending_input.pop(user_id)
         action = pending.get("action")
 
-        if action == "move_product":
+        if action in ("move_product", "swap_product"):
             prod_id = pending.get("product_id")
-            from_page = pending.get("page", 0)
             raw_num = (message.text or "").strip().lstrip("#")
             if not raw_num.isdigit():
                 await message.answer(
@@ -1044,6 +1082,17 @@ async def on_smart_supplier_input(message: Message):
                 admin_pending_input[user_id] = pending
                 return
 
+            if action == "swap_product":
+                from_pos = int(pending.get("from_pos") or 0)
+                if not from_pos:
+                    prods_now = await db.get_all_products(enabled_only=True)
+                    from_pos = next((i + 1 for i, p in enumerate(prods_now) if p.id == prod_id), 0)
+                ok, view_text, kb = await _execute_swap_by_slots(from_pos, target_pos)
+                if not ok:
+                    admin_pending_input[user_id] = pending
+                await message.answer(view_text, reply_markup=kb, parse_mode=ParseMode.HTML)
+                return
+
             ok, old_pos, new_pos = await db.move_product_position(prod_id, target_pos)
             prod = await db.get_product(prod_id)
             if not ok or not prod:
@@ -1053,11 +1102,11 @@ async def on_smart_supplier_input(message: Message):
             dur = f" ({html.escape(prod.duration)})" if prod.duration else ""
             new_page = max(0, (new_pos - 1) // 10)
             notice = (
-                f"✅ <b>URUTAN PRODUK BERHASIL DIPINDAHKAN!</b>\n"
+                f"✅ <b>PRODUK DISISIPKAN (LAINNYA BERGESER TURUN)!</b>\n"
                 f"📦 <b>{prod.emoji or '📦'} {html.escape(prod.name)}{dur}</b>\n"
                 f"📍 Posisi: <b>Slot #{old_pos}</b> ➡️ <b>Slot #{new_pos}</b> (Halaman {new_page + 1})"
             )
-            view_text, kb = await _build_reorder_view(page=new_page, notice=notice)
+            view_text, kb = await _build_reorder_view(page=new_page, notice=notice, mode="move")
             await message.answer(view_text, reply_markup=kb, parse_mode=ParseMode.HTML)
             return
 
@@ -1822,10 +1871,27 @@ async def on_smart_supplier_input(message: Message):
             await _process_add_supplier(message, chat_user, chat_name, 0.0)
             return
 
-    # Direct text shortcut to reorder product slots, e.g. "15 ke 1", "5 -> 2", "pindah 10 ke 1"
+    # Direct text shortcut to swap or insert product slots:
+    # e.g. "15 tukar 1", "tukar 15 1", "15 <-> 1" OR "15 ke 1", "pindah 10 ke 1"
     plain_text = (message.text or "").strip()
+    swap_match = re.match(
+        r"^(?:tukar|swap)\s*#?(\d+)\s*(?:dengan|ke|and|to|<->|x)?\s*#?(\d+)$",
+        plain_text,
+        re.IGNORECASE,
+    ) or re.match(
+        r"^#?(\d+)\s*(?:tukar|swap|<->)\s*#?(\d+)$",
+        plain_text,
+        re.IGNORECASE,
+    )
+    if swap_match:
+        pos_a = int(swap_match.group(1))
+        pos_b = int(swap_match.group(2))
+        _, reply_text, kb = await _execute_swap_by_slots(pos_a, pos_b)
+        await message.answer(reply_text, reply_markup=kb, parse_mode=ParseMode.HTML)
+        return
+
     move_match = re.match(
-        r"^(?:pindah|geser|urutan|move)?\s*#?(\d+)\s*(?:ke|to|->|=>)\s*#?(\d+)$",
+        r"^(?:pindah|geser|sisip|urutan|move)?\s*#?(\d+)\s*(?:ke|to|->|=>)\s*#?(\d+)$",
         plain_text,
         re.IGNORECASE,
     )
@@ -3954,7 +4020,7 @@ async def cb_reorder_page(callback: CallbackQuery):
         return
     parts = callback.data.split(":")
     page = int(parts[2])
-    mode = parts[3] if len(parts) > 3 and parts[3] in ("move", "toggle") else "move"
+    mode = parts[3] if len(parts) > 3 and parts[3] in ("move", "swap", "toggle") else "move"
     text, kb = await _build_reorder_view(page=page, mode=mode)
     try:
         await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
@@ -3969,7 +4035,7 @@ async def cb_reorder_mode(callback: CallbackQuery):
         await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
         return
     parts = callback.data.split(":")
-    mode = parts[2] if len(parts) > 2 and parts[2] in ("move", "toggle") else "move"
+    mode = parts[2] if len(parts) > 2 and parts[2] in ("move", "swap", "toggle") else "move"
     page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
     admin_pending_input.pop(callback.from_user.id, None)
     text, kb = await _build_reorder_view(page=page, mode=mode)
@@ -3977,7 +4043,12 @@ async def cb_reorder_mode(callback: CallbackQuery):
         await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
     except Exception:
         await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
-    await callback.answer("⏸️ Mode Nonaktifkan Cepat aktif" if mode == "toggle" else "🔢 Mode Pindah Urutan aktif")
+    mode_toast = {
+        "toggle": "⏸️ Mode Nonaktifkan Cepat aktif",
+        "swap": "🔄 Mode Tukar Posisi (Swap 1-Lawan-1) aktif",
+        "move": "📥 Mode Sisipkan & Geser Turun aktif",
+    }.get(mode, "🔢 Mode Urutan aktif")
+    await callback.answer(mode_toast)
 
 
 @router.callback_query(F.data.startswith("adm_reorder:off:"))
@@ -4060,6 +4131,7 @@ async def cb_reorder_select(callback: CallbackQuery):
     prod_id = int(parts[2])
     slot_num = int(parts[3])
     page = int(parts[4]) if len(parts) > 4 else 0
+    mode = parts[5] if len(parts) > 5 and parts[5] in ("move", "swap") else "move"
 
     prod = await db.get_product(prod_id)
     if not prod:
@@ -4068,25 +4140,36 @@ async def cb_reorder_select(callback: CallbackQuery):
 
     all_prods = await db.get_all_products(enabled_only=True)
     total = len(all_prods)
+    is_swap = (mode == "swap")
     admin_pending_input[callback.from_user.id] = {
-        "action": "move_product",
+        "action": "swap_product" if is_swap else "move_product",
         "product_id": prod_id,
         "from_pos": slot_num,
         "page": page,
     }
     dur = f" ({html.escape(prod.duration)})" if prod.duration else ""
-    prompt_text = (
-        f"📌 <b>PINDAHKAN URUTAN PRODUK</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"📦 <b>Produk:</b> {prod.emoji or '📦'} <b>{html.escape(prod.name)}{dur}</b>\n"
-        f"📍 <b>Posisi Saat Ini:</b> <b>Slot #{slot_num}</b> (dari {total} produk)\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"Silakan ketik <b>angka urutan baru</b> yang Anda inginkan (<code>1</code> s/d <code>{total}</code>):\n\n"
-        f"💡 Contoh: Ketik <code>1</code> untuk memindahkannya ke posisi teratas <b>Slot #1 Halaman 1</b>.\n"
-        f"✨ <i>Produk lainnya akan otomatis bergeser menyesuaikan!</i>"
-    )
+    if is_swap:
+        prompt_text = (
+            f"🔄 <b>TUKAR POSISI PRODUK (SWAP 1-LAWAN-1)</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            f"📦 <b>Produk Terpilih:</b> {prod.emoji or '📦'} <b>{html.escape(prod.name)}{dur}</b>\n"
+            f"📍 <b>Posisi Saat Ini:</b> <b>Slot #{slot_num}</b> (dari {total} produk)\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            f"Ketik <b>angka slot lawan tukar</b> yang Anda inginkan (<code>1</code> s/d <code>{total}</code>):\n\n"
+            f"💡 Contoh: Ketik <code>1</code> untuk menukar posisi langsung antara <b>Slot #{slot_num} ⇄ Slot #1</b> tanpa menggeser produk lain!"
+        )
+    else:
+        prompt_text = (
+            f"📥 <b>SISIPKAN &amp; GESER TURUN PRODUK</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            f"📦 <b>Produk:</b> {prod.emoji or '📦'} <b>{html.escape(prod.name)}{dur}</b>\n"
+            f"📍 <b>Posisi Saat Ini:</b> <b>Slot #{slot_num}</b> (dari {total} produk)\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            f"Silakan ketik <b>angka urutan baru</b> yang Anda inginkan (<code>1</code> s/d <code>{total}</code>):\n\n"
+            f"💡 Contoh: Ketik <code>1</code> untuk memasukkan produk ini ke <b>Slot #1</b> — produk sebelumnya akan otomatis bergeser turun!"
+        )
     cancel_kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="↩️ Batal & Kembali ke Daftar Urutan", callback_data=f"adm:reorder_menu:{page}")]
+        [InlineKeyboardButton(text="↩️ Batal & Kembali ke Daftar Urutan", callback_data=f"adm_reorder:page:{page}:{mode}")]
     ])
     await callback.message.answer(prompt_text, reply_markup=cancel_kb, parse_mode=ParseMode.HTML)
     await callback.answer()
@@ -4544,7 +4627,7 @@ async def cmd_quick_siaran(message: Message):
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="📌 Aktifkan Auto-Pin", callback_data="bc:channel_prompt:1:none")],
-        [InlineKeyboardButton(text="🎯 Tambah Tombol CTA (Saat Ini: Tanpa Tombol)", callback_data="bc:channel_prompt:0:all_promos")],
+        [InlineKeyboardButton(text="🎯 Tambah Tombol CTA (Saat Ini: Tanpa Tombol)", callback_data="bc:channel_prompt:0:favorites")],
         [InlineKeyboardButton(text="↩️ Batal & Buka Hub Channel", callback_data="adm:broadcast_prompt")],
     ])
     await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
@@ -4692,7 +4775,7 @@ async def cb_bc_auto_stock_post(callback: CallbackQuery):
         text=post_text,
         order_bot=order_bot,
         stock_bot=callback.bot,
-        cta_mode="all_promos",
+        cta_mode="favorites",
         pin_message=False,
         wrap_header=False,
         content_is_html=True,
@@ -4728,7 +4811,7 @@ async def cb_bc_post_welcome_pin(callback: CallbackQuery):
         text=post_text,
         order_bot=order_bot,
         stock_bot=callback.bot,
-        cta_mode="all_promos",
+        cta_mode="favorites",
         pin_message=True,
         wrap_header=False,
         content_is_html=True,
@@ -4813,15 +4896,14 @@ async def cb_bc_channel_prompt(callback: CallbackQuery):
     elif ":pin" in callback.data:
         pin_flag = True
 
-    if cta_mode not in ("all_promos", "store_only", "canva", "capcut", "none"):
+    if cta_mode not in ("favorites", "store_only", "capcut", "none"):
         cta_mode = "none"
 
     cta_cycle = {
-        "all_promos": ("store_only", "🎁 Promo + Katalog"),
-        "store_only": ("canva", "🛍️ Katalog Saja"),
-        "canva": ("capcut", "🎨 Canva + Katalog"),
+        "favorites": ("store_only", "⭐ Produk Favorit + Katalog"),
+        "store_only": ("capcut", "🛍️ Katalog Saja"),
         "capcut": ("none", "🎬 Promo 2 + Katalog"),
-        "none": ("all_promos", "⚪ Tanpa Tombol"),
+        "none": ("favorites", "⚪ Tanpa Tombol"),
     }
     next_cta, cta_desc = cta_cycle[cta_mode]
     pin_int = "1" if pin_flag else "0"

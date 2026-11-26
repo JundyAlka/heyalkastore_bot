@@ -4375,7 +4375,7 @@ async function applyBroadcastTemplate(type) {
         if (type === 'free_claims' || type === 'stock_live') {
             const ctaSel = document.getElementById('broadcast-cta-mode');
             if (ctaSel) {
-                ctaSel.value = 'all_promos';
+                ctaSel.value = 'favorites';
                 onBroadcastCtaModeChange();
             }
         }
@@ -4437,21 +4437,13 @@ function updateBroadcastPreview() {
             const pName = pSel && pSel.selectedIndex > 0 ? pSel.options[pSel.selectedIndex].text.split('—')[0].trim() : 'Produk Pilihan';
             ctaEl.innerHTML =
                 `<div class="tg-button">⚡ Beli ${escapeHtml(pName)} Sekarang</div>` +
-                `<div class="tg-inline-row"><div class="tg-button">🛍️ Lihat Katalog</div><div class="tg-button">🎁 Claim Canva Pro Gratis</div></div>`;
-        } else if (ctaMode === 'canva') {
-            ctaEl.innerHTML = `<div class="tg-button">🎁 Claim Canva Pro Gratis</div><div class="tg-button">🛍️ Buka Katalog Lengkap</div>`;
+                `<div class="tg-inline-row"><div class="tg-button">⭐ Produk Favorit</div><div class="tg-button">🛍️ Buka Katalog</div></div>`;
         } else if (ctaMode === 'capcut') {
             ctaEl.innerHTML = `<div class="tg-button">${escapeHtml(p2Btn)}</div><div class="tg-button">🛍️ Buka Katalog Lengkap</div>`;
-        } else if (ctaMode === 'all_promos') {
-            const promoRow = p2.enabled
-                ? `<div class="tg-inline-row"><div class="tg-button">🎁 Claim Canva Pro Gratis</div><div class="tg-button">${escapeHtml(p2Btn)}</div></div>`
-                : `<div class="tg-button">🎁 Claim Canva Pro Gratis</div>`;
-            ctaEl.innerHTML = promoRow + `<div class="tg-button">🛍️ Buka Katalog Lengkap</div>`;
+        } else if (ctaMode === 'favorites' || ctaMode === 'all_promos') {
+            ctaEl.innerHTML = `<div class="tg-button">⭐ Lihat Produk Favorit</div><div class="tg-button">🛍️ Buka Katalog Lengkap</div>`;
         } else {
-            const promoRow = p2.enabled
-                ? `<div class="tg-inline-row"><div class="tg-button">🎁 Claim Canva Pro Gratis</div><div class="tg-button">${escapeHtml(p2Btn)}</div></div>`
-                : `<div class="tg-button">🎁 Claim Canva Pro Gratis</div>`;
-            ctaEl.innerHTML = `<div class="tg-button">🛍️ Buka Katalog Lengkap</div>` + promoRow;
+            ctaEl.innerHTML = `<div class="tg-button">🛍️ Buka Katalog Lengkap</div><div class="tg-button">⭐ Lihat Produk Favorit</div>`;
         }
     }
 }
@@ -7694,6 +7686,8 @@ let canvasLayoutState = {
     inStockFirst: true
 };
 let canvasDisplayMode = localStorage.getItem('dropship_canvas_display_mode') || 'page';
+let canvasReorderMode = localStorage.getItem('dropship_canvas_reorder_mode') || 'insert';
+let canvasSwapSourceId = null;
 let currentCanvasPage = parseInt(localStorage.getItem('dropship_canvas_active_page') || '1', 10);
 let canvasActiveCategoryFilter = 'all';
 let canvasDraggedId = null;
@@ -7738,6 +7732,58 @@ function syncCanvasControlsUI() {
     if (btnPage) btnPage.classList.toggle('active', canvasDisplayMode === 'page');
     if (btnBoard) btnBoard.classList.toggle('active', canvasDisplayMode === 'board');
     if (btnGrid) btnGrid.classList.toggle('active', canvasDisplayMode === 'grid');
+
+    const btnInsert = document.getElementById('btn-reorder-insert');
+    const btnSwap = document.getElementById('btn-reorder-swap');
+    if (btnInsert) btnInsert.classList.toggle('active', canvasReorderMode !== 'swap');
+    if (btnSwap) btnSwap.classList.toggle('active', canvasReorderMode === 'swap');
+}
+
+function setCanvasReorderMode(mode) {
+    canvasReorderMode = mode === 'swap' ? 'swap' : 'insert';
+    localStorage.setItem('dropship_canvas_reorder_mode', canvasReorderMode);
+    canvasSwapSourceId = null;
+    syncCanvasControlsUI();
+    renderProductsCanvas();
+    showToast(
+        canvasReorderMode === 'swap'
+            ? '🔄 Mode Tukar Posisi (Swap) aktif: drag kartu ke target ATAU klik 🔄 Tukar pada 2 kartu!'
+            : '📥 Mode Sisipkan (Turun) aktif: drag kartu ke slot tujuan (produk sebelumnya bergeser turun).'
+    );
+}
+
+function canvasClickSwap(e, prodId, slotIdx) {
+    if (e) e.stopPropagation();
+    prodId = Number(prodId);
+    if (canvasSwapSourceId === prodId) {
+        canvasSwapSourceId = null;
+        renderProductsCanvas();
+        return;
+    }
+    if (!canvasSwapSourceId) {
+        canvasSwapSourceId = prodId;
+        renderProductsCanvas();
+        showToast(`🔄 Slot #${slotIdx} dipilih! Sekarang klik [🎯 Tukar Ini] pada produk tujuan (bisa lintas halaman).`);
+        return;
+    }
+    const sorted = getSortedCanvasProducts();
+    const fromIdx = sorted.findIndex(p => p.id === canvasSwapSourceId);
+    const toIdx = sorted.findIndex(p => p.id === prodId);
+    canvasSwapSourceId = null;
+    if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+        const orderedIds = sorted.map(p => p.id);
+        [orderedIds[fromIdx], orderedIds[toIdx]] = [orderedIds[toIdx], orderedIds[fromIdx]];
+        canvasLayoutState.customPins = orderedIds;
+        canvasLayoutState.preset = 'custom';
+        renderProductsCanvas();
+        const elA = document.getElementById(`canvas-card-${orderedIds[toIdx]}`);
+        const elB = document.getElementById(`canvas-card-${orderedIds[fromIdx]}`);
+        if (elA) elA.classList.add('just-dropped');
+        if (elB) elB.classList.add('just-dropped');
+        showToast(`🔄 Posisi Slot #${fromIdx + 1} ⇄ Slot #${toIdx + 1} ditukar (produk lain tetap)! Klik "Simpan Tata Letak".`);
+    } else {
+        renderProductsCanvas();
+    }
 }
 
 function setCanvasDisplayMode(mode) {
@@ -8176,12 +8222,19 @@ function renderCard(p, slotIdx, totalPages) {
     ].filter(Boolean).join(' ');
 
     const currentCardPage = Math.ceil(slotIdx / 10);
+    const isSwapSource = canvasSwapSourceId === p.id;
+    const swapCardStyle = isSwapSource ? 'border: 2px solid #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,0.28);' : '';
+    const swapBtnLabel = isSwapSource ? '✖️ Batal' : (canvasSwapSourceId ? '🎯 Tukar Ini' : '🔄 Tukar');
+    const swapBtnStyle = isSwapSource
+        ? 'background: rgba(245,158,11,0.25); color: #fbbf24; border-color: #f59e0b;'
+        : (canvasSwapSourceId ? 'background: rgba(16,185,129,0.22); color: #34d399; border-color: #10b981;' : '');
 
     return `
     <div class="${cardClasses}" 
          id="canvas-card-${p.id}"
          data-prod-id="${p.id}"
          data-slot-idx="${slotIdx}"
+         style="${swapCardStyle}"
          draggable="true"
          ondragstart="canvasOnCardDragStart(event, ${p.id}, ${slotIdx})"
          ondragover="canvasOnCardDragOver(event, ${p.id}, ${slotIdx})"
@@ -8239,6 +8292,7 @@ function renderCard(p, slotIdx, totalPages) {
                         </div>
                     </div>
                 </div>
+                <button type="button" class="canvas-btn-mini" style="${swapBtnStyle}" onclick="canvasClickSwap(event, ${p.id}, ${slotIdx})" title="Tukar Posisi 1-Lawan-1 tanpa menggeser produk lain">${swapBtnLabel}</button>
                 <button type="button" class="canvas-btn-mini" onclick="canvasMoveItem(${p.id}, -1)" title="Geser Naik 1 Slot">⬆️</button>
                 <button type="button" class="canvas-btn-mini" onclick="canvasMoveItem(${p.id}, 1)" title="Geser Turun 1 Slot">⬇️</button>
                 ${pinBtn}
@@ -8562,10 +8616,12 @@ function canvasOnCardDragOver(e, targetProdId, targetSlot) {
 
         if (id === targetProdId) {
             card.classList.add('magnetic-dock-target');
-        } else if (targetSlot < canvasDraggedSlot && slot >= targetSlot && slot < canvasDraggedSlot) {
-            card.classList.add('shift-down');
-        } else if (targetSlot > canvasDraggedSlot && slot <= targetSlot && slot > canvasDraggedSlot) {
-            card.classList.add('shift-up');
+        } else if (canvasReorderMode !== 'swap') {
+            if (targetSlot < canvasDraggedSlot && slot >= targetSlot && slot < canvasDraggedSlot) {
+                card.classList.add('shift-down');
+            } else if (targetSlot > canvasDraggedSlot && slot <= targetSlot && slot > canvasDraggedSlot) {
+                card.classList.add('shift-up');
+            }
         }
     });
 }
@@ -8590,8 +8646,12 @@ function canvasOnCardDrop(e, targetProdId, targetSlot) {
 
     if (fromIdx !== -1 && toIdx !== -1) {
         const orderedIds = sorted.map(p => p.id);
-        const [moved] = orderedIds.splice(fromIdx, 1);
-        orderedIds.splice(toIdx, 0, moved);
+        if (canvasReorderMode === 'swap') {
+            [orderedIds[fromIdx], orderedIds[toIdx]] = [orderedIds[toIdx], orderedIds[fromIdx]];
+        } else {
+            const [moved] = orderedIds.splice(fromIdx, 1);
+            orderedIds.splice(toIdx, 0, moved);
+        }
 
         canvasLayoutState.customPins = orderedIds;
         canvasLayoutState.preset = 'custom';
@@ -8600,7 +8660,11 @@ function canvasOnCardDrop(e, targetProdId, targetSlot) {
         const droppedEl = document.getElementById(`canvas-card-${canvasDraggedId}`);
         if (droppedEl) droppedEl.classList.add('just-dropped');
 
-        showToast('🧲 Urutan produk berhasil digeser magnetik! Klik "Simpan Tata Letak" untuk menerapkan.');
+        showToast(
+            canvasReorderMode === 'swap'
+                ? `🔄 Posisi Slot #${fromIdx + 1} ⇄ Slot #${toIdx + 1} berhasil ditukar (produk lain tetap)! Klik "Simpan Tata Letak".`
+                : `📥 Produk disisipkan ke Slot #${toIdx + 1} (produk sebelumnya turun)! Klik "Simpan Tata Letak".`
+        );
     }
     canvasOnCardDragEnd(e);
 }
@@ -8872,8 +8936,12 @@ function canvasOnTouchEnd(e) {
                 const toIdx = sorted.findIndex(p => p.id === targetId);
                 if (fromIdx !== -1 && toIdx !== -1) {
                     const orderedIds = sorted.map(p => p.id);
-                    const [moved] = orderedIds.splice(fromIdx, 1);
-                    orderedIds.splice(toIdx, 0, moved);
+                    if (canvasReorderMode === 'swap') {
+                        [orderedIds[fromIdx], orderedIds[toIdx]] = [orderedIds[toIdx], orderedIds[fromIdx]];
+                    } else {
+                        const [moved] = orderedIds.splice(fromIdx, 1);
+                        orderedIds.splice(toIdx, 0, moved);
+                    }
 
                     canvasLayoutState.customPins = orderedIds;
                     canvasLayoutState.preset = 'custom';
@@ -8882,7 +8950,11 @@ function canvasOnTouchEnd(e) {
                     const droppedEl = document.getElementById(`canvas-card-${touchDraggedId}`);
                     if (droppedEl) droppedEl.classList.add('just-dropped');
 
-                    showToast('🧲 Urutan produk berhasil digeser! Klik "Simpan Tata Letak" untuk menerapkan.');
+                    showToast(
+                        canvasReorderMode === 'swap'
+                            ? `🔄 Posisi #${fromIdx + 1} ⇄ #${toIdx + 1} ditukar! Klik "Simpan Tata Letak".`
+                            : '📥 Produk disisipkan (lainnya turun)! Klik "Simpan Tata Letak" untuk menerapkan.'
+                    );
                 }
             }
         }

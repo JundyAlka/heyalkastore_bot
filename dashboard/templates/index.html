@@ -794,6 +794,15 @@
                                 </label>
                             </div>
                             <div class="canvas-control-right" style="display: flex; gap: 8px; align-items: center;">
+                                <!-- Canvas Reorder Mode Switcher (Sisipkan Turun vs Tukar Swap) -->
+                                <div class="canvas-mode-switcher" title="Pilih perilaku pindah slot saat drag/edit posisi produk">
+                                    <button type="button" class="canvas-mode-btn active" id="btn-reorder-insert" onclick="setCanvasReorderMode('insert')" title="Produk terpilih masuk ke slot tujuan dan produk sebelumnya bergeser turun">
+                                        📥 Sisipkan (Turun)
+                                    </button>
+                                    <button type="button" class="canvas-mode-btn" id="btn-reorder-swap" onclick="setCanvasReorderMode('swap')" title="Tukar posisi 1-lawan-1 antara dua produk tanpa menggeser produk lain">
+                                        🔄 Tukar Posisi (Swap)
+                                    </button>
+                                </div>
                                 <!-- Canvas Board Mode Switcher -->
                                 <div class="canvas-mode-switcher">
                                     <button type="button" class="canvas-mode-btn" id="btn-mode-page" onclick="setCanvasDisplayMode('page')" title="Mode 2 Halaman Berjejer (Tampilkan 2 Halaman Penuh Berjejer Tanpa Scroll + Geser Seluruh Halaman)">
@@ -1536,7 +1545,7 @@
                             <b>✨ Sinkron dengan Bot Utama &amp; Bot Store:</b><br>
                             • Template fitur generik (<i>"100% Legal..."</i>) dan tabel <i>Harga Grosir</i> sudah dihapus dari kartu produk.<br>
                             • Detail produk kini menampilkan <b>Deskripsi Produk (teks bersih)</b>, lalu kotak <b>Harga, Stok, Status &amp; Pengiriman</b>, serta <b>Qty Stepper (➖/➕)</b>.<br>
-                            • Notifikasi stok ke Channel berjalan otomatis setiap ada <b>5 produk berubah</b> (maksimal 5 produk per pesan) dilengkapi tombol <b>⚡ Order Cepat (1–5)</b> &amp; <b>🎁 Claim Canva Pro Gratis</b>.
+                            • Notifikasi stok ke Channel berjalan otomatis setiap ada <b>5 produk berubah</b> (maksimal 5 produk per pesan) dilengkapi tombol <b>⚡ Order Cepat (1–5)</b> &amp; <b>🛍️ Buka Katalog Lengkap</b>. (Promo Canva Pro eksklusif di Bot Store).
                         </div>
                     </div>
 
@@ -2332,12 +2341,11 @@
                                     <label class="input-label">Tombol CTA Bawah Pesan (Ke @heyalkstore_bot)</label>
                                     <select id="broadcast-cta-mode" class="search-input" style="width:100%;" onchange="onBroadcastCtaModeChange()">
                                         <option value="none" selected>Murni (Tanpa Tombol CTA)</option>
-                                        <option value="all_promos">Promo Aktif + Katalog Bot Store</option>
-                                        <option value="store_only">Katalog Bot Store Saja (Tanpa Promo)</option>
-                                        <option value="store">Katalog Utama + Promo Aktif</option>
-                                        <option value="product">Deep-Link Produk Spesifik</option>
-                                        <option value="canva">Klaim Canva Pro Gratis</option>
-                                        <option value="capcut">Klaim Promo 2 (CapCut / Kustom)</option>
+                                        <option value="favorites">⭐ Produk Favorit + Katalog Bot Store</option>
+                                        <option value="store_only">🛍️ Katalog Bot Store Saja (Tanpa Promo)</option>
+                                        <option value="store">🛒 Katalog Utama + Produk Favorit</option>
+                                        <option value="product">⚡ Deep-Link Produk Spesifik</option>
+                                        <option value="capcut">🎬 Klaim Promo 2 (CapCut / Kustom)</option>
                                     </select>
                                 </div>
                             </div>
@@ -3416,7 +3424,7 @@
 
                         <div style="font-size:12px; color:#e2e8f0; margin-bottom:10px; line-height:1.5;">
                             <div id="live-tg-summary-name">📦 <b>Nama Produk</b></div>
-                            <div>🧮 Jumlah: <b>1</b></div>
+                            <div>Jumlah: <b>1</b></div>
                             <div>💳 Total: <b id="live-tg-total-idr">Rp 0</b></div>
                         </div>
 

@@ -79,6 +79,8 @@ def main_menu_keyboard(
     keyboard_rows.extend([
         [
             InlineKeyboardButton(text=store_btn, callback_data="menu:browse"),
+        ],
+        [
             InlineKeyboardButton(text=fav_btn, callback_data="menu:favorites"),
         ],
         [
@@ -86,10 +88,7 @@ def main_menu_keyboard(
             InlineKeyboardButton(text=balance_btn, callback_data="menu:balance"),
         ],
         [
-            InlineKeyboardButton(text=notifications_btn, callback_data="menu:notifications"),
             InlineKeyboardButton(text=language_btn, callback_data="menu:lang"),
-        ],
-        [
             InlineKeyboardButton(text=support_btn, callback_data="menu:support"),
         ],
     ])
@@ -240,7 +239,7 @@ def product_detail_keyboard(product: Product, lang: str = "en", usd_rate: float 
                     text="➖",
                     callback_data=f"prod_qty:{product.id}:{minus_qty}:{active_cat}" if qty > 1 else "noop",
                 ),
-                InlineKeyboardButton(text=f"🧮 Qty: {qty} / {max_qty}", callback_data="noop"),
+                InlineKeyboardButton(text=f"Qty: {qty} / {max_qty}", callback_data="noop"),
                 InlineKeyboardButton(
                     text="➕",
                     callback_data=f"prod_qty:{product.id}:{plus_qty}:{active_cat}" if qty < max_qty else "noop",

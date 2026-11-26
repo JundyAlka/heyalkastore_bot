@@ -298,7 +298,7 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
                     formatted_html_bullets.append(b_str)
 
                 spec_title = "📋 <b>Deskripsi Produk:</b>" if lang == "id" else "📋 <b>Product Description:</b>"
-                lines.append(f"<blockquote expandable>{spec_title}\n" + "\n".join(formatted_html_bullets) + "</blockquote>")
+                lines.append(f"<blockquote>{spec_title}\n" + "\n".join(formatted_html_bullets) + "</blockquote>")
                 lines.append("")
 
     # Price, Stock, Status & Delivery inside HTML <blockquote>
@@ -326,7 +326,7 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
     )
     lines.append("")
 
-    qty_lbl = "🧮 Jumlah:" if lang == "id" else "🧮 Quantity:"
+    qty_lbl = "Jumlah:" if lang == "id" else "Quantity:"
     lines.extend([
         header,
         f"{qty_lbl} <b>{qty}</b>",

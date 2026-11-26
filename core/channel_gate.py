@@ -657,26 +657,16 @@ def build_force_join_prompt(
     verify_cb = f"fjoin:verify:{clean_payload}" if clean_payload else "fjoin:verify"
 
     pf = promo_flags or {}
-    canva_on = pf.get("canva_enabled", True)
+    canva_on = False
     capcut_on = pf.get("capcut_enabled", True)
     cc_title = html.escape(str(pf.get("capcut_title") or "CapCut Pro"))
-    promo_names: list[str] = []
-    if canva_on:
-        promo_names.append("Canva Pro")
     if capcut_on:
-        promo_names.append(cc_title)
-    if lang == "en":
-        promo_bullet = (
-            f"• 🎁 Free Promo Claims (<b>{' &amp; '.join(promo_names)}</b>)\n"
-            if promo_names
-            else "• 🎁 Exclusive subscriber member perks &amp; giveaways\n"
-        )
+        promo_bullet_en = f"• 🎁 Exclusive member promos &amp; channel vouchers (<b>{cc_title}</b>)\n"
+        promo_bullet_id = f"• 🎁 Akses voucher &amp; promo spesial channel (<b>{cc_title}</b>)\n"
     else:
-        promo_bullet = (
-            f"• 🎁 Akses klaim promo gratis (<b>{' &amp; '.join(promo_names)}</b>)\n"
-            if promo_names
-            else "• 🎁 Akses voucher &amp; giveaway khusus member channel\n"
-        )
+        promo_bullet_en = "• 🎁 Exclusive subscriber perks, featured picks &amp; giveaways\n"
+        promo_bullet_id = "• 🎁 Akses voucher, produk favorit &amp; giveaway khusus member channel\n"
+    promo_bullet = promo_bullet_en if lang == "en" else promo_bullet_id
 
     if lang == "en":
         custom_note = (cfg.get("custom_note_en") or "").strip()
@@ -914,12 +904,12 @@ def build_broadcast_cta_keyboard(
     cta_mode: str = "store",
     store_bot_username: str = DEFAULT_ORDER_BOT_USERNAME,
     product_id: Optional[int] = None,
-    canva_enabled: bool = True,
+    canva_enabled: bool = False,
     capcut_enabled: bool = True,
     canva_label: str = "🎁 Claim Canva Pro Gratis",
     capcut_label: str = "🎬 Claim CapCut Pro Gratis",
 ) -> Optional[InlineKeyboardMarkup]:
-    """Build deep-linked inline CTA buttons attached below channel broadcasts (without exposing @bot username)."""
+    """Build deep-linked inline CTA buttons attached below channel broadcasts (without exposing Canva promo)."""
     uname = (store_bot_username or DEFAULT_ORDER_BOT_USERNAME).lstrip("@").strip()
     if uname.lower() == DEFAULT_STOCK_BOT_USERNAME.lower():
         uname = DEFAULT_ORDER_BOT_USERNAME
@@ -934,22 +924,19 @@ def build_broadcast_cta_keyboard(
             [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
         ])
 
-    canva_btn_txt = "🎁 Claim Canva Pro Gratis"
-    promo_row: list[InlineKeyboardButton] = []
-    if canva_enabled:
-        promo_row.append(InlineKeyboardButton(text=canva_btn_txt, url=f"{base_url}?start=canva"))
-    if capcut_enabled:
-        promo_row.append(InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut"))
+    if mode == "favorites":
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="⭐ Lihat Produk Favorit", url=f"{base_url}?start=favorites")],
+            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
+        ])
 
     if mode == "product" and product_id:
         rows = [
             [InlineKeyboardButton(text="⚡ Beli Produk Ini Sekarang", url=f"{base_url}?start=prod_{int(product_id)}")],
-            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
-        ]
-    elif mode == "canva":
-        rows = [
-            [InlineKeyboardButton(text=canva_btn_txt, url=f"{base_url}?start=canva")],
-            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
+            [
+                InlineKeyboardButton(text="⭐ Produk Favorit", url=f"{base_url}?start=favorites"),
+                InlineKeyboardButton(text="🛍️ Buka Katalog", url=base_url),
+            ],
         ]
     elif mode == "capcut":
         rows = [
@@ -957,18 +944,17 @@ def build_broadcast_cta_keyboard(
             [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
         ]
     elif mode == "all_promos":
-        rows = []
-        if canva_enabled:
-            rows.append([InlineKeyboardButton(text=canva_btn_txt, url=f"{base_url}?start=canva")])
+        rows = [
+            [InlineKeyboardButton(text="⭐ Lihat Produk Favorit", url=f"{base_url}?start=favorites")],
+        ]
         if capcut_enabled:
             rows.append([InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut")])
         rows.append([InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)])
     else:
         rows = [
             [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
+            [InlineKeyboardButton(text="⭐ Lihat Produk Favorit", url=f"{base_url}?start=favorites")],
         ]
-        if canva_enabled:
-            rows.append([InlineKeyboardButton(text=canva_btn_txt, url=f"{base_url}?start=canva")])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -1123,9 +1109,9 @@ async def build_auto_stock_promo_broadcast(
         )
     else:
         kb = build_broadcast_cta_keyboard(
-            "all_promos" if (canva_on or capcut_on) else "store_only",
+            "favorites",
             store_bot_username,
-            canva_enabled=canva_on,
+            canva_enabled=False,
             capcut_enabled=capcut_on,
             canva_label=promo_flags["canva_label"],
             capcut_label=promo_flags["capcut_label"],
@@ -1156,6 +1142,9 @@ async def broadcast_promo_claim_to_channel(
     stock_bot: Optional[Bot] = None,
 ) -> dict[str, Any]:
     """Send a clean masked promo claim social-proof notification to Channel Information."""
+    if (promo_slug or "").strip().lower() == "canva":
+        return {"success": False, "skipped": True, "reason": "canva_promo_store_only"}
+
     cfg = await get_channel_gate_config(db)
     if not cfg.get("is_configured"):
         return {"success": False, "error": "channel_not_configured"}
@@ -1257,18 +1246,12 @@ async def build_welcome_pin_broadcast(
     ch_title = html.escape(cfg.get("channel_title") or DEFAULT_CHANNEL_TITLE)
     uname = (store_bot_username or DEFAULT_ORDER_BOT_USERNAME).lstrip("@").strip()
     pf = promo_flags or {}
-    canva_on = pf.get("canva_enabled", True)
     capcut_on = pf.get("capcut_enabled", True)
     cc_title = html.escape(str(pf.get("capcut_title") or "CapCut Pro"))
-    active_promo_names: list[str] = []
-    if canva_on:
-        active_promo_names.append("Canva Pro")
-    if capcut_on:
-        active_promo_names.append(cc_title)
     promo_line = (
-        f"3️⃣ <b>Klaim Promo Gratis</b> ({' &amp; '.join(active_promo_names)}) langsung dari bot.\n\n"
-        if active_promo_names
-        else "3️⃣ <b>Event Giveaway &amp; Voucher Spesial</b> langsung untuk member channel.\n\n"
+        f"3️⃣ <b>Event Voucher &amp; Promo Spesial</b> (<b>{cc_title}</b>) &amp; ⭐ <b>Top Produk Favorit</b> langsung di bot.\n\n"
+        if capcut_on
+        else "3️⃣ <b>Rekomendasi Top Produk Favorit</b> &amp; <b>Event Voucher Spesial</b> khusus member channel.\n\n"
     )
     text = (
         f"📌 <b>SELAMAT DATANG DI {ch_title.upper()}</b>\n"
@@ -1284,11 +1267,11 @@ async def build_welcome_pin_broadcast(
         f"━━━━━━━━━━━━━━━━━━━━"
     )
     kb = build_broadcast_cta_keyboard(
-        "all_promos" if active_promo_names else "store_only",
+        "favorites",
         uname,
-        canva_enabled=canva_on,
+        canva_enabled=False,
         capcut_enabled=capcut_on,
-        canva_label=str(pf.get("canva_label") or "🎨 Canva Pro Gratis"),
+        canva_label="",
         capcut_label=str(pf.get("capcut_label") or "🎬 CapCut Pro Gratis"),
     )
     return text, kb
