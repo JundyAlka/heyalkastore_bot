@@ -375,7 +375,7 @@ async def cmd_start(message: Message):
     )
 
 
-async def _run_sync_with_channel_dispatch(bot_inst: Optional[Bot] = None) -> dict:
+async def _run_sync_with_channel_dispatch(bot_inst: Bot | None = None) -> dict:
     """Run multi-supplier sync and immediately flush stock & new-product alerts to Channel Information."""
     from core.stock_batcher import stock_batch_manager
     from core.channel_gate import broadcast_new_products_to_channel
