@@ -909,6 +909,13 @@ async def cmd_test_gate(message: Message):
 @router.message(CommandStart())
 async def cmd_start(message: Message):
     """Welcome message matching Screenshot 2 with deep link support."""
+    # Guard: if this event arrives on the admin bot instance (@heyalk_bot / stock_bot),
+    # forward it directly to the admin start handler so the admin control panel is shown!
+    if stock_bot and message.bot and message.bot.id == stock_bot.id:
+        logger.info(f"cmd_start received on admin stock_bot id={message.bot.id}; delegating to admin control panel.")
+        from bots.stock_bot.handlers import cmd_start as admin_cmd_start
+        return await admin_cmd_start(message)
+
     user_topup_sessions.pop(message.from_user.id, None)
     user_custom_qty_sessions.pop(message.from_user.id, None)
     lang = await get_lang(message.from_user.id)

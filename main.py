@@ -371,17 +371,6 @@ async def main():
     order_bot = None
     stock_bot = None
 
-    if ORDER_BOT_TOKEN and ":" in ORDER_BOT_TOKEN:
-        try:
-            candidate_order = Bot(token=ORDER_BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
-            me_o = await candidate_order.get_me()
-            order_bot = candidate_order
-            logger.info(f"Order Bot online: @{me_o.username} (id={me_o.id})")
-        except Exception as o_err:
-            logger.warning(f"ORDER_BOT_TOKEN invalid or unreachable ({o_err}) — Store Bot disabled until updated.")
-    else:
-        logger.warning("ORDER_BOT_TOKEN is placeholder or missing — Store Bot disabled until updated.")
-
     if STOCK_BOT_TOKEN and ":" in STOCK_BOT_TOKEN:
         try:
             candidate_stock = Bot(token=STOCK_BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
@@ -392,6 +381,29 @@ async def main():
             logger.warning(f"STOCK_BOT_TOKEN invalid or unreachable ({s_err}) — Bot Utama Admin disabled until updated.")
     else:
         logger.warning("STOCK_BOT_TOKEN is placeholder or missing — Bot Utama Admin disabled until updated.")
+
+    if ORDER_BOT_TOKEN and ":" in ORDER_BOT_TOKEN:
+        try:
+            candidate_order = Bot(token=ORDER_BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
+            me_o = await candidate_order.get_me()
+            # Guard against duplicate token collision:
+            # If ORDER_BOT_TOKEN is identical to STOCK_BOT_TOKEN or targets the exact same Telegram Bot ID,
+            # we MUST NOT bind order_bot to the same account! Doing so causes aiogram getUpdates polling collision
+            # and makes the admin bot respond with the customer store buyer menu!
+            if stock_bot and me_o.id == me_s.id:
+                logger.error(
+                    f"⚠️ COLLISION DETECTED: ORDER_BOT_TOKEN points to the exact same bot (@{me_s.username}, id={me_s.id}) "
+                    f"as STOCK_BOT_TOKEN! Disabling Store Bot on this duplicate token so Bot Utama (@{me_s.username}) "
+                    f"remains 100% dedicated to Admin Controls. Set the real @heyalkstore_bot token via Web Dashboard."
+                )
+                order_bot = None
+            else:
+                order_bot = candidate_order
+                logger.info(f"Order Bot online: @{me_o.username} (id={me_o.id})")
+        except Exception as o_err:
+            logger.warning(f"ORDER_BOT_TOKEN invalid or unreachable ({o_err}) — Store Bot disabled until updated.")
+    else:
+        logger.warning("ORDER_BOT_TOKEN is placeholder or missing — Store Bot disabled until updated.")
 
     if order_bot is None and stock_bot is None:
         logger.error(

@@ -341,9 +341,25 @@ async def _build_admin_overview_text() -> tuple[str, int, int]:
 
 @router.message(CommandStart())
 async def cmd_start(message: Message):
-    """Admin dashboard start menu."""
+    """Admin dashboard start menu for Bot Utama."""
     if not is_admin(message.from_user.id):
-        await message.answer("⛔ Akses khusus Administrator.")
+        # Non-admin user who lands on Bot Utama should be politely guided to the real Bot Store
+        from core.channel_gate import resolve_store_bot_username
+        store_uname = await resolve_store_bot_username(db, order_bot, default="heyalkstore_bot")
+        kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🛍️ Buka Toko Resmi (Heyalk Store)", url=f"https://t.me/{store_uname}")],
+            [InlineKeyboardButton(text="📢 Channel Stok & Promo", url="https://t.me/heyalkstorepromo")],
+        ])
+        await message.answer(
+            f"👑 <b>HEYALK STORE — BOT PUSAT KONTROL ADMIN</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            f"Halo <b>{html.escape(message.from_user.first_name or 'Kak')}</b>!\n"
+            f"Bot ini (@{await get_bot_username(message.bot, 'heyalk_bot')}) adalah bot khusus Administrator untuk operasional & stok.\n\n"
+            f"Untuk berbelanja produk digital, klaim promo gratis, cek saldo, atau bertransaksi 24/7 otomatis, silakan buka <b>Bot Toko Resmi</b> kami:\n\n"
+            f"👉 <a href=\"https://t.me/{store_uname}\"><b>@{store_uname}</b></a>",
+            reply_markup=kb,
+            parse_mode=ParseMode.HTML,
+        )
         return
 
     last_sync_str = await get_or_load_last_sync_str(db)
