@@ -283,7 +283,19 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
                     desc_bullets.append(f"• {safe_telegram_html(line_text)}")
 
             if desc_bullets:
-                lines.extend(desc_bullets)
+                formatted_html_bullets = []
+                for b in desc_bullets:
+                    # Bold label before colon for crisp HTML key-value readability (avoid splitting URLs)
+                    b_str = str(b)
+                    if ":" in b_str and "http://" not in b_str and "https://" not in b_str and "<tg-emoji" not in b_str:
+                        lead, rest = b_str.split(":", 1)
+                        if 2 <= len(re.sub(r"<[^>]+>", "", lead)) <= 36 and rest.strip():
+                            formatted_html_bullets.append(f"{lead}:<b>{rest}</b>" if lead.startswith("• <b>") else f"<b>{lead}:</b>{rest}")
+                            continue
+                    formatted_html_bullets.append(b_str)
+
+                spec_title = "📋 <b>Deskripsi Produk:</b>" if lang == "id" else "📋 <b>Product Description:</b>"
+                lines.append(f"<blockquote expandable>{spec_title}\n" + "\n".join(formatted_html_bullets) + "</blockquote>")
                 lines.append("")
 
     # Price, Stock, Status & Delivery inside HTML <blockquote>
@@ -571,8 +583,8 @@ def format_order_item_card(idx: int, order: Order, product_name: str, lang: str 
         status_info = {
             OrderStatus.PENDING: ("🟡 Awaiting Payment", "Unpaid"),
             OrderStatus.AWAITING_VERIFICATION: ("⏳ Awaiting Confirmation", "Admin Verification"),
-            OrderStatus.PROCESSING: ("🔄 Processing", "Supplier Fulfillment"),
-            OrderStatus.PENDING_SUPPLIER_BALANCE: ("⌛ In Allocation Queue", "Waiting Allocation"),
+            OrderStatus.PROCESSING: ("🔄 Processing", "Preparing Account"),
+            OrderStatus.PENDING_SUPPLIER_BALANCE: ("⌛ In Processing Queue", "Preparing Account"),
             OrderStatus.DELIVERED: ("🟢 Completed / Delivered", "Account Delivered"),
             OrderStatus.PAID: ("🟢 Paid", "Payment Confirmed"),
             OrderStatus.CANCELLED: ("🔴 Cancelled", "Order Cancelled"),
@@ -591,8 +603,8 @@ def format_order_item_card(idx: int, order: Order, product_name: str, lang: str 
         status_info = {
             OrderStatus.PENDING: ("🟡 Menunggu Pembayaran", "Belum dibayar"),
             OrderStatus.AWAITING_VERIFICATION: ("⏳ Menunggu Konfirmasi", "Verifikasi Admin"),
-            OrderStatus.PROCESSING: ("🔄 Sedang Diproses", "Proses Suplier"),
-            OrderStatus.PENDING_SUPPLIER_BALANCE: ("⌛ Antrian Modal", "Menunggu Alokasi"),
+            OrderStatus.PROCESSING: ("🔄 Sedang Diproses", "Menyiapkan Akun"),
+            OrderStatus.PENDING_SUPPLIER_BALANCE: ("⌛ Dalam Antrian", "Menyiapkan Akun"),
             OrderStatus.DELIVERED: ("🟢 Selesai / Terkirim", "Akun Terkirim"),
             OrderStatus.PAID: ("🟢 Terbayar", "Pembayaran Berhasil"),
             OrderStatus.CANCELLED: ("🔴 Dibatalkan", "Pesanan Dibatalkan"),
@@ -675,12 +687,12 @@ def format_order_detail_view(order: Order, product: Product = None, lang: str = 
                 "Your payment notification was received and is being verified. Account/license will be delivered automatically here right after verification!"
             ),
             OrderStatus.PROCESSING: (
-                "🔄 <b>PROCESSING SUPPLIER ORDER</b>",
-                "Payment confirmed! System is issuing your license from official suppliers."
+                "🔄 <b>PROCESSING ORDER</b>",
+                "Payment confirmed! System is preparing your official account/license automatically."
             ),
             OrderStatus.PENDING_SUPPLIER_BALANCE: (
-                "⌛ <b>IN ALLOCATION QUEUE</b>",
-                "Order is queued in allocation. Admin team is preparing your credentials as fast as possible."
+                "⌛ <b>IN PROCESSING QUEUE</b>",
+                "Your order is in queue. Our admin team is preparing your account details as fast as possible."
             ),
             OrderStatus.DELIVERED: (
                 "🟢 <b>ORDER DELIVERED &amp; COMPLETED</b>",
@@ -729,12 +741,12 @@ def format_order_detail_view(order: Order, product: Product = None, lang: str = 
                 "Konfirmasi pembayaran Anda telah diterima dan sedang diverifikasi admin. Akun/lisensi akan dikirim otomatis ke chat ini segera setelah diverifikasi!"
             ),
             OrderStatus.PROCESSING: (
-                "🔄 <b>SEDANG DIPROSES SUPLIER</b>",
-                "Pembayaran telah diverifikasi! Sistem sedang menerbitkan lisensi akun dari suplier resmi."
+                "🔄 <b>SEDANG DIPROSES SISTEM</b>",
+                "Pembayaran telah diverifikasi! Sistem sedang menyiapkan lisensi akun resmi Anda."
             ),
             OrderStatus.PENDING_SUPPLIER_BALANCE: (
-                "⌛ <b>ANTRIAN ALOKASI SUPLIER</b>",
-                "Pesanan dalam antrian alokasi stok suplier. Tim admin sedang menyiapkan akun pesanan Anda secepat mungkin."
+                "⌛ <b>DALAM ANTRIAN PEMROSESAN</b>",
+                "Pesanan sedang dalam antrian pemrosesan sistem. Tim admin sedang menyiapkan akun pesanan Anda secepat mungkin."
             ),
             OrderStatus.DELIVERED: (
                 "🟢 <b>PESANAN SELESAI &amp; TERKIRIM</b>",

@@ -320,7 +320,7 @@ class StockBatchManager:
                         items=batch_data.get("items", []),
                         store_bot_username=store_uname,
                         canva_enabled=promo_flags.get("canva_enabled", True),
-                        expanded=False,
+                        expanded=True,
                     )
                     target_ch = gate_cfg["channel_target"]
                     pref = gate_cfg.get("preferred_bot", "stock_bot")
@@ -452,7 +452,7 @@ class StockBatchManager:
     def format_store_page(self, batch_data: dict, page: int = 1, per_page: int = 5, usd_rate: float = 18082.0) -> Tuple[str, InlineKeyboardMarkup]:
         """
         Clean, minimal-icon HTML stock update (max 5 products) for Channel Stok & Promo Informasi.
-        Uses only 1 header icon and a structured HTML <blockquote> for effortless scanning.
+        Truncates long product names cleanly and displays crisp aligned Stok & Harga.
         """
         items = batch_data.get("items", [])[:5]
         end_time_str = batch_data.get("end_time", "-")
@@ -464,26 +464,32 @@ class StockBatchManager:
 
         item_blocks = []
         for idx, it in enumerate(items, start=1):
-            p_name = html.escape(str(it.get("name", "Unknown")))
-            dur = f" ({html.escape(it.get('duration'))})" if it.get("duration") else ""
+            raw_name = " ".join(str(it.get("name", "Unknown")).split())
+            if len(raw_name) > 28:
+                raw_name = raw_name[:27].rstrip() + "…"
+            p_name = html.escape(raw_name)
+
             our_p = float(it.get("our_price", 0.0))
             price_idr = int(math.ceil(our_p * usd_rate / 1000.0) * 1000) if our_p > 0 else 0
             idr_str = f"Rp {price_idr:,}".replace(",", ".")
 
-            old_stk = it.get("initial_stock", 0)
-            new_stk = it.get("current_stock", 0)
-            diff = it.get("diff", 0)
+            old_stk = int(it.get("initial_stock", 0))
+            new_stk = int(it.get("current_stock", 0))
+            diff = int(it.get("diff", 0))
+
+            old_fmt = f"{old_stk:,}".replace(",", ".")
+            new_fmt = f"{new_stk:,}".replace(",", ".")
 
             if diff > 0:
-                diff_label = f"+{diff} Restock"
+                diff_label = f"+{diff}"
             elif new_stk == 0:
                 diff_label = "Habis"
             else:
                 diff_label = f"{diff}"
 
             item_blocks.append(
-                f"<b>{idx}. {p_name}{dur}</b>\n"
-                f"Stok: {old_stk} → <b>{new_stk}</b> <i>({diff_label})</i>  •  <b>{idr_str}</b>"
+                f"<b>{idx}. {p_name}</b>\n"
+                f"Stok: {old_fmt} → <b>{new_fmt}</b> <i>({diff_label})</i>  •  Harga: <b>{idr_str}</b>"
             )
 
         if item_blocks:
@@ -492,7 +498,7 @@ class StockBatchManager:
             lines.append("<i>Belum ada perubahan stok terbaru.</i>")
 
         lines.append("")
-        lines.append(f"<i>Update: {html.escape(end_time_str)}</i>")
+        lines.append(f"👇 <i>Klik angka 1–{len(items) or 5} di bawah untuk order cepat • {html.escape(end_time_str)}</i>")
 
         buttons = [[
             InlineKeyboardButton(text="🛍️ Buka Katalog", callback_data="menu:browse"),

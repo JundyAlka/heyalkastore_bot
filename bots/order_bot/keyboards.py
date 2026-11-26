@@ -98,18 +98,21 @@ def main_menu_keyboard(
 
 
 def canva_promo_claim_keyboard(invite_url: str, already_claimed: bool = False, lang: str = "en") -> InlineKeyboardMarkup:
-    """Keyboard for Canva Pro promo claim screen with direct invite button, ignore option, and return to dashboard."""
+    """Symmetrical, clean keyboard for Canva Pro promo claim screen (hides ignore after claimed)."""
     btn_link = "🔗 Buka Link Invite Canva Pro" if lang == "id" else "🔗 Open Canva Pro Invite"
-    btn_catalog = "🛍️ Jelajahi Produk Toko" if lang == "id" else "🛍️ Explore Store Catalog"
-    btn_home = "🏠 Kembali ke Dashboard Utama" if lang == "id" else "🏠 Return to Main Dashboard"
-    btn_ignore = "❌ Abaikan promo ini" if lang == "id" else "❌ Ignore this promo"
+    btn_catalog = "🛍️ Katalog Toko" if lang == "id" else "🛍️ Store Catalog"
+    btn_home = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
+    btn_ignore = "❌ Abaikan Promo Ini" if lang == "id" else "❌ Ignore This Promo"
 
     rows = []
     if invite_url and invite_url.startswith("http"):
         rows.append([InlineKeyboardButton(text=btn_link, url=invite_url)])
-    rows.append([InlineKeyboardButton(text=btn_catalog, callback_data="menu:browse")])
-    rows.append([InlineKeyboardButton(text=btn_home, callback_data="menu:main")])
-    rows.append([InlineKeyboardButton(text=btn_ignore, callback_data="promo:ignore_canva")])
+    rows.append([
+        InlineKeyboardButton(text=btn_catalog, callback_data="menu:browse"),
+        InlineKeyboardButton(text=btn_home, callback_data="menu:main"),
+    ])
+    if not already_claimed:
+        rows.append([InlineKeyboardButton(text=btn_ignore, callback_data="promo:ignore_canva")])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -374,8 +377,8 @@ def single_order_keyboard(order_id: int, lang: str = "en", order: Order = None) 
                 ])
 
     buttons.append([
-        InlineKeyboardButton(text=f"↩️ {t('btn_back', lang)}", callback_data="menu:orders"),
-        InlineKeyboardButton(text=f"🏠 {t('btn_main_menu', lang)}", callback_data="menu:main"),
+        InlineKeyboardButton(text=t("btn_back", lang), callback_data="menu:orders"),
+        InlineKeyboardButton(text=t("btn_main_menu", lang), callback_data="menu:main"),
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -545,13 +548,20 @@ def payment_keyboard(order_id: int, lang: str = "en") -> InlineKeyboardMarkup:
     ])
 
 
-def payment_methods_keyboard(order_id: int, settings: dict, lang: str = "en") -> InlineKeyboardMarkup:
-    """Choose payment method keyboard."""
+def payment_methods_keyboard(
+    order_id: int,
+    settings: dict,
+    lang: str = "en",
+    balance: float = 0.0,
+    order_usd: float = 0.0,
+    usd_rate: float = 16300.0,
+) -> InlineKeyboardMarkup:
+    """Choose payment method keyboard with explicit wallet balance display."""
+    import math
     buttons = []
 
-    # QRIS with lightning icon and (⚡ Instan & Otomatis)
     if settings.get("payment_qris_active", "1") == "1":
-        qris_lbl = "⚡ QRIS (⚡ Instan & Otomatis)" if lang == "id" else "⚡ QRIS (⚡ Instant & Automated)"
+        qris_lbl = "⚡ QRIS (Instan & Otomatis)" if lang == "id" else "⚡ QRIS (Instant & Automated)"
         buttons.append([
             InlineKeyboardButton(
                 text=qris_lbl,
@@ -586,10 +596,13 @@ def payment_methods_keyboard(order_id: int, settings: dict, lang: str = "en") ->
     if row2:
         buttons.append(row2)
 
-    # Balance 1-click checkout
+    # Explicit Balance checkout option (shows live wallet balance)
+    bal_idr = int(math.ceil(balance * usd_rate / 1000.0) * 1000) if balance > 0 else 0
+    bal_str = f"Rp {bal_idr:,}".replace(",", ".")
+    bal_lbl = f"💳 Bayar Pakai Saldo (Saldo: {bal_str})" if lang == "id" else f"💳 Pay with Wallet (Bal: {bal_str})"
     buttons.append([
         InlineKeyboardButton(
-            text="💳 Bayar dengan Saldo Akun" if lang == "id" else "💳 Pay with Account Balance",
+            text=bal_lbl,
             callback_data=f"pay_method:{order_id}:balance"
         )
     ])

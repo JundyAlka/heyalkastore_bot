@@ -1046,9 +1046,10 @@ async def cmd_store(message: Message):
     usd_rate = await get_usd_to_idr_rate(db)
 
     if not products:
+        bal = await get_user_balance(message.from_user.id)
         await message.answer(
             t("empty_orders", lang),
-            reply_markup=main_menu_keyboard(lang, usd_rate=usd_rate),
+            reply_markup=await get_user_main_menu_keyboard(message.from_user.id, lang, bal, usd_rate=usd_rate),
             parse_mode=ParseMode.HTML,
         )
         return
@@ -1076,9 +1077,10 @@ async def cmd_orders(message: Message):
     usd_rate = await get_usd_to_idr_rate(db)
 
     if not orders:
+        bal = await get_user_balance(message.from_user.id)
         await message.answer(
             t("empty_orders", lang),
-            reply_markup=main_menu_keyboard(lang, usd_rate=usd_rate),
+            reply_markup=await get_user_main_menu_keyboard(message.from_user.id, lang, bal, usd_rate=usd_rate),
             parse_mode=ParseMode.HTML,
         )
         return
@@ -1726,9 +1728,10 @@ async def cb_orders(callback: CallbackQuery):
     usd_rate = await get_usd_to_idr_rate(db)
 
     if not orders:
+        bal = await get_user_balance(callback.from_user.id)
         await callback.message.edit_text(
             t("empty_orders", lang),
-            reply_markup=main_menu_keyboard(lang, usd_rate=usd_rate),
+            reply_markup=await get_user_main_menu_keyboard(callback.from_user.id, lang, bal, usd_rate=usd_rate),
             parse_mode=ParseMode.HTML,
         )
         await callback.answer()
@@ -2722,31 +2725,17 @@ async def cb_buy(callback: CallbackQuery):
         await callback.answer("❌ Gagal membuat pesanan (stok mungkin baru saja habis).", show_alert=True)
         return
 
-    # Check if user has enough wallet balance for 1-click checkout
-    balance = await get_user_balance(callback.from_user.id)
-    if balance >= order.our_price:
-        await execute_balance_checkout(
-            order=order,
-            product=product,
-            user_id=callback.from_user.id,
-            target_message=callback.message,
-            callback=callback,
-            lang=lang
-        )
-        return
-
-    # Notif admin bahwa ada pesanan baru yang menunggu pembayaran
-    await notify_admin_pending_order(order, product, callback.from_user, bot_fallback=callback.bot)
-
-    # Fetch configured payment settings
+    # Always display Checkout & Payment Method Selection first — NEVER deduct balance without explicit user confirmation
     settings = await db.get_payment_settings()
     usd_rate = await get_usd_to_idr_rate(db)
+    balance = await get_user_balance(callback.from_user.id)
 
-    # Show payment method selector
     text = format_payment_selection_message(order, product, usd_rate=usd_rate, lang=lang)
     await callback.message.edit_text(
         text,
-        reply_markup=payment_methods_keyboard(order.id, settings, lang=lang),
+        reply_markup=payment_methods_keyboard(
+            order.id, settings, lang=lang, balance=balance, order_usd=order.our_price, usd_rate=usd_rate
+        ),
         parse_mode=ParseMode.HTML,
     )
 
@@ -3085,6 +3074,60 @@ async def handle_user_text_message(message: Message):
     )
 
 
+@router.callback_query(F.data.startswith("pay_balance_confirm:"))
+async def cb_pay_balance_confirm(callback: CallbackQuery):
+    """Explicitly confirmed wallet balance payment — now deduct balance and process."""
+    lang = await get_lang(callback.from_user.id)
+    order_id = int(callback.data.split(":", 1)[1])
+    order = await db.get_order(order_id)
+    if not order or order.customer_id != callback.from_user.id:
+        await callback.answer("⚠️ Pesanan tidak ditemukan.", show_alert=True)
+        return
+    if order.status != OrderStatus.PENDING:
+        await callback.answer("⚠️ Pesanan ini sudah diproses atau dibatalkan.", show_alert=True)
+        return
+    product = await db.get_product(order.product_id)
+    if not product:
+        await callback.answer("⚠️ Produk tidak ditemukan.", show_alert=True)
+        return
+    await execute_balance_checkout(
+        order=order,
+        product=product,
+        user_id=callback.from_user.id,
+        target_message=callback.message,
+        callback=callback,
+        lang=lang,
+    )
+
+
+@router.callback_query(F.data.startswith("pay_back:"))
+async def cb_pay_back(callback: CallbackQuery):
+    """Return from wallet confirmation back to payment method selector."""
+    lang = await get_lang(callback.from_user.id)
+    order_id = int(callback.data.split(":", 1)[1])
+    order = await db.get_order(order_id)
+    if not order or order.customer_id != callback.from_user.id:
+        await callback.answer("⚠️ Pesanan tidak ditemukan.", show_alert=True)
+        return
+    product = await db.get_product(order.product_id)
+    if not product:
+        await callback.answer("⚠️ Produk tidak ditemukan.", show_alert=True)
+        return
+    from core.currency import get_usd_to_idr_rate
+    settings = await db.get_payment_settings()
+    usd_rate = await get_usd_to_idr_rate(db)
+    balance = await get_user_balance(callback.from_user.id)
+    text = format_payment_selection_message(order, product, usd_rate=usd_rate, lang=lang)
+    await callback.message.edit_text(
+        text,
+        reply_markup=payment_methods_keyboard(
+            order.id, settings, lang=lang, balance=balance, order_usd=order.our_price, usd_rate=usd_rate
+        ),
+        parse_mode=ParseMode.HTML,
+    )
+    await callback.answer()
+
+
 @router.callback_query(F.data.startswith("pay_method:"))
 async def cb_pay_method(callback: CallbackQuery):
     """Handle customer selecting a specific payment method (QRIS, DANA, Bank, Balance)."""
@@ -3120,14 +3163,70 @@ async def cb_pay_method(callback: CallbackQuery):
     settings = await db.get_payment_settings()
 
     if method == "balance":
-        await execute_balance_checkout(
-            order=order,
-            product=product,
-            user_id=callback.from_user.id,
-            target_message=callback.message,
-            callback=callback,
-            lang=lang
-        )
+        import math
+        from core.currency import get_usd_to_idr_rate
+        usd_rate = await get_usd_to_idr_rate(db)
+        balance = await get_user_balance(callback.from_user.id)
+        price_idr = int(round(order.our_price * usd_rate))
+        price_idr_str = f"Rp {price_idr:,}".replace(",", ".")
+        bal_idr = int(math.ceil(balance * usd_rate / 1000.0) * 1000) if balance > 0 else 0
+        bal_idr_str = f"Rp {bal_idr:,}".replace(",", ".")
+
+        if balance < order.our_price:
+            err_msg = (
+                f"⚠️ Saldo tidak cukup!\nSaldo Anda: {bal_idr_str}\nTotal Tagihan: {price_idr_str}"
+                if lang == "id" else
+                f"⚠️ Insufficient wallet balance!\nBalance: {bal_idr_str}\nTotal Due: {price_idr_str}"
+            )
+            await callback.answer(err_msg, show_alert=True)
+            return
+
+        rem_bal = max(0.0, balance - order.our_price)
+        rem_idr = int(math.ceil(rem_bal * usd_rate / 1000.0) * 1000) if rem_bal > 0 else 0
+        rem_idr_str = f"Rp {rem_idr:,}".replace(",", ".")
+        p_name = html.escape(product.display_name())
+
+        if lang == "en":
+            conf_text = (
+                "💳 <b>CONFIRM WALLET PAYMENT</b>\n"
+                "━━━━━━━━━━━━━━━━━━━━\n"
+                f"🧾 <b>Order ID:</b> <code>#ORD-{order.id:06d}</code>\n"
+                f"📦 <b>Product:</b> <b>{p_name}</b> (×{order.quantity})\n"
+                f"💰 <b>Amount to Deduct:</b> <b>{price_idr_str}</b>\n"
+                f"💳 <b>Current Balance:</b> {bal_idr_str}\n"
+                f"💵 <b>Remaining Balance:</b> <b>{rem_idr_str}</b>\n"
+                "━━━━━━━━━━━━━━━━━━━━\n"
+                "👇 <i>Tap <b>Confirm &amp; Pay Now</b> below to proceed, or Cancel to abort without charging your wallet.</i>"
+            )
+            kb_conf = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text=f"✅ Confirm & Pay Now ({price_idr_str})", callback_data=f"pay_balance_confirm:{order.id}")],
+                [
+                    InlineKeyboardButton(text="↩️ Other Method", callback_data=f"pay_back:{order.id}"),
+                    InlineKeyboardButton(text="❌ Cancel Order", callback_data=f"cancel:{order.id}"),
+                ],
+            ])
+        else:
+            conf_text = (
+                "💳 <b>KONFIRMASI PEMBAYARAN SALDO</b>\n"
+                "━━━━━━━━━━━━━━━━━━━━\n"
+                f"🧾 <b>No. Pesanan:</b> <code>#ORD-{order.id:06d}</code>\n"
+                f"📦 <b>Produk:</b> <b>{p_name}</b> (×{order.quantity})\n"
+                f"💰 <b>Saldo yang Dipotong:</b> <b>{price_idr_str}</b>\n"
+                f"💳 <b>Saldo Saat Ini:</b> {bal_idr_str}\n"
+                f"💵 <b>Sisa Saldo Nanti:</b> <b>{rem_idr_str}</b>\n"
+                "━━━━━━━━━━━━━━━━━━━━\n"
+                "👇 <i>Klik <b>Konfirmasi &amp; Bayar Sekarang</b> di bawah untuk melanjutkan, atau klik Batal agar saldo tidak terpotong.</i>"
+            )
+            kb_conf = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text=f"✅ Konfirmasi & Bayar Sekarang ({price_idr_str})", callback_data=f"pay_balance_confirm:{order.id}")],
+                [
+                    InlineKeyboardButton(text="↩️ Metode Lain", callback_data=f"pay_back:{order.id}"),
+                    InlineKeyboardButton(text="❌ Batalkan Pesanan", callback_data=f"cancel:{order.id}"),
+                ],
+            ])
+
+        await callback.message.edit_text(conf_text, reply_markup=kb_conf, parse_mode=ParseMode.HTML)
+        await callback.answer()
         return
 
     # Save selected payment method

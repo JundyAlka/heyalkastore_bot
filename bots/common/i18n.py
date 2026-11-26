@@ -124,7 +124,7 @@ STRINGS = {
             "`{delivery_data}`\n\n"
             "━━━━━━━━━━━━━━━━━━━━\n"
             "📎 _Salinan file resmi (.txt) terlampir di bawah ini._\n"
-            "💡 _Harap segera cek & gunakan akun sesuai panduan supplier._\n\n"
+            "💡 _Harap segera cek & gunakan akun sesuai panduan penggunaan._\n\n"
             "🙏 *Terima kasih telah berbelanja di HeyAlk Store!*\n"
             "💬 Butuh bantuan? CS: @heyalkaaaa"
         ),

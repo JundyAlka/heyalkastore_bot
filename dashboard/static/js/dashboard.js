@@ -2532,14 +2532,23 @@ function updateEditLivePreview() {
     const liveBtnPrice = document.getElementById('live-btn-price');
     if (liveBtnPrice) liveBtnPrice.textContent = `Rp ${priceIdr.toLocaleString('id-ID')}`;
 
-    // Render Plain-Text Description (matching new Telegram layout)
+    // Render HTML Description Box (matching Telegram <blockquote expandable>)
     if (liveDesc) {
         if (desc) {
             const formattedDesc = desc.split('\n')
                 .map(line => line.trim())
                 .filter(Boolean)
                 .map(line => line.startsWith('•') || line.startsWith('-') || line.startsWith('*') ? line : `• ${line}`)
-                .map(line => formatPreviewLine(escapeHtml(line)))
+                .map(line => {
+                    const esc = formatPreviewLine(escapeHtml(line));
+                    if (esc.includes(':') && !esc.includes('http')) {
+                        const idx = esc.indexOf(':');
+                        const lead = esc.slice(0, idx + 1);
+                        const rest = esc.slice(idx + 1);
+                        if (lead.length <= 42 && rest.trim()) return `<b>${lead}</b>${rest}`;
+                    }
+                    return esc;
+                })
                 .join('<br>');
             liveDesc.innerHTML = formattedDesc;
             liveDesc.style.display = 'block';

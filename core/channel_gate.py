@@ -942,14 +942,9 @@ def build_broadcast_cta_keyboard(
         promo_row.append(InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut"))
 
     if mode == "product" and product_id:
-        second_row = [InlineKeyboardButton(text="🛍️ Lihat Katalog", url=base_url)]
-        if canva_enabled:
-            second_row.append(InlineKeyboardButton(text=canva_btn_txt, url=f"{base_url}?start=canva"))
-        elif capcut_enabled:
-            second_row.append(InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut"))
         rows = [
             [InlineKeyboardButton(text="⚡ Beli Produk Ini Sekarang", url=f"{base_url}?start=prod_{int(product_id)}")],
-            second_row,
+            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
         ]
     elif mode == "canva":
         rows = [
@@ -963,15 +958,17 @@ def build_broadcast_cta_keyboard(
         ]
     elif mode == "all_promos":
         rows = []
-        if promo_row:
-            rows.append(promo_row)
+        if canva_enabled:
+            rows.append([InlineKeyboardButton(text=canva_btn_txt, url=f"{base_url}?start=canva")])
+        if capcut_enabled:
+            rows.append([InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut")])
         rows.append([InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)])
     else:
         rows = [
             [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
         ]
-        if promo_row:
-            rows.append(promo_row)
+        if canva_enabled:
+            rows.append([InlineKeyboardButton(text=canva_btn_txt, url=f"{base_url}?start=canva")])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -981,12 +978,13 @@ def build_stock_batch_channel_keyboard(
     items: list[dict[str, Any]],
     store_bot_username: str = DEFAULT_ORDER_BOT_USERNAME,
     canva_enabled: bool = True,
-    expanded: bool = False,
+    expanded: bool = True,
 ) -> InlineKeyboardMarkup:
     """
-    Build interactive channel keyboard for 5-product stock notifications:
-    - Collapsed: [ ⚡ Order Cepat ] + [ 🎁 Claim Canva Pro Gratis ] / [ 🛍️ Buka Katalog ]
-    - Expanded:  [ 1 ] [ 2 ] [ 3 ] [ 4 ] [ 5 ] (deep links to each product) + [ 🔼 Tutup ]
+    Build 1-click channel keyboard for 5-product stock notifications:
+    - Row 1: [ 1 ] [ 2 ] [ 3 ] [ 4 ] [ 5 ] (direct deep links opening each product in Bot Store)
+    - Row 2: [ 🛍️ Buka Katalog Lengkap ]
+    No repeated Canva promo clutter on stock notifications.
     """
     uname = (store_bot_username or DEFAULT_ORDER_BOT_USERNAME).lstrip("@").strip()
     if uname.lower() == DEFAULT_STOCK_BOT_USERNAME.lower():
@@ -994,7 +992,7 @@ def build_stock_batch_channel_keyboard(
     base_url = f"https://t.me/{uname}"
 
     rows: list[list[InlineKeyboardButton]] = []
-    if expanded and items:
+    if items:
         num_row: list[InlineKeyboardButton] = []
         for idx, it in enumerate(items[:5], start=1):
             pid = it.get("product_id") or it.get("id")
@@ -1004,15 +1002,8 @@ def build_stock_batch_channel_keyboard(
                 )
         if num_row:
             rows.append(num_row)
-        rows.append([InlineKeyboardButton(text="🔼 Tutup Pilihan Order Cepat", callback_data=f"ch_qo_close:{batch_id}")])
-    else:
-        rows.append([InlineKeyboardButton(text="⚡ Order Cepat (Pilih 1–5)", callback_data=f"ch_qo:{batch_id}")])
 
-    footer_row: list[InlineKeyboardButton] = []
-    if canva_enabled:
-        footer_row.append(InlineKeyboardButton(text="🎁 Claim Canva Pro Gratis", url=f"{base_url}?start=canva"))
-    footer_row.append(InlineKeyboardButton(text="🛍️ Buka Katalog", url=base_url))
-    rows.append(footer_row)
+    rows.append([InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -1095,9 +1086,11 @@ async def build_auto_stock_promo_broadcast(
         for idx, p in enumerate(top_prods, start=1):
             idr_price = int(round(p.our_price * usd_rate))
             idr_str = f"Rp {idr_price:,}".replace(",", ".")
+            trunc_name = _trunc_channel_product_name(p.name, max_len=28)
+            stk_fmt = f"{int(p.stock):,}".replace(",", ".")
             item_blocks.append(
-                f"<b>{idx}. {html.escape(p.name[:44])}</b>\n"
-                f"Stok: <b>{p.stock}</b>  •  <b>{idr_str}</b>"
+                f"<b>{idx}. {html.escape(trunc_name)}</b>\n"
+                f"Stok: <b>{stk_fmt}</b>  •  Harga: <b>{idr_str}</b>"
             )
         lines.append("<blockquote>" + "\n\n".join(item_blocks) + "</blockquote>")
     else:
@@ -1108,7 +1101,7 @@ async def build_auto_stock_promo_broadcast(
     capcut_on = promo_flags["capcut_enabled"]
 
     lines.append("")
-    lines.append(f"<i>Update: {html.escape(now_str)}</i>")
+    lines.append(f"👇 <i>Klik angka 1–{len(top_prods) or 5} di bawah untuk order cepat • {html.escape(now_str)}</i>")
 
     batch_items = [{"product_id": p.id, "name": p.name} for p in top_prods]
     if batch_items:
@@ -1126,7 +1119,7 @@ async def build_auto_stock_promo_broadcast(
             items=batch_items,
             store_bot_username=store_bot_username,
             canva_enabled=canva_on,
-            expanded=False,
+            expanded=True,
         )
     else:
         kb = build_broadcast_cta_keyboard(
@@ -1191,6 +1184,13 @@ async def broadcast_promo_claim_to_channel(
     )
 
 
+def _trunc_channel_product_name(name: str, max_len: int = 28) -> str:
+    clean = re.sub(r"\s+", " ", (name or "Produk").strip())
+    if len(clean) <= max_len:
+        return clean
+    return clean[: max_len - 1].rstrip() + "…"
+
+
 async def broadcast_new_products_to_channel(
     db,
     new_products: list[dict[str, Any]],
@@ -1207,30 +1207,32 @@ async def broadcast_new_products_to_channel(
     usd_rate = await get_usd_to_idr_rate(db)
     now_str = get_wib_now().strftime("%d/%m/%Y • %H:%M WIB")
     lines = [
-        "🆕 <b>PRODUK BARU TERSEDIA DI HEYALK STORE</b>",
-        "━━━━━━━━━━━━━━━━━━━━",
+        "🆕 <b>PRODUK BARU HEYALK STORE</b>",
+        "",
     ]
     first_pid: Optional[int] = None
-    for item in new_products[:8]:
+    blocks = []
+    for idx, item in enumerate(new_products[:5], start=1):
         prod = item.get("product")
         pid = item.get("id") or (prod.id if prod else None)
         if first_pid is None and pid:
             first_pid = int(pid)
-        pname = item.get("name") or (prod.display_name() if prod else "Produk Baru")
+        pname = _trunc_channel_product_name(item.get("name") or (prod.name if prod else "Produk Baru"), max_len=28)
         stock_val = int(item.get("stock", getattr(prod, "stock", 0) if prod else 0))
         our_price = float(getattr(prod, "our_price", 0.0) if prod else 0.0)
         if our_price > 0:
             idr_price = int(round(our_price * usd_rate))
-            price_str = f" — <b>Rp {idr_price:,}</b>".replace(",", ".")
+            price_str = f"Rp {idr_price:,}".replace(",", ".")
         else:
-            price_str = ""
-        lines.append(f"• <b>{html.escape(str(pname)[:48])}</b>{price_str} <i>(Stok: {stock_val})</i>")
+            price_str = "-"
+        blocks.append(
+            f"<b>{idx}. {html.escape(pname)}</b>\n"
+            f"Stok: <b>{stock_val:,}".replace(",", ".") + f"</b>  •  Harga: <b>{price_str}</b>"
+        )
 
-    if len(new_products) > 8:
-        lines.append(f"<i>...dan {len(new_products) - 8} produk baru lainnya di katalog!</i>")
-
+    lines.append("<blockquote>" + "\n\n".join(blocks) + "</blockquote>")
     lines.append("")
-    lines.append(f"🕒 <i>Update: {html.escape(now_str)}</i>")
+    lines.append(f"<i>Update: {html.escape(now_str)}</i>")
 
     cta = "product" if (len(new_products) == 1 and first_pid) else "store_only"
     return await send_rich_channel_broadcast(
