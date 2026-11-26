@@ -36,13 +36,8 @@ PANEL_DEFINITIONS = {
         "default_btn": "Katalog Produk",
         "desc_key": "panel_desc_store",
         "default_desc": (
-            "🛒 <b>PILIH PRODUK DIGITAL UNTUK MEMBELI:</b>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n"
-            "<blockquote>• ⚡ <b>Auto-Order 24 Jam Nonstop</b>\n"
-            "• 💎 <b>Full Garansi & Aktivasi</b> sesuai ketentuan masing-masing produk.\n"
-            "• 👀 <b>Pantau terus stok kami</b> agar tidak kehabisan stok!\n"
-            "• 📖 <b>Harap perhatikan & baca</b> deskripsi ketentuan dan panduan produk.</blockquote>\n\n"
-            "Silakan pilih kategori di atas atau klik produk di bawah untuk melihat rincian & diskon grosir:"
+            "🛒 <b>KATALOG PRODUK HEYALK STORE</b>\n"
+            "<i>Pilih kategori atau klik produk di bawah — pengiriman otomatis 24/7.</i>"
         ),
         "variables": [],
     },
@@ -102,8 +97,8 @@ PANEL_DEFINITIONS = {
             "Status Notifikasi: 🟢 <b>Aktif & Berjalan</b>\n\n"
             "<blockquote>Anda akan otomatis menerima pembaruan instan Telegram untuk:\n"
             "• ⚡ Pengiriman akun & lisensi produk segera setelah order\n"
-            "• ✅ Konfirmasi verifikasi pembayaran QRIS / Bank\n"
-            "• 📢 Update stok restock produk favorit & diskon grosir</blockquote>\n\n"
+            "• ✅ Konfirmasi pembayaran QRIS / DANA / Bank\n"
+            "• 📢 Update stok & produk terbaru</blockquote>\n\n"
             "━━━━━━━━━━━━━━━━━━━━\n"
             "Untuk mendapatkan info promo kilat dan diskon khusus, gabung di channel resmi kami:"
         ),
@@ -125,7 +120,7 @@ PANEL_DEFINITIONS = {
             "👤 <b>Admin Utama:</b> @{admin_username}\n"
             "📢 <b>Channel Info Stok & Promo:</b> @heyalk_store\n"
             "🕒 <b>Jam Operasional:</b> 24 Jam Non-Stop\n\n"
-            "<blockquote>⚡ <i>Tim kami siap melayani dan memberikan garansi penuh untuk setiap produk digital Anda!</i></blockquote>"
+            "<blockquote>⚡ <i>Admin siap membantu kendala pesanan & aktivasi akun kamu 24/7.</i></blockquote>"
         ),
         "variables": ["{admin_username}"],
     },

@@ -481,32 +481,21 @@ async def get_user_main_menu_keyboard(user_id: int, lang: str = "en", balance: f
 
 
 def format_new_member_welcome_message(name: str = "", username: str = "", lang: str = "en") -> str:
-    """Special welcoming banner message for new members before claiming free Canva Pro."""
+    """Clean, concise welcome banner for new members before claiming free Canva Pro."""
     if lang == "en":
         return (
-            f"👋 <b>WELCOME NEW MEMBER!</b> 🎉\n"
-            f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"Hello <b>{html.escape(name)}</b>! Welcome to <b>HeyAlk Store</b>. ✨\n\n"
-            f"🎁 <b>SPECIAL NEW MEMBER WELCOME GIFT:</b>\n"
-            f"As a warm greeting, you are eligible to claim <b>Free Canva Pro (Official Team Access)</b>! 🚀\n\n"
-            f"<blockquote>🎨 <b>Canva Pro Features:</b>\n"
-            f"• 100M+ Pro photos, videos, and graphics\n"
-            f"• Instant background remover & magic resize\n"
-            f"• High quality export without watermarks</blockquote>\n\n"
-            f"👇 <i>Click the button below to claim your free Canva Pro access right away!</i>"
+            f"👋 <b>Welcome to HeyAlk Store, {html.escape(name)}!</b>\n"
+            f"⚡ Automated  •  🔐 Practical  •  💳 Instant 24/7\n\n"
+            f"<blockquote>🎁 <b>New Member Bonus:</b>\n"
+            f"Claim <b>Free Canva Pro</b> team access below before browsing the catalog!</blockquote>\n\n"
+            f"👇 <i>Tap below to claim or explore products:</i>"
         )
     return (
-        f"👋 <b>SELAMAT DATANG MEMBER BARU!</b> 🎉\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"Halo <b>{html.escape(name)}</b>! Senang sekali kamu bergabung di <b>HeyAlk Store</b>. ✨\n\n"
-        f"🎁 <b>BONUS SPESIAL KHUSUS MEMBER BARU:</b>\n"
-        f"Sebagai hadiah sambutan hangat, kamu berhak mendapatkan akses <b>Canva Pro (Tim Resmi) 100% GRATIS</b>! 🚀\n\n"
-        f"<blockquote>🎨 <b>Fitur Canva Pro yang Kamu Dapatkan:</b>\n"
-        f"• 100+ Juta foto, video, audio & elemen Pro tanpa batas\n"
-        f"• Hapus background foto otomatis (Background Remover)\n"
-        f"• Magic Resizer & download PNG transparan kualitas HD\n"
-        f"• Ribuan template premium resmi tanpa watermark</blockquote>\n\n"
-        f"👇 <i>Silakan klik tombol di bawah untuk mengklaim jatah Canva Pro kamu sekarang juga:</i>"
+        f"👋 <b>Selamat datang di HeyAlk Store, {html.escape(name)}!</b>\n"
+        f"⚡ Otomatis  •  🔐 Praktis  •  💳 Instan 24/7\n\n"
+        f"<blockquote>🎁 <b>Bonus Member Baru:</b>\n"
+        f"Klaim akses <b>Canva Pro Gratis</b> lewat tombol di bawah sebelum mulai belanja!</blockquote>\n\n"
+        f"👇 <i>Silakan klaim atau langsung jelajahi katalog:</i>"
     )
 
 
@@ -662,7 +651,7 @@ async def render_canva_claim_view(user_id: int, user_first_name: str, lang: str 
                 f"👉 <code>{invite_url}</code>\n\n"
                 "<i>(Click the button below to open Canva and enter your team)</i>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
-                "🛍️ <i>Need other digital tools &amp; premium accounts with full warranty and instant delivery? Check our catalog:</i>"
+                "🛍️ <i>Need other digital tools &amp; premium accounts with instant delivery? Check our catalog:</i>"
             )
         else:
             text = (
@@ -675,7 +664,7 @@ async def render_canva_claim_view(user_id: int, user_first_name: str, lang: str 
                 f"👉 <code>{invite_url}</code>\n\n"
                 "<i>(Klik tombol di bawah untuk langsung membuka Canva dan masuk ke tim Anda)</i>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
-                "🛍️ <i>Butuh tools digital & akun premium lainnya dengan garansi full dan proses instan? Yuk lihat katalog kami:</i>"
+                "🛍️ <i>Butuh tools digital & akun premium lainnya dengan pengiriman instan? Yuk lihat katalog kami:</i>"
             )
         kb = canva_promo_claim_keyboard(invite_url, already_claimed=True, lang=lang)
         return text, kb
@@ -897,7 +886,7 @@ async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str
                 "Each Telegram account is entitled to <b>1x free access</b> so all members get promo quota.</blockquote>\n\n"
                 f"{creds_display}\n\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
-                "🛍️ <i>Need other digital tools &amp; premium accounts with full warranty and instant delivery? Check our catalog:</i>"
+                "🛍️ <i>Need other digital tools &amp; premium accounts with instant delivery? Check our catalog:</i>"
             )
         else:
             text = (
@@ -908,7 +897,7 @@ async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str
                 "Setiap akun Telegram hanya berhak mengklaim <b>1x akses gratis</b> agar seluruh member kebagian kuota promo.</blockquote>\n\n"
                 f"{creds_display}\n\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
-                "🛍️ <i>Butuh tools digital &amp; akun premium lainnya dengan garansi full dan proses instan? Yuk lihat katalog kami:</i>"
+                "🛍️ <i>Butuh tools digital &amp; akun premium lainnya dengan pengiriman instan? Yuk lihat katalog kami:</i>"
             )
         kb = capcut_promo_claim_keyboard(target_action_url, already_claimed=True, lang=lang, promo_title=promo_title)
         return text, kb

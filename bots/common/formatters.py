@@ -117,16 +117,20 @@ def calc_quantity_pricing(product: Product, quantity: int, usd_rate: float = 163
     }
 
 
-def fit_product_title(name: str, duration: str = "", max_chars: int = 34, is_custom: bool = False) -> str:
+def fit_product_title(name: str, duration: str = "", max_chars: int = 21, is_custom: bool = False) -> str:
     """
-    Intelligently compact product title so it fits cleanly on mobile screens without '...' truncation.
-    Preserves exact brand and edition names (never alters 'Business' into 'Biz' or mangles product titles).
+    Compact product title cleanly with trailing '...' when needed so Price & Stock
+    at the right side of inline buttons ALWAYS remain 100% visible on mobile screens.
     """
     clean = name.strip()
     clean = " ".join(clean.split())
 
+    # Remove noisy internal/redundant bracket tags only on compact list button titles
+    clean = re.sub(r"\{[^}]*\}", "", clean)
+    clean = re.sub(r"\[(?:credit card required|no card|auto|instant|promo)\]", "", clean, flags=re.IGNORECASE)
+    clean = " ".join(clean.split())
+
     if not is_custom:
-        # Standardize duration/units abbreviations only
         replacements = [
             ("Months", "M"), ("months", "M"), ("Month", "M"), ("month", "M"),
             ("Years", "Y"), ("years", "Y"), ("Year", "Y"), ("year", "Y"),
@@ -135,7 +139,6 @@ def fit_product_title(name: str, duration: str = "", max_chars: int = 34, is_cus
         for old, new in replacements:
             clean = clean.replace(old, new)
     else:
-        # For custom names, abbreviate long duration words if user included them in name
         for old, new in [("Months", "M"), ("months", "M"), ("Years", "Y"), ("years", "Y")]:
             clean = clean.replace(old, new)
 
@@ -146,21 +149,20 @@ def fit_product_title(name: str, duration: str = "", max_chars: int = 34, is_cus
         for old, new in [("Months", "M"), ("months", "M"), ("Month", "M"), ("month", "M"), ("Years", "Y"), ("years", "Y")]:
             d_clean = d_clean.replace(old, new)
         d_clean = " ".join(d_clean.split())
-        # If duration not already mentioned in name, append it
-        if d_clean.lower() not in clean.lower():
-            clean = f"{clean} ({d_clean})"
+        if d_clean and d_clean.lower() not in clean.lower():
+            clean = f"{clean} {d_clean}"
 
     if len(clean) > max_chars:
-        clean = clean[:max_chars - 1].rstrip() + "…"
+        clean = clean[:max_chars - 3].rstrip(" -•([{") + "..."
     return clean
 
 
 def format_product_button(product: Product, lang: str = "en", usd_rate: float = 16300.0) -> str:
     """
-    Format product row button with clean, compact layout fitting mobile screens perfectly:
-    [ ▶️ YouTube Premium 3M • 46rb [127] ]
-    [ 💖 Lovable Pro 12M+300cr • 130rb [44] ]
-    [ ❌ Canva Pro 2Y • 26rb [Habis] ]
+    Format product row button with truncated name and Price + Stock always clearly visible at the end:
+    [ 💎 Grok Plus 1M — 163rb (Stok: 9) ]
+    [ 📓 Notion 3M Busin... — 15rb (Stok: 18) ]
+    [ ❌ Canva Pro 2Y... — 26rb (Habis) ]
     """
     import math
     price_val = product.our_price if product.our_price > 0 else (product.price_from if product.price_from > 0 else product.supplier_price * 1.5)
@@ -174,14 +176,15 @@ def format_product_button(product: Product, lang: str = "en", usd_rate: float = 
     is_custom = getattr(product, "is_custom_name", False)
     raw_name = translate_product_name(product.name, lang=lang) if lang == "en" else product.name
     raw_dur = translate_duration(product.duration or "", lang=lang) if lang == "en" else (product.duration or "")
-    title = fit_product_title(raw_name, raw_dur, max_chars=34, is_custom=is_custom)
+    title = fit_product_title(raw_name, raw_dur, max_chars=21, is_custom=is_custom)
 
     if product.stock <= 0:
-        sold_out_txt = "Habis" if lang == "id" else "Sold Out"
-        return f"❌ {title} • {price_tag} [{sold_out_txt}]"
+        sold_out_txt = "Habis" if lang == "id" else "Out"
+        return f"❌ {title} — {price_tag} ({sold_out_txt})"
 
     emoji = clean_button_text(product.emoji or "📦")
-    return f"{emoji} {title} • {price_tag} [{product.stock}]"
+    stok_lbl = "Stok" if lang == "id" else "Stock"
+    return f"{emoji} {title} — {price_tag} ({stok_lbl}: {product.stock})"
 
 
 def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 16300.0, qty: int = 1) -> str:

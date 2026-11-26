@@ -61,85 +61,85 @@ _CURATED_FALLBACKS: list[tuple[tuple[str, ...], str]] = [
         ("duolingo",),
         "🦉 Akses penuh Duolingo Super bebas iklan & belajar tanpa batas.\n"
         "❤️ Heart (nyawa) unlimited untuk latihan & kuis harian.\n"
-        "🛡️ Bergaransi penuh sesuai durasi paket yang dipilih.",
+        "📌 Ketentuan & masa aktif sesuai varian paket yang dipilih.",
     ),
     (
         ("gemini",),
         "✨ Akses Google Gemini Pro dengan kapasitas AI canggih & prioritas respon.\n"
         "📂 Dukungan integrasi dokumen, gambar, dan produktivitas Google.\n"
-        "🛡️ Akun bergaransi aktif sesuai masa berlangganan.",
+        "📌 Masa aktif & ketentuan login sesuai deskripsi varian.",
     ),
     (
         ("chatgpt", "chat gpt", "gpt plus", "gpt pro", "openai"),
         "🤖 Akses penuh ChatGPT Plus / GPT terbaru dengan respon cepat & prioritas.\n"
         "🧠 Mendukung analisis file, gambar, coding, serta browsing real-time.\n"
-        "🛡️ Bergaransi selama masa aktif penggunaan.",
+        "📌 Masa aktif & panduan akses sesuai varian paket.",
     ),
     (
         ("claude",),
         "⚡ Akses Claude AI Pro untuk penulisan, riset, dan coding tingkat lanjut.\n"
         "📄 Mendukung konteks panjang serta pemrosesan dokumen & kode.\n"
-        "🛡️ Akun resmi bergaransi sesuai durasi paket.",
+        "📌 Ketentuan penggunaan & durasi sesuai paket yang dipilih.",
     ),
     (
         ("spotify",),
         "🎵 Streaming musik Spotify Premium bebas iklan dengan audio jernih.\n"
         "📥 Bisa download lagu untuk didengarkan secara offline.\n"
-        "🛡️ Bergaransi penuh selama masa aktif paket.",
+        "📌 Masa aktif & ketentuan aktivasi sesuai deskripsi paket.",
     ),
     (
         ("canva",),
         "🎨 Akses penuh Canva Pro: jutaan template, foto, elemen & font premium.\n"
         "✂️ Fitur Background Remover, Magic Resize & ekspor HD tanpa watermark.\n"
-        "🛡️ Bergaransi aktif selama durasi berlangganan.",
+        "📌 Durasi aktif sesuai varian paket yang dipilih.",
     ),
     (
         ("capcut",),
         "🎬 Editing video CapCut Pro dengan semua efek, filter & transisi terbuka.\n"
         "✨ Ekspor kualitas hingga 4K tanpa watermark & fitur AI Auto-Caption.\n"
-        "🛡️ Bergaransi selama masa aktif akun.",
+        "📌 Masa aktif & ketentuan akses sesuai paket.",
     ),
     (
         ("netflix",),
         "🍿 Nonton film & serial Netflix kualitas HD/4K bebas iklan.\n"
         "📱 Bisa diakses di HP, tablet, laptop, maupun Smart TV.\n"
-        "🛡️ Garansi penuh selama masa langganan berjalan.",
+        "📌 Durasi & aturan pemakaian sesuai deskripsi varian.",
     ),
     (
         ("youtube",),
         "▶️ YouTube Premium bebas iklan di semua video + fitur putar latar belakang.\n"
         "🎶 Sudah termasuk akses penuh YouTube Music Premium & download offline.\n"
-        "🛡️ Bergaransi resmi selama masa aktif.",
+        "📌 Masa aktif & ketentuan aktivasi sesuai paket.",
     ),
     (
         ("notion",),
         "📓 Upgrade Notion Plus / Business untuk catatan, database, dan kolaborasi tim.\n"
         "☁️ Upload file tanpa batas & histori versi halaman lebih panjang.\n"
-        "🛡️ Garansi penuh sesuai masa aktif paket.",
+        "📌 Ketentuan & masa aktif sesuai varian paket yang dipilih.",
     ),
     (
         ("lovable",),
         "💜 Akses Lovable AI untuk membangun aplikasi web full-stack secara instan.\n"
         "🚀 Mendukung generasi UI, logika backend & deployment cepat.\n"
-        "🛡️ Bergaransi aktif selama durasi paket.",
+        "📌 Durasi & limit kredit sesuai paket yang dipilih.",
     ),
     (
         ("cursor",),
         "💻 Akses Cursor Pro AI Code Editor dengan model coding premium.\n"
         "⚡ Fitur autocomplete cerdas, chat codebase & multi-file edit.\n"
-        "🛡️ Bergaransi penuh sesuai masa berlangganan.",
+        "📌 Ketentuan & durasi akses sesuai paket berlangganan.",
     ),
     (
         ("elevenlabs",),
         "🎙️ Akses ElevenLabs AI Voice Generator dengan kualitas suara natural.\n"
         "🔊 Mendukung text-to-speech multi-bahasa & voice cloning.\n"
-        "🛡️ Bergaransi sesuai kuota & durasi paket.",
+        "📌 Kuota karakter & masa aktif sesuai varian paket.",
     ),
     (
         ("nordvpn", "surfshark", "expressvpn", "vpn"),
         "🔐 Koneksi VPN cepat & terenkripsi untuk privasi internet maksimal.\n"
         "🌍 Akses server global multi-negara tanpa batasan bandwidth.\n"
-        "🛡️ Bergaransi penuh selama masa aktif paket.",
+        "📌 Masa aktif & jumlah perangkat sesuai varian paket.",
     ),
 ]
 

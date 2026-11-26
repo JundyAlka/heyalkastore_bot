@@ -7,18 +7,12 @@ Designed to match the DigitalCore Telegram bot aesthetics.
 STRINGS = {
     "id": {
         "welcome": (
-            "👑 <b>HEYALK STORE — OFFICIAL DIGITAL MARKET</b>\n"
-            "⚡ <b>Cepat &amp; Instan • 🛡️ Terpercaya</b>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n"
-            "<blockquote>✨ <b>Pusat Akun &amp; Lisensi Digital Premium Terlengkap 24/7:</b>\n"
-            "• 🤖 <b>AI Tools:</b> Claude Pro, ChatGPT Plus, Gemini Pro, Lovable\n"
-            "• 🎬 <b>Streaming:</b> YouTube Premium, Netflix, Spotify, Canva Pro\n"
-            "• 🛡️ <b>VPN &amp; Security:</b> NordVPN, ExpressVPN, V2Ray Secure\n"
-            "• 💼 <b>Productivity:</b> Office 365, Notion Plus, Adobe Express</blockquote>\n\n"
-            "<blockquote>⚡ <i>Garansi Resmi Aktif &amp; Pengiriman Otomatis Instan 24/7!</i>\n"
-            "🕒 <i>Layanan Non-Stop 24 Jam Siap Melayani Transaksi Anda.</i></blockquote>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n"
-            "Silakan pilih menu di bawah untuk berbelanja atau kelola akun Anda:"
+            "<b>HEYALK STORE</b> — <i>Digital Market 24/7</i>\n"
+            "⚡ Otomatis  •  🔐 Praktis  •  💳 Instan\n\n"
+            "<blockquote>🤖 <b>AI Plan:</b> ChatGPT, Claude, Gemini, Lovable\n"
+            "🎬 <b>Streaming &amp; Design:</b> Netflix, Spotify, Canva, CapCut\n"
+            "💼 <b>Productivity &amp; VPN:</b> Office 365, Notion, NordVPN</blockquote>\n\n"
+            "Pilih menu di bawah untuk mulai berbelanja 👇"
         ),
         "btn_store": "🛍️ Katalog Produk",
         "btn_orders": "🧾 Pesanan Saya",
@@ -33,7 +27,7 @@ STRINGS = {
         "btn_main_menu": "🏠 Menu Utama",
         "btn_pay_confirm": "✅ Saya Sudah Bayar",
         "btn_cancel": "❌ Batalkan",
-        "store_header": "🛒 <b>PILIH PRODUK DIGITAL UNTUK MEMBELI:</b>",
+        "store_header": "🛒 <b>KATALOG PRODUK HEYALK STORE</b>\n<i>Pilih produk di bawah — pengiriman otomatis 24/7.</i>",
         "wholesale_title": "📊 Harga Grosir (Wholesale)",
         "price_per_item": "💲 Harga: ${price:.2f} / item",
         "stock_count": "💼 Stok: {stock}",
@@ -131,50 +125,28 @@ STRINGS = {
     },
     "en": {
         "welcome": (
-            "👑 <b>HEYALK STORE — OFFICIAL DIGITAL MARKET</b>\n"
-            "💎 <b>Trusted • 🛡️ Reliable • ⚡ Fast &amp; Instant</b>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n"
-            "<blockquote>✨ <b>Your #1 Trusted Destination for Premium Digital Accounts 24/7:</b>\n"
-            "• 🤖 <b>AI Tools:</b> Claude Pro, ChatGPT Plus, Gemini Pro, Lovable\n"
-            "• 🎬 <b>Streaming:</b> YouTube Premium, Netflix, Spotify, Canva Pro\n"
-            "• 🛡️ <b>VPN &amp; Privacy:</b> NordVPN, ExpressVPN, V2Ray Secure\n"
-            "• 💼 <b>Productivity:</b> Office 365, Notion Plus, Adobe Express</blockquote>\n\n"
-            "<blockquote>⚡ <i>Official Active Warranty &amp; 24/7 Automated Instant Delivery!</i>\n"
-            "🕒 <i>Non-Stop 24/7 Automated Dispatch Ready.</i></blockquote>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n"
-            "Choose a menu below to start shopping or manage your account:"
+            "<b>HEYALK STORE</b> — <i>Digital Market 24/7</i>\n"
+            "⚡ Automated  •  🔐 Practical  •  💳 Instant\n\n"
+            "<blockquote>🤖 <b>AI Plans:</b> ChatGPT, Claude, Gemini, Lovable\n"
+            "🎬 <b>Streaming &amp; Design:</b> Netflix, Spotify, Canva, CapCut\n"
+            "💼 <b>Productivity &amp; VPN:</b> Office 365, Notion, NordVPN</blockquote>\n\n"
+            "Choose a menu below to start shopping 👇"
         ),
         "main": (
-            "👑 <b>HEYALK STORE — OFFICIAL DIGITAL MARKET</b>\n"
-            "💎 <b>Trusted • 🛡️ Reliable • ⚡ Fast &amp; Instant</b>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n"
-            "<blockquote>✨ <b>Your #1 Trusted Destination for Premium Digital Accounts 24/7:</b>\n"
-            "• 🤖 <b>AI Tools:</b> Claude Pro, ChatGPT Plus, Gemini Pro, Lovable\n"
-            "• 🎬 <b>Streaming:</b> YouTube Premium, Netflix, Spotify, Canva Pro\n"
-            "• 🛡️ <b>VPN &amp; Privacy:</b> NordVPN, ExpressVPN, V2Ray Secure\n"
-            "• 💼 <b>Productivity:</b> Office 365, Notion Plus, Adobe Express</blockquote>\n\n"
-            "<blockquote>⚡ <i>Official Active Warranty &amp; 24/7 Automated Instant Delivery!</i>\n"
-            "🕒 <i>Non-Stop 24/7 Automated Dispatch Ready.</i></blockquote>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n"
-            "Choose a menu below to start shopping or manage your account:"
+            "<b>HEYALK STORE</b> — <i>Digital Market 24/7</i>\n"
+            "⚡ Automated  •  🔐 Practical  •  💳 Instant\n\n"
+            "<blockquote>🤖 <b>AI Plans:</b> ChatGPT, Claude, Gemini, Lovable\n"
+            "🎬 <b>Streaming &amp; Design:</b> Netflix, Spotify, Canva, CapCut\n"
+            "💼 <b>Productivity &amp; VPN:</b> Office 365, Notion, NordVPN</blockquote>\n\n"
+            "Choose a menu below to start shopping 👇"
         ),
         "store": (
-            "🛒 <b>SELECT A DIGITAL PRODUCT TO PURCHASE:</b>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n"
-            "<blockquote>• ⚡ <b>24/7 Non-Stop Automated Ordering</b>\n"
-            "• 💎 <b>Full Warranty &amp; Activation</b> according to each product's terms.\n"
-            "• 👀 <b>Keep an eye on our live stock</b> to never miss out!\n"
-            "• 📖 <b>Please review</b> all product specifications and instructions.</blockquote>\n\n"
-            "Select a category above or click a product below to view details &amp; wholesale discounts:"
+            "🛒 <b>HEYALK STORE CATALOG</b>\n"
+            "<i>Pick a category or product below — instant automated delivery 24/7.</i>"
         ),
         "store_info": (
-            "🛒 <b>SELECT A DIGITAL PRODUCT TO PURCHASE:</b>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n"
-            "<blockquote>• ⚡ <b>24/7 Non-Stop Automated Ordering</b>\n"
-            "• 💎 <b>Full Warranty &amp; Activation</b> according to each product's terms.\n"
-            "• 👀 <b>Keep an eye on our live stock</b> to never miss out!\n"
-            "• 📖 <b>Please review</b> all product specifications and instructions.</blockquote>\n\n"
-            "Select a category above or click a product below to view details &amp; wholesale discounts:"
+            "🛒 <b>HEYALK STORE CATALOG</b>\n"
+            "<i>Pick a category or product below — instant automated delivery 24/7.</i>"
         ),
         "orders": (
             "📁 <b>MY ORDER HISTORY</b> • <b>{count} Orders</b>\n"
