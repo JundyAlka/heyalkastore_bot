@@ -474,6 +474,9 @@ def admin_product_detail_keyboard(product: Product, usd_rate: float = 18000.0) -
             InlineKeyboardButton(text="📄 Terapkan Spesifikasi Default", callback_data=f"adj:apply_default_desc:{product.id}"),
         ],
         [
+            InlineKeyboardButton(text="🤖 Auto-Generate Deskripsi (Produk Sejenis)", callback_data=f"adj:desc_autogen:{product.id}"),
+        ],
+        [
             InlineKeyboardButton(text="🔄 Reset Spesifikasi Supplier", callback_data=f"adj:reset_desc:{product.id}"),
             InlineKeyboardButton(text="🔄 Reset Harga Modal", callback_data=f"adj:reset:{product.id}"),
         ],
@@ -490,6 +493,7 @@ def admin_product_detail_keyboard(product: Product, usd_rate: float = 18000.0) -
 def admin_edit_desc_keyboard(product_id: int) -> InlineKeyboardMarkup:
     """Keyboard for product specification (bottom box) editing screen."""
     return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🤖 Auto-Generate dari Produk Sejenis", callback_data=f"adj:desc_autogen:{product_id}")],
         [InlineKeyboardButton(text="🔄 Reset ke Spesifikasi Asli Supplier", callback_data=f"adj:reset_desc:{product_id}")],
         [InlineKeyboardButton(text="↩️ Kembali ke Pengaturan Produk", callback_data=f"adm_prod:view:{product_id}")],
         [InlineKeyboardButton(text="🏠 Menu Utama", callback_data="adm:menu")],

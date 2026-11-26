@@ -2265,6 +2265,45 @@ async def cb_set_language(callback: CallbackQuery):
 
 # ── Callback: Product View & Buy ────────────────────────────
 
+@router.callback_query(F.data.startswith("prod_qty:"))
+async def cb_product_qty_step(callback: CallbackQuery):
+    """Adjust quantity on product detail and refresh summary + total price in-place."""
+    try:
+        parts = callback.data.split(":")
+        product_id = int(parts[1])
+        qty = int(parts[2])
+        active_cat = parts[3] if len(parts) > 3 else "all"
+    except Exception:
+        await callback.answer()
+        return
+
+    product = await db.get_product(product_id)
+    if not product:
+        await callback.answer("⚠️ Produk tidak ditemukan.", show_alert=True)
+        return
+
+    max_qty = max(1, int(product.stock or 1))
+    qty = max(1, min(qty, max_qty))
+    lang = await get_lang(callback.from_user.id)
+
+    from core.currency import get_usd_to_idr_rate
+    usd_rate = await get_usd_to_idr_rate(db)
+
+    detail_text = format_product_detail(product, lang, usd_rate=usd_rate, qty=qty)
+    kb = product_detail_keyboard(product, lang, usd_rate=usd_rate, active_cat=active_cat, qty=qty)
+    try:
+        await callback.message.edit_text(detail_text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception as e:
+        if "message is not modified" not in str(e).lower():
+            logger.debug(f"prod_qty edit error: {e}")
+    await callback.answer()
+
+
+@router.callback_query(F.data == "noop")
+async def cb_noop(callback: CallbackQuery):
+    await callback.answer()
+
+
 @router.callback_query(F.data.startswith("prod:"))
 async def cb_product_detail(callback: CallbackQuery):
     """Product detail card with IDR pricing and direct buy button."""

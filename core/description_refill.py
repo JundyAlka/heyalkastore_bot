@@ -264,6 +264,40 @@ def _find_best_sibling_description(target: Product, all_prods: list[Product]) ->
     return None, ""
 
 
+async def regenerate_product_description_from_siblings(db: Database, product_id: int) -> dict:
+    """
+    On-demand regeneration of a single product's description using matching sibling
+    products in the database (including disabled/off-stock items) or curated templates.
+    Updates DB immediately and returns result metadata for Bot Utama preview.
+    """
+    prod = await db.get_product(product_id)
+    if not prod:
+        return {"success": False, "error": "Produk tidak ditemukan."}
+
+    all_prods = await db.get_all_products(enabled_only=False)
+    sibling, new_desc = _find_best_sibling_description(prod, all_prods)
+    if not new_desc:
+        return {
+            "success": False,
+            "error": "Belum ditemukan produk sejenis dengan deskripsi lengkap di katalog/database.",
+        }
+
+    await db.update_product_description(prod.id, new_desc)
+    db.clear_products_cache()
+    source_label = (
+        f"Produk Sejenis: '{sibling.name[:36]}' (#{sibling.id})"
+        if sibling
+        else "Smart Analyzer Template"
+    )
+    logger.info(f"On-demand description regenerate for #{prod.id} ({prod.name}) from {source_label}")
+    return {
+        "success": True,
+        "product": prod,
+        "source": source_label,
+        "new_desc": new_desc,
+    }
+
+
 async def auto_refill_missing_descriptions(
     db: Database,
     stock_bot: Optional[Bot] = None,

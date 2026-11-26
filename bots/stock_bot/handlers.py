@@ -4246,6 +4246,48 @@ async def cb_pay_prompt(callback: CallbackQuery):
     await callback.answer()
 
 
+@router.callback_query(F.data.startswith("adj:desc_autogen:"))
+async def cb_desc_autogen(callback: CallbackQuery):
+    """On-demand regenerate product description from matching sibling products in DB."""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    prod_id = int(callback.data.split(":", 2)[2])
+    await callback.answer("🤖 Menganalisis produk sejenis & memperbarui deskripsi...", show_alert=False)
+
+    from core.description_refill import regenerate_product_description_from_siblings
+    res = await regenerate_product_description_from_siblings(db, prod_id)
+    if not res.get("success"):
+        await callback.message.answer(
+            f"⚠️ <b>Auto-Generate Gagal:</b> {html.escape(str(res.get('error', 'Unknown')))}",
+            reply_markup=admin_edit_desc_keyboard(prod_id),
+            parse_mode=ParseMode.HTML,
+        )
+        return
+
+    prod = res["product"]
+    new_desc = res["new_desc"]
+    source = res["source"]
+    text = (
+        f"✅ <b>DESKRIPSI PRODUK BERHASIL DI-GENERATE OTOMATIS!</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"📦 <b>Produk:</b> {html.escape(prod.display_name())} (<code>#{prod.id}</code>)\n"
+        f"🔍 <b>Sumber Referensi:</b> <i>{html.escape(source)}</i>\n\n"
+        f"<b>Hasil Deskripsi Baru (Langsung Aktif di Toko):</b>\n"
+        f"<blockquote>{html.escape(new_desc)}</blockquote>\n\n"
+        f"💡 <i>Jika ada bagian yang ingin disesuaikan, klik Edit Manual atau kembali ke produk:</i>"
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✏️ Edit Manual Deskripsi Ini", callback_data=f"adj:desc_prompt:{prod_id}")],
+        [InlineKeyboardButton(text="↩️ Kembali ke Pengaturan Produk", callback_data=f"adm_prod:view:{prod_id}")],
+        [InlineKeyboardButton(text="🏠 Menu Utama Admin", callback_data="adm:menu")],
+    ])
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+
+
 @router.callback_query(F.data.startswith("adj:desc_prompt:"))
 async def cb_desc_prompt(callback: CallbackQuery):
     prod_id = int(callback.data.split(":", 2)[2])

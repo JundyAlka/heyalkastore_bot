@@ -218,22 +218,40 @@ def products_keyboard(products: list[Product], page: int = 0,
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def product_detail_keyboard(product: Product, lang: str = "en", usd_rate: float = 16300.0, active_cat: str = "all") -> InlineKeyboardMarkup:
+def product_detail_keyboard(product: Product, lang: str = "en", usd_rate: float = 16300.0, active_cat: str = "all", qty: int = 1) -> InlineKeyboardMarkup:
     """
-    Product detail layout with multi-quantity purchase buttons & discount ala Supplier DS:
-    [ 🛍️ Beli 1x (Rp 19.000) ]   [ 🛍️ Beli 5x (Rp 90.000) ]
-    [ 🛍️ Beli 10x (Rp 174.000) ] [ 🔢 Custom Qty ]
-    [ ↩️ Kembali ke Katalog ]    [ 🏠 Menu Utama ]
+    Clean product detail keyboard with interactive Qty stepper, Buy Now, Top Up, and Back to Catalog.
     """
-    import math
     from bots.common.formatters import calc_quantity_pricing
     buttons = []
 
     if product.stock > 0:
+        max_qty = max(1, int(product.stock))
+        qty = max(1, min(int(qty or 1), max_qty))
+
+        if max_qty > 1:
+            minus_qty = max(1, qty - 1)
+            plus_qty = min(max_qty, qty + 1)
+            buttons.append([
+                InlineKeyboardButton(
+                    text="➖",
+                    callback_data=f"prod_qty:{product.id}:{minus_qty}:{active_cat}" if qty > 1 else "noop",
+                ),
+                InlineKeyboardButton(text=f"🧮 Qty: {qty} / {max_qty}", callback_data="noop"),
+                InlineKeyboardButton(
+                    text="➕",
+                    callback_data=f"prod_qty:{product.id}:{plus_qty}:{active_cat}" if qty < max_qty else "noop",
+                ),
+            ])
+
         p1 = calc_quantity_pricing(product, 1, usd_rate)
-        p1_str = f"Rp {p1['total_idr']:,}".replace(",", ".")
-        buy_now_text = f"⚡ Beli Sekarang ({p1_str})" if lang == "id" else f"⚡ Buy Now ({p1_str})"
-        buttons.append([InlineKeyboardButton(text=buy_now_text, callback_data=f"buy:{product.id}:1")])
+        total_idr = int(p1["total_idr"]) * qty
+        total_str = f"Rp {total_idr:,}".replace(",", ".")
+        if qty > 1:
+            buy_now_text = f"⚡ Beli Sekarang (x{qty} • {total_str})" if lang == "id" else f"⚡ Buy Now (x{qty} • {total_str})"
+        else:
+            buy_now_text = f"⚡ Beli Sekarang ({total_str})" if lang == "id" else f"⚡ Buy Now ({total_str})"
+        buttons.append([InlineKeyboardButton(text=buy_now_text, callback_data=f"buy:{product.id}:{qty}")])
     else:
         notify_text = "🔔 Beritahu Saat Ready" if lang == "id" else "🔔 Notify Me"
         buttons.append([InlineKeyboardButton(text=notify_text, callback_data=f"notify:{product.id}")])

@@ -184,13 +184,15 @@ def format_product_button(product: Product, lang: str = "en", usd_rate: float = 
     return f"{emoji} {title} • {price_tag} [{product.stock}]"
 
 
-def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 16300.0) -> str:
+def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 16300.0, qty: int = 1) -> str:
     """
-    Format product card matching authentic Telegram Supplier DS aesthetics:
-    Uses native HTML blockquotes with vertical column borders, prominent IDR pricing,
-    wholesale quantity tiers, and rich animated Telegram icons.
+    Format product card with plain-text description, HTML blockquote for price/stock/status,
+    and dynamic bottom order summary reflecting selected quantity.
     """
     import math
+
+    max_qty = max(1, int(product.stock or 1))
+    qty = max(1, min(int(qty or 1), max_qty))
 
     display_dur = translate_duration(product.duration, lang=lang) if (lang == "en" and product.duration) else product.duration
     dur = f" • {html.escape(display_dur)}" if display_dur else ""
@@ -202,6 +204,8 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
 
     price_idr = int(math.ceil(product.our_price * usd_rate / 1000.0) * 1000) if product.our_price > 0 else 0
     idr_str = f"Rp {price_idr:,}".replace(",", ".")
+    total_idr = price_idr * qty
+    total_idr_str = f"Rp {total_idr:,}".replace(",", ".")
 
     info_title = "🛍️ <b>INFORMASI PRODUK</b>" if lang == "id" else "🛍️ <b>PRODUCT INFORMATION</b>"
     lines = [
@@ -310,8 +314,8 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
     qty_lbl = "🧮 Jumlah:" if lang == "id" else "🧮 Quantity:"
     lines.extend([
         header,
-        f"{qty_lbl} <b>1</b>",
-        f"💳 Total: <b>{idr_str}</b>",
+        f"{qty_lbl} <b>{qty}</b>",
+        f"💳 Total: <b>{total_idr_str}</b>",
     ])
 
     return "\n".join(lines)
