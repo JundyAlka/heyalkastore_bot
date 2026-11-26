@@ -217,63 +217,10 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
         "",
     ]
 
-    # Wholesale pricing removed per store display preference (clean single retail price)
-    wholesale_lines = []
+    # Wholesale & generic template feature block removed per store display preference
+    # Show ONLY the product's actual specification/description + natural delivery note below.
 
-    # Column 1: Features Blockquote with Telegram native icons ala Supplier DS
-    raw_feats = product.features or []
-    if isinstance(raw_feats, str):
-        import json
-        try:
-            raw_feats = json.loads(raw_feats)
-        except Exception:
-            raw_feats = [f.strip() for f in raw_feats.split("\n") if f.strip()]
-
-    clean_features = []
-    if raw_feats:
-        for f in raw_feats:
-            f_clean = str(f).strip()
-            if not f_clean:
-                continue
-            if lang == "en":
-                f_clean = translate_feature_line(f_clean, lang="en")
-            clean_features.append(safe_telegram_html(f_clean))
-
-    if not clean_features:
-        if is_preorder_product(product):
-            if lang == "en":
-                clean_features = [
-                    "⏳ <b>Pre-Order (PO 1–3 Days):</b> Processed manually by Admin after payment",
-                    "🔐 <b>Private Account:</b> Dedicated private account credentials",
-                    "⏱️ <b>Login Check Warranty:</b> 10-minute initial verification upon delivery",
-                    "🛡️ <b>Trusted &amp; Reliable:</b> 24/7 dedicated customer support",
-                ]
-            else:
-                clean_features = [
-                    "⏳ <b>Pre-Order (PO 1–3 Hari):</b> Diproses manual oleh Admin setelah order masuk",
-                    "🔐 <b>Akun Private:</b> Akun khusus pribadi (Email—Pass—2FA)",
-                    "⏱️ <b>Garansi Cek Awal:</b> Garansi 10 menit saat produk terkirim",
-                    "🛡️ <b>Amanah &amp; Terpercaya:</b> Layanan bantuan customer support 24/7",
-                ]
-        elif lang == "en":
-            clean_features = [
-                "💎 <b>100% Legal &amp; Private:</b> Official warranty during active period",
-                "⚡ <b>Instant Delivery:</b> Automated credentials delivery within seconds",
-                "🌐 <b>Global Access:</b> No VPN required &amp; multi-device supported",
-                "🛡️ <b>Trusted &amp; Reliable:</b> 24/7 dedicated customer support",
-            ]
-        else:
-            clean_features = [
-                "💎 <b>100% Legal &amp; Private:</b> Bergaransi resmi selama masa aktif",
-                "⚡ <b>Pengiriman Kilat:</b> Data akun langsung dikirim otomatis sub-detik",
-                "🌐 <b>Akses Global Bebas IP:</b> Tanpa VPN &amp; support multi-device",
-                "🛡️ <b>Amanah &amp; Terpercaya:</b> Layanan bantuan customer support 24/7",
-            ]
-
-    lines.append("<blockquote>" + "\n".join(clean_features) + "</blockquote>")
-    lines.append("")
-
-    # Column 2: Detailed description bullets
+    # Detailed description bullets
     raw_desc = (product.description or "").strip()
     if raw_desc:
         raw_desc = re.sub(
@@ -291,8 +238,6 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
             meta = PRODUCT_METADATA.get(product.supplier_product_id)
             if meta and meta.get("terms"):
                 raw_desc = "\n".join(meta["terms"])
-        elif product.supplier_id == "prime_digital":
-            raw_desc = f"{product.name} ({product.duration})".strip() if product.duration else product.name
 
     if raw_desc:
         desc_lines = [l.strip() for l in raw_desc.split("\n") if l.strip()]
@@ -300,6 +245,7 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
             l for l in desc_lines
             if "garansi selama masa aktif" not in l.lower()
             and "layanan support 24/7" not in l.lower()
+            and "instant automated digital delivery" not in l.lower()
             and len(re.sub(r"[^\w\d]", "", l)) >= 2
         ]
         if clean_desc:
@@ -344,28 +290,27 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
                     desc_bullets.append(f"• {safe_telegram_html(line_text)}")
 
             if desc_bullets:
-                spec_title = "<b>📝 Spesifikasi &amp; Detail:</b>" if lang == "id" else "<b>📝 Specifications &amp; Details:</b>"
+                spec_title = "<b>📝 Deskripsi Produk:</b>" if lang == "id" else "<b>📝 Product Description:</b>"
                 lines.append(f"<blockquote expandable>{spec_title}\n" + "\n".join(desc_bullets) + "</blockquote>")
                 lines.append("")
 
-    if wholesale_lines:
-        lines.append(wholesale_label)
-        lines.append("<blockquote>" + "\n".join(wholesale_lines) + "</blockquote>")
-        lines.append("")
-
-    # Stock Note / Auto delivery or Pre-Order note
+    # Natural, non-stiff digital delivery note
     if product.stock <= 0:
-        notify_msg = "🔔 <b>Dapatkan notifikasi otomatis saat produk ini restock kembali.</b>" if lang == "id" else "🔔 <b>Get notified automatically when this product restocks.</b>"
+        notify_msg = "🔔 <i>Stok lagi kosong nih — klik tombol di bawah supaya langsung dikabari pas restock!</i>" if lang == "id" else "🔔 <i>Currently out of stock — tap below to get notified as soon as it restocks!</i>"
         lines.append(notify_msg)
     elif is_preorder_product(product):
         po_msg = (
-            "⏳ <i>Produk Sistem Pre-Order (PO 1–3 Hari): Pesanan diproses manual oleh Admin setelah pembayaran diverifikasi.</i>"
+            "⏳ <i>Produk Pre-Order (PO 1–3 Hari): Pesanan diproses admin setelah pembayaran terkonfirmasi.</i>"
             if lang == "id" else
-            "⏳ <i>Pre-Order Item (PO 1–3 Days): Order is manually processed and delivered by Admin after payment verification.</i>"
+            "⏳ <i>Pre-Order Item (PO 1–3 Days): Processed by admin right after payment verification.</i>"
         )
         lines.append(po_msg)
     else:
-        delivered_msg = "⚡ <i>Data akun dikirim otomatis ke Telegram Anda segera setelah pembayaran diverifikasi.</i>" if lang == "id" else "⚡ <i>Account details sent automatically to this chat right after payment verification.</i>"
+        delivered_msg = (
+            "⚡ <i>Pengiriman digital otomatis — detail akun langsung masuk ke Telegram kamu sesaat setelah pembayaran terverifikasi.</i>"
+            if lang == "id" else
+            "⚡ <i>Instant automated digital delivery — your account details arrive right here in Telegram as soon as payment is verified.</i>"
+        )
         lines.append(delivered_msg)
 
     return "\n".join(lines)

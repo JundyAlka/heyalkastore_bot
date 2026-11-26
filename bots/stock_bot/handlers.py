@@ -394,7 +394,7 @@ async def _run_sync_with_channel_dispatch(bot_inst: Bot | None = None) -> dict:
             except Exception as np_err:
                 logger.warning(f"Manual sync new products channel broadcast error: {np_err}")
 
-    return await perform_multi_supplier_sync(
+    stats = await perform_multi_supplier_sync(
         db,
         digitalcore_client,
         prime_client,
@@ -403,6 +403,12 @@ async def _run_sync_with_channel_dispatch(bot_inst: Bot | None = None) -> dict:
         on_stock_change=_on_stock_change,
         on_new_products=_on_new_products,
     )
+    try:
+        from core.description_refill import auto_refill_missing_descriptions
+        await auto_refill_missing_descriptions(db, stock_bot=bot_inst, admin_user_id=ADMIN_USER_ID)
+    except Exception as dr_err:
+        logger.warning(f"Description auto-refill error after manual sync: {dr_err}")
+    return stats
 
 
 @router.message(Command("sync", "sinkron"))

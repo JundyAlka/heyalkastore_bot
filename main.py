@@ -828,7 +828,13 @@ async def main():
                     logger.warning(f"Error checking notify subscribers: {e}")
 
     async def on_new_products_detected(new_products: list[dict]):
-        """Broadcast newly arrived catalog products to Channel Stok & Promo Informasi."""
+        """Auto-refill missing descriptions and broadcast newly arrived catalog products to Channel."""
+        try:
+            from core.description_refill import auto_refill_missing_descriptions
+            await auto_refill_missing_descriptions(db, stock_bot=stock_bot, admin_user_id=ADMIN_USER_ID)
+        except Exception as dr_err:
+            logger.warning(f"Description auto-refill error on new products: {dr_err}")
+
         if not new_products or (not stock_bot and not order_bot):
             return
         try:
@@ -866,6 +872,13 @@ async def main():
     logger.info(f"  🌐 Dashboard: http://0.0.0.0:{DASHBOARD_PORT}")
     logger.info("=" * 60)
     logger.info("")
+
+    # Run initial description auto-refill scan on startup so any missing descriptions are filled immediately
+    try:
+        from core.description_refill import auto_refill_missing_descriptions
+        await auto_refill_missing_descriptions(db, stock_bot=stock_bot, admin_user_id=ADMIN_USER_ID)
+    except Exception as init_dr_err:
+        logger.warning(f"Initial description auto-refill warning: {init_dr_err}")
 
     # Send rich startup & sync confirmation notification to admin
     if stock_bot and ADMIN_USER_ID:

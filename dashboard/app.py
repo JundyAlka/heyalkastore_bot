@@ -994,6 +994,11 @@ class Dashboard:
             on_stock_change=_on_stock_change_web,
             on_new_products=_on_new_products_web,
         )
+        try:
+            from core.description_refill import auto_refill_missing_descriptions
+            await auto_refill_missing_descriptions(self.db, stock_bot=self.stock_bot, admin_user_id=ADMIN_USER_ID)
+        except Exception as dr_err:
+            logger.warning(f"Description auto-refill error after web sync: {dr_err}")
 
         # Fallback balances from DB if API balance returned 0
         dc_bal = stats.get("dc_bal", 0.0)
