@@ -53,6 +53,7 @@ async def perform_multi_supplier_sync(
     nexvora_client: Optional[NexvoraClient] = None,
     on_restock: Optional[Callable] = None,
     on_stock_change: Optional[Callable] = None,
+    on_new_products: Optional[Callable] = None,
 ) -> dict:
     """
     Executes full synchronization for all configured wholesale suppliers.
@@ -226,6 +227,17 @@ async def perform_multi_supplier_sync(
         except Exception as e:
             logger.error(f"Error calling on_restock callback: {e}")
 
+    # 8. Trigger new products callback (e.g. broadcast new product arrivals to Channel)
+    if new_products and on_new_products:
+        try:
+            enriched_new = []
+            for np_item in new_products:
+                p_obj = await db.get_product(np_item["id"])
+                enriched_new.append({**np_item, "product": p_obj})
+            await on_new_products(enriched_new)
+        except Exception as e:
+            logger.error(f"Error calling on_new_products callback: {e}")
+
     return LAST_SYNC_STATS
 
 
@@ -250,6 +262,7 @@ class AutoSyncTimer:
         interval_seconds: int = 300,
         on_restock_callback: Optional[Callable] = None,
         on_stock_change_callback: Optional[Callable] = None,
+        on_new_products_callback: Optional[Callable] = None,
     ):
         global GLOBAL_AUTO_SYNC_TIMER
         self.db = db
@@ -260,6 +273,7 @@ class AutoSyncTimer:
         self.interval_seconds = interval_seconds
         self.on_restock_callback = on_restock_callback
         self.on_stock_change_callback = on_stock_change_callback
+        self.on_new_products_callback = on_new_products_callback
         self.task: Optional[asyncio.Task] = None
         self.is_running = False
         GLOBAL_AUTO_SYNC_TIMER = self
@@ -291,6 +305,7 @@ class AutoSyncTimer:
                     nexvora_client=self.nexvora_client,
                     on_restock=self.on_restock_callback,
                     on_stock_change=self.on_stock_change_callback,
+                    on_new_products=self.on_new_products_callback,
                 )
             except asyncio.CancelledError:
                 break

@@ -791,8 +791,9 @@ async def main():
                 except Exception as e:
                     logger.warning(f"Error preparing broadcast for {prod.name}: {e}")
 
-            # 2. Notify subscribers who requested notify for this product via Bot Store
-            if order_bot:
+            # 2. Notify subscribers in Bot Store only if stock_notify_bot_store is explicitly enabled (disabled by default)
+            send_to_bot_store = (await db.get_setting("stock_notify_bot_store", "0")) == "1"
+            if send_to_bot_store and order_bot:
                 try:
                     cursor = await db.db.execute("SELECT key, value FROM app_settings WHERE key LIKE ?", (f"notify_{prod.id}_%",))
                     rows = await cursor.fetchall()
@@ -826,6 +827,20 @@ async def main():
                 except Exception as e:
                     logger.warning(f"Error checking notify subscribers: {e}")
 
+    async def on_new_products_detected(new_products: list[dict]):
+        """Broadcast newly arrived catalog products to Channel Stok & Promo Informasi."""
+        if not new_products or (not stock_bot and not order_bot):
+            return
+        try:
+            from core.channel_gate import broadcast_new_products_to_channel
+            res = await broadcast_new_products_to_channel(
+                db, new_products, order_bot=order_bot, stock_bot=stock_bot
+            )
+            if res.get("success"):
+                logger.info(f"New products broadcast ({len(new_products)} items) sent to {res.get('channel')}")
+        except Exception as np_err:
+            logger.warning(f"Error broadcasting new products to channel: {np_err}")
+
     auto_sync = AutoSyncTimer(
         db=db,
         dc_client=digitalcore_client,
@@ -835,6 +850,7 @@ async def main():
         interval_seconds=sync_interval_sec,
         on_restock_callback=on_restock_detected,
         on_stock_change_callback=on_stock_changes_detected,
+        on_new_products_callback=on_new_products_detected,
     )
     auto_sync.start()
 

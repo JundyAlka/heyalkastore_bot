@@ -63,20 +63,17 @@ def main_menu_keyboard(
 
     keyboard_rows = []
 
-    # 1. Promo Canva Pro Free Claim Banner Button (stays visible after claim; only hidden if ignored or disabled)
-    if canva_enabled and not has_ignored_canva:
-        default_txt = "🎁 KLAIM CANVA PRO GRATIS" if lang == "id" else "🎁 CLAIM FREE CANVA PRO"
+    # 1. Promo Canva Pro Free Claim Banner Button (hanya muncul bagi member yang belum klaim)
+    if canva_enabled and not has_claimed_canva and not has_ignored_canva:
+        default_txt = "🎁 Claim Promo Canva Pro" if lang == "id" else "🎁 Claim Free Canva Pro"
         claim_text = custom_btn_text.strip() if custom_btn_text and custom_btn_text.strip() else default_txt
         keyboard_rows.append([InlineKeyboardButton(text=claim_text, callback_data="promo:claim_canva")])
 
-    # 2. Promo CapCut Pro Free Claim Banner Button
-    if capcut_enabled and not has_ignored_capcut:
-        if not has_claimed_capcut:
-            default_cc_txt = "🎬 KLAIM CAPCUT PRO GRATIS" if lang == "id" else "🎬 CLAIM FREE CAPCUT PRO"
-            claim_cc_text = custom_btn_text_capcut.strip() if custom_btn_text_capcut and custom_btn_text_capcut.strip() else default_cc_txt
-            keyboard_rows.append([InlineKeyboardButton(text=claim_cc_text, callback_data="promo:claim_capcut")])
-        # Hide after claim
-        pass
+    # 2. Promo CapCut Pro / Slot 2 Free Claim Banner Button (hanya muncul bagi member yang belum klaim)
+    if capcut_enabled and not has_claimed_capcut and not has_ignored_capcut:
+        default_cc_txt = "🎁 Claim Promo CapCut Pro" if lang == "id" else "🎁 Claim Free CapCut Pro"
+        claim_cc_text = custom_btn_text_capcut.strip() if custom_btn_text_capcut and custom_btn_text_capcut.strip() else default_cc_txt
+        keyboard_rows.append([InlineKeyboardButton(text=claim_cc_text, callback_data="promo:claim_capcut")])
 
     keyboard_rows.extend([
         [InlineKeyboardButton(text=store_btn, callback_data="menu:browse")],

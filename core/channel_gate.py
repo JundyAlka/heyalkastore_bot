@@ -1044,8 +1044,7 @@ async def build_auto_stock_promo_broadcast(
 
     now_str = get_wib_now().strftime("%d/%m/%Y • %H:%M WIB")
     lines = [
-        "📦 <b>UPDATE STOK READY &amp; PROMO HEYALK STORE</b>",
-        f"🕒 <i>Update: {html.escape(now_str)}</i>",
+        "📦 <b>UPDATE STOK READY HEYALK STORE</b>",
         "━━━━━━━━━━━━━━━━━━━━",
     ]
 
@@ -1080,10 +1079,8 @@ async def build_auto_stock_promo_broadcast(
         lines.append("🎁 <b>PROMO GRATIS KHUSUS MEMBER CHANNEL:</b>")
         lines.extend(f"• {pl}" for pl in promo_lines)
 
-    lines.extend([
-        "━━━━━━━━━━━━━━━━━━━━",
-        f"⚡ <i>Pembayaran QRIS Dinamis &amp; DANA Otomatis 24/7 — Langsung klik tombol di bawah!</i>",
-    ])
+    lines.append("")
+    lines.append(f"🕒 <i>Update: {html.escape(now_str)}</i>")
 
     kb = build_broadcast_cta_keyboard(
         "all_promos" if (canva_on or capcut_on) else "store_only",
@@ -1094,6 +1091,112 @@ async def build_auto_stock_promo_broadcast(
         capcut_label=promo_flags["capcut_label"],
     )
     return "\n".join(lines), kb
+
+
+def _mask_member_identity(first_name: str, username: str, user_id: int) -> tuple[str, str]:
+    """Mask member name and Telegram ID for public channel social-proof cards."""
+    raw_name = (first_name or username or "Member").strip().lstrip("@")
+    if len(raw_name) <= 3:
+        masked_name = raw_name[0] + "•••" if raw_name else "Mem•••"
+    else:
+        masked_name = raw_name[:3] + "•••"
+    uid_str = str(user_id or "000000")
+    masked_id = (uid_str[:3] + "••••••") if len(uid_str) > 3 else (uid_str + "••••")
+    return masked_name, masked_id
+
+
+async def broadcast_promo_claim_to_channel(
+    db,
+    promo_name: str,
+    user_id: int,
+    first_name: str = "",
+    username: str = "",
+    promo_slug: str = "canva",
+    order_bot: Optional[Bot] = None,
+    stock_bot: Optional[Bot] = None,
+) -> dict[str, Any]:
+    """Send a clean masked promo claim social-proof notification to Channel Information."""
+    cfg = await get_channel_gate_config(db)
+    if not cfg.get("is_configured"):
+        return {"success": False, "error": "channel_not_configured"}
+
+    masked_name, masked_id = _mask_member_identity(first_name, username, user_id)
+    now_str = get_wib_now().strftime("%A, %d %B %Y • %H:%M:%S WIB")
+    text = (
+        f"🎁 <b>Promo Claimed</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"👤 <b>Member  :</b> <code>{html.escape(masked_name)} ({html.escape(masked_id)})</code>\n"
+        f"🎯 <b>Promo   :</b> <b>{html.escape(promo_name)}</b>\n"
+        f"✅ <b>Status  :</b> Berhasil Diklaim (Gratis)\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"📅 <i>{html.escape(now_str)}</i>"
+    )
+    cta_mode = "capcut" if promo_slug == "capcut" else "canva"
+    return await send_rich_channel_broadcast(
+        db,
+        text=text,
+        order_bot=order_bot,
+        stock_bot=stock_bot,
+        cta_mode=cta_mode,
+        pin_message=False,
+        wrap_header=False,
+        content_is_html=True,
+    )
+
+
+async def broadcast_new_products_to_channel(
+    db,
+    new_products: list[dict[str, Any]],
+    order_bot: Optional[Bot] = None,
+    stock_bot: Optional[Bot] = None,
+) -> dict[str, Any]:
+    """Send a clean new-product arrival notification to Channel Information."""
+    if not new_products:
+        return {"success": False, "error": "no_new_products"}
+    cfg = await get_channel_gate_config(db)
+    if not cfg.get("is_configured"):
+        return {"success": False, "error": "channel_not_configured"}
+
+    usd_rate = await get_usd_to_idr_rate(db)
+    now_str = get_wib_now().strftime("%d/%m/%Y • %H:%M WIB")
+    lines = [
+        "🆕 <b>PRODUK BARU TERSEDIA DI HEYALK STORE</b>",
+        "━━━━━━━━━━━━━━━━━━━━",
+    ]
+    first_pid: Optional[int] = None
+    for item in new_products[:8]:
+        prod = item.get("product")
+        pid = item.get("id") or (prod.id if prod else None)
+        if first_pid is None and pid:
+            first_pid = int(pid)
+        pname = item.get("name") or (prod.display_name() if prod else "Produk Baru")
+        stock_val = int(item.get("stock", getattr(prod, "stock", 0) if prod else 0))
+        our_price = float(getattr(prod, "our_price", 0.0) if prod else 0.0)
+        if our_price > 0:
+            idr_price = int(round(our_price * usd_rate))
+            price_str = f" — <b>Rp {idr_price:,}</b>".replace(",", ".")
+        else:
+            price_str = ""
+        lines.append(f"• <b>{html.escape(str(pname)[:48])}</b>{price_str} <i>(Stok: {stock_val})</i>")
+
+    if len(new_products) > 8:
+        lines.append(f"<i>...dan {len(new_products) - 8} produk baru lainnya di katalog!</i>")
+
+    lines.append("")
+    lines.append(f"🕒 <i>Update: {html.escape(now_str)}</i>")
+
+    cta = "product" if (len(new_products) == 1 and first_pid) else "store_only"
+    return await send_rich_channel_broadcast(
+        db,
+        text="\n".join(lines),
+        order_bot=order_bot,
+        stock_bot=stock_bot,
+        cta_mode=cta,
+        product_id=first_pid if cta == "product" else None,
+        pin_message=False,
+        wrap_header=False,
+        content_is_html=True,
+    )
 
 
 async def build_welcome_pin_broadcast(

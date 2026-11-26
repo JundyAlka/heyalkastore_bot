@@ -1575,7 +1575,7 @@ async def on_smart_supplier_input(message: Message):
                 return
 
             pin_after = bool(pending.get("pin", False))
-            cta_mode = str(pending.get("cta_mode") or "all_promos")
+            cta_mode = str(pending.get("cta_mode") or "none")
             if not text and not photo_bytes:
                 admin_pending_input[user_id] = pending
                 await message.answer("⚠️ Kirimkan pesan teks atau foto beserta caption (atau foto saja) untuk disiarkan ke channel.", parse_mode=ParseMode.HTML)
@@ -1588,7 +1588,7 @@ async def on_smart_supplier_input(message: Message):
                 photo_bytes=photo_bytes,
                 cta_mode=cta_mode,
                 pin_message=pin_after,
-                wrap_header=True,
+                wrap_header=False,
                 content_is_html=True,
             )
             if res.get("success"):
@@ -1805,6 +1805,38 @@ async def on_smart_supplier_input(message: Message):
         _, reply_text, kb = await _execute_move_by_slots(from_pos, to_pos)
         await message.answer(reply_text, reply_markup=kb, parse_mode=ParseMode.HTML)
         return
+
+    # Direct photo (+ optional caption) sent directly to Bot Utama: broadcast purely to Channel!
+    if photo_bytes:
+        cfg_photo = await get_channel_gate_config(db)
+        if cfg_photo["is_configured"]:
+            res = await send_rich_channel_broadcast(
+                db,
+                text=text,
+                order_bot=order_bot,
+                stock_bot=message.bot,
+                photo_bytes=photo_bytes,
+                cta_mode="none",
+                pin_message=False,
+                wrap_header=False,
+                content_is_html=True,
+            )
+            if res.get("success"):
+                await message.answer(
+                    f"✅ <b>GAMBAR &amp; PESAN LANGSUNG TERSIARKAN KE CHANNEL!</b>\n"
+                    f"📡 Channel: <code>{html.escape(str(res.get('channel')))}</code>\n"
+                    f"✨ Mode: <i>Murni tanpa tambahan apapun</i>",
+                    reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                        [InlineKeyboardButton(text="🎛️ Hub Channel", callback_data="adm:broadcast_prompt")],
+                    ]),
+                    parse_mode=ParseMode.HTML,
+                )
+            else:
+                await message.answer(
+                    f"⚠️ <b>Gagal menyiarkan gambar ke channel:</b>\n<code>{html.escape(str(res.get('error', 'Unknown')))}</code>",
+                    parse_mode=ParseMode.HTML,
+                )
+            return
 
     # Check if text looks like username / format: @user | name | balance
     if "@" in text or "t.me/" in text:
@@ -4399,16 +4431,16 @@ async def cmd_quick_siaran(message: Message):
             order_bot=order_bot,
             stock_bot=message.bot,
             photo_bytes=photo_bytes,
-            cta_mode="all_promos",
+            cta_mode="none",
             pin_message=False,
-            wrap_header=True,
+            wrap_header=False,
             content_is_html=True,
         )
         if res.get("success"):
             await message.answer(
-                f"✅ <b>SIARAN LANGSUNG TERKIRIM KE CHANNEL!</b>\n"
+                f"✅ <b>SIARAN MURNI TERKIRIM KE CHANNEL!</b>\n"
                 f"📡 Channel: <code>{html.escape(str(res.get('channel')))}</code>\n"
-                f"🛍️ Tombol CTA mengarah ke Bot Store Resmi.",
+                f"✨ Pesan dikirim murni tanpa tambahan apapun.",
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=[
                     [InlineKeyboardButton(text="📢 Tulis Siaran Lagi", callback_data="bc:channel_prompt")],
                     [InlineKeyboardButton(text="🎛️ Hub Channel", callback_data="adm:broadcast_prompt")],
@@ -4431,7 +4463,7 @@ async def cmd_quick_siaran(message: Message):
     admin_pending_input[message.from_user.id] = {
         "action": "broadcast",
         "pin": False,
-        "cta_mode": "all_promos",
+        "cta_mode": "none",
     }
     store_uname = await resolve_store_bot_username(db, order_bot=order_bot, stock_bot=message.bot)
     text = (
@@ -4439,14 +4471,14 @@ async def cmd_quick_siaran(message: Message):
         f"━━━━━━━━━━━━━━━━━━━━\n"
         f"🎯 <b>Target Channel:</b> <code>{html.escape(str(cfg['channel_target']))}</code>\n"
         f"📌 <b>Auto-Pin:</b> ⚪ Tidak\n"
-        f"🛍️ <b>Tombol CTA:</b> 🎁 Promo + Katalog (@{html.escape(store_uname)})\n\n"
+        f"✨ <b>Mode Pesan:</b> Murni (Tanpa header/footer/tombol tambahan)\n\n"
         f"Kirimkan <b>Pesan Teks</b> ATAU <b>Gambar/Foto + Caption</b> (atau Foto saja) sekarang!\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
         f"👉 Ketik /batal untuk membatalkan:"
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📌 Aktifkan Auto-Pin", callback_data="bc:channel_prompt:1:all_promos")],
-        [InlineKeyboardButton(text="🎯 Ganti Tombol CTA (Promo + Katalog)", callback_data="bc:channel_prompt:0:store_only")],
+        [InlineKeyboardButton(text="📌 Aktifkan Auto-Pin", callback_data="bc:channel_prompt:1:none")],
+        [InlineKeyboardButton(text="🎯 Tambah Tombol CTA (Saat Ini: Tanpa Tombol)", callback_data="bc:channel_prompt:0:all_promos")],
         [InlineKeyboardButton(text="↩️ Batal & Buka Hub Channel", callback_data="adm:broadcast_prompt")],
     ])
     await message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
@@ -4708,15 +4740,15 @@ async def cb_bc_channel_prompt(callback: CallbackQuery):
     # Support format bc:channel_prompt, bc:channel_prompt:pin, or bc:channel_prompt:<0|1>:<cta_mode>
     parts = callback.data.split(":")
     pin_flag = False
-    cta_mode = "all_promos"
+    cta_mode = "none"
     if len(parts) >= 4:
         pin_flag = parts[2] == "1"
-        cta_mode = parts[3] or "all_promos"
+        cta_mode = parts[3] or "none"
     elif ":pin" in callback.data:
         pin_flag = True
 
     if cta_mode not in ("all_promos", "store_only", "canva", "capcut", "none"):
-        cta_mode = "all_promos"
+        cta_mode = "none"
 
     cta_cycle = {
         "all_promos": ("store_only", "🎁 Promo + Katalog"),

@@ -256,56 +256,63 @@ class StockBatchManager:
             except Exception as e:
                 logger.error(f"Failed to send stock batch message to admin in Bot Utama: {e}")
 
-        # 2. Dispatch Store Version to Store Bot (order_bot)
-        if self.store_bot:
-            usd_rate = 18082.0
-            if self.db:
-                try:
-                    from core.currency import get_usd_to_idr_rate
-                    usd_rate = await get_usd_to_idr_rate(self.db)
-                except Exception:
-                    pass
+        # 2. Dispatch Store Version to Channel Stok & Promo Informasi (and optionally Store Bot if enabled)
+        usd_rate = 18082.0
+        if self.db:
+            try:
+                from core.currency import get_usd_to_idr_rate
+                usd_rate = await get_usd_to_idr_rate(self.db)
+            except Exception:
+                pass
 
-            store_text, store_kb = self.format_store_page(batch_data, page=1, usd_rate=usd_rate)
+        store_text, store_kb = self.format_store_page(batch_data, page=1, usd_rate=usd_rate)
 
-            # 2a. Send to Admin in Store Bot
-            if ADMIN_USER_ID:
-                try:
-                    await self.store_bot.send_message(
-                        ADMIN_USER_ID,
-                        store_text,
-                        reply_markup=store_kb,
-                        parse_mode=ParseMode.HTML
+        # 2a. Store Bot DM notifications are disabled by default (routed to Channel instead)
+        send_to_bot_store = False
+        if self.db:
+            try:
+                store_notif_val = await self.db.get_setting("stock_notify_bot_store", "0")
+                send_to_bot_store = (store_notif_val == "1")
+            except Exception:
+                send_to_bot_store = False
+
+        if send_to_bot_store and self.store_bot and ADMIN_USER_ID:
+            try:
+                await self.store_bot.send_message(
+                    ADMIN_USER_ID,
+                    store_text,
+                    reply_markup=store_kb,
+                    parse_mode=ParseMode.HTML
+                )
+                logger.info(f"Dispatched store stock update notification #{batch_id} to admin in Store Bot.")
+            except Exception as e:
+                logger.warning(f"Failed to send store stock batch to admin in Store Bot: {e}")
+
+        # 2b. Send to Store Channel (Channel Stok & Promo Informasi) if configured and active
+        if self.db and (self.bot or self.store_bot):
+            try:
+                from core.channel_gate import get_channel_gate_config, send_rich_channel_broadcast
+                gate_cfg = await get_channel_gate_config(self.db)
+                if gate_cfg.get("is_configured"):
+                    res = await send_rich_channel_broadcast(
+                        self.db,
+                        text=store_text,
+                        order_bot=self.store_bot,
+                        stock_bot=self.bot,
+                        cta_mode="store_only",
+                        pin_message=False,
+                        wrap_header=False,
+                        content_is_html=True,
                     )
-                    logger.info(f"Dispatched store stock update notification #{batch_id} to admin in Store Bot.")
-                except Exception as e:
-                    logger.warning(f"Failed to send store stock batch to admin in Store Bot: {e}")
-
-            # 2b. Send to Store Channel (Channel Stok & Promo Informasi) if configured and active
-            if self.db:
-                try:
-                    from core.channel_gate import get_channel_gate_config, send_rich_channel_broadcast
-                    gate_cfg = await get_channel_gate_config(self.db)
-                    if gate_cfg.get("is_configured"):
-                        res = await send_rich_channel_broadcast(
-                            self.db,
-                            text=store_text,
-                            order_bot=self.store_bot,
-                            stock_bot=self.bot,
-                            cta_mode="all_promos",
-                            pin_message=False,
-                            wrap_header=False,
-                            content_is_html=True,
+                    if res.get("success"):
+                        logger.info(
+                            f"Dispatched store stock update #{batch_id} to channel "
+                            f"{res.get('channel')} via {res.get('bot_used')}."
                         )
-                        if res.get("success"):
-                            logger.info(
-                                f"Dispatched store stock update #{batch_id} to channel "
-                                f"{res.get('channel')} via {res.get('bot_used')}."
-                            )
-                        else:
-                            logger.warning(f"Could not dispatch store batch to channel: {res.get('error')}")
-                except Exception as e:
-                    logger.debug(f"Could not dispatch store batch to channel: {e}")
+                    else:
+                        logger.warning(f"Could not dispatch store batch to channel: {res.get('error')}")
+            except Exception as e:
+                logger.debug(f"Could not dispatch store batch to channel: {e}")
 
         return batch_id
 
@@ -434,10 +441,7 @@ class StockBatchManager:
         total_minus = batch_data.get("total_minus", 0)
 
         lines = [
-            f"📢 <b>UPDATE STOK &amp; RESTOCK PRODUK HEYALK STORE (SYNC OTOMATIS TIAP {interval_min} MENIT)</b>",
-            f"━━━━━━━━━━━━━━━━━━━━",
-            f"📦 <b>Total Produk Berubah:</b> <b>{total_items} Produk</b>",
-            f"📈 <b>Restock Masuk:</b> <b>+{total_plus} item</b> | 📉 <b>Terjual/Berkurang:</b> <b>{abs(total_minus)} item</b>",
+            f"📦 <b>UPDATE STOK HEYALK STORE</b>",
             f"━━━━━━━━━━━━━━━━━━━━",
             "",
         ]
@@ -470,11 +474,10 @@ class StockBatchManager:
             lines.append(
                 f"{num} {emoji} <b>{p_name}{dur}</b>\n"
                 f"   🔄 Stok: {old_stk} ➜ <b>{new_stk}</b> ({diff_label}) {icon_st}\n"
-                f"   💰 Harga: <b>{idr_str}</b> <code>(${our_p:.2f} USD)</code>\n"
+                f"   💰 Harga: <b>{idr_str}</b>\n"
             )
 
-        lines.append(f"━━━━━━━━━━━━━━━━━━━━")
-        lines.append(f"📄 <b>Halaman {page} dari {total_pages}</b> <i>(Menampilkan 5 per halaman)</i>")
+        lines.append(f"🕒 <i>Update: {html.escape(end_time_str)}</i>")
 
         # Build Pagination Keyboard
         buttons = []

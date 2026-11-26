@@ -573,6 +573,19 @@ async def render_canva_claim_view(user_id: int, user_first_name: str, lang: str 
             bot_stock=stock_bot,
         ))
 
+        # 3. Notif live social-proof ke Channel Stok & Promo Informasi
+        from core.channel_gate import broadcast_promo_claim_to_channel
+        asyncio.create_task(broadcast_promo_claim_to_channel(
+            db,
+            promo_name="Canva Pro Gratis",
+            user_id=user_id,
+            first_name=user_first_name or "",
+            username=username or "",
+            promo_slug="canva",
+            order_bot=bot,
+            stock_bot=stock_bot,
+        ))
+
         if lang == "en":
             default_guide = (
                 "📋 <b>HOW TO ACTIVATE (FAST &amp; EASY):</b>\n"
@@ -768,6 +781,18 @@ async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str
             first_name=user_first_name or "",
             bot_main=bot,
             bot_stock=stock_bot,
+        ))
+
+        from core.channel_gate import broadcast_promo_claim_to_channel
+        asyncio.create_task(broadcast_promo_claim_to_channel(
+            db,
+            promo_name=f"{promo_title} Gratis",
+            user_id=user_id,
+            first_name=user_first_name or "",
+            username=username or "",
+            promo_slug="capcut",
+            order_bot=bot,
+            stock_bot=stock_bot,
         ))
 
         is_capcut_default = "capcut" in promo_title.lower()
