@@ -15,10 +15,10 @@
             } catch (_) {}
         })();
     </script>
-    <link rel="stylesheet" href="/static/css/ui/aurora-tokens.css?v=20261126_craft_v7">
-    <link rel="stylesheet" href="/static/css/style.css?v=20261126_craft_v7">
-    <link rel="stylesheet" href="/static/css/ui/aurora-components.css?v=20261126_craft_v7">
-    <link rel="stylesheet" href="/static/css/ui/aurora-craft.css?v=20261126_craft_v7">
+    <link rel="stylesheet" href="/static/css/ui/aurora-tokens.css?v=20261126_craft_v8">
+    <link rel="stylesheet" href="/static/css/style.css?v=20261126_craft_v8">
+    <link rel="stylesheet" href="/static/css/ui/aurora-components.css?v=20261126_craft_v8">
+    <link rel="stylesheet" href="/static/css/ui/aurora-craft.css?v=20261126_craft_v8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -203,8 +203,9 @@
                     </div>
                 </div>
 
-                <!-- Navigation Pills Bar -->
+                <!-- Navigation Pills Bar (Single Utility Row on Desktop, Nav Pills on Mobile/Tablet) -->
                 <div class="header-bar-nav">
+                    <span id="page-title" class="topbar-page-title">Overview &amp; Live Status</span>
                     <div class="header-nav-pills" id="header-nav-pills">
                         <button class="nav-pill active" data-section="overview" onclick="setActiveSection('overview')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-overview"/></svg> Overview</button>
                         <button class="nav-pill" data-section="products" onclick="setActiveSection('products')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg> Katalog</button>
@@ -425,7 +426,7 @@
                     <div class="card finovate-sub-chart-card">
                         <div class="chart-header-custom">
                             <div>
-                                <h3 class="chart-title-text">📦 Distribusi Kategori Produk</h3>
+                                <h3 class="chart-title-text"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg> Distribusi Kategori Produk</h3>
                                 <div class="chart-sub-text">Proporsi item katalog di toko</div>
                             </div>
                         </div>
@@ -438,7 +439,7 @@
                     <div class="card finovate-sub-chart-card">
                         <div class="chart-header-custom">
                             <div>
-                                <h3 class="chart-title-text">🎯 Status Pemenuhan Order</h3>
+                                <h3 class="chart-title-text"><svg class="ui-ic" aria-hidden="true"><use href="#ic-promo"/></svg> Status Pemenuhan Order</h3>
                                 <div class="chart-sub-text">Tingkat sukses auto-fulfillment</div>
                             </div>
                         </div>
@@ -451,7 +452,7 @@
                     <div class="card finovate-sub-chart-card">
                         <div class="chart-header-custom">
                             <div>
-                                <h3 class="chart-title-text">💰 Alokasi Saldo Supplier</h3>
+                                <h3 class="chart-title-text"><svg class="ui-ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Alokasi Saldo Supplier</h3>
                                 <div class="chart-sub-text">Ketahanan modal auto-order bot</div>
                             </div>
                             <button class="btn btn-sm btn-secondary" onclick="openBalanceModal('digitalcore', 'Semua Supplier')">+ Top Up</button>
@@ -511,7 +512,7 @@
                                 <div class="hub-title">DigitalCore Wholesale</div>
                                 <div class="hub-sub">@DCoreStoreBot • API Connected</div>
                             </div>
-                            <span class="badge badge-success" id="hub-dc-status">🟢 Live</span>
+                            <span class="badge badge-success" id="hub-dc-status"><span class="live-micro-dot" aria-hidden="true"></span> Live</span>
                         </div>
                         <div class="hub-stats">
                             <div>
@@ -524,8 +525,8 @@
                             </div>
                         </div>
                         <div class="hub-actions">
-                            <button class="btn btn-sm btn-secondary" onclick="syncDigitalCore()">🔄 Sync DC</button>
-                            <button class="btn btn-sm btn-secondary" onclick="openBalanceModal('digitalcore', 'DigitalCore Store')">💰 Tambah Saldo</button>
+                            <button class="btn btn-sm btn-secondary" onclick="syncDigitalCore()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Sync DC</button>
+                            <button class="btn btn-sm btn-secondary" onclick="openBalanceModal('digitalcore', 'DigitalCore Store')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Tambah Saldo</button>
                         </div>
                     </div>
 
@@ -537,7 +538,7 @@
                                 <div class="hub-title">Prime Digital AI</div>
                                 <div class="hub-sub">@PrimeDigitalAI • PSK API Connected</div>
                             </div>
-                            <span class="badge badge-success" id="hub-prime-status">🟢 Live</span>
+                            <span class="badge badge-success" id="hub-prime-status"><span class="live-micro-dot" aria-hidden="true"></span> Live</span>
                         </div>
                         <div class="hub-stats">
                             <div>
@@ -550,8 +551,8 @@
                             </div>
                         </div>
                         <div class="hub-actions">
-                            <button class="btn btn-sm btn-secondary" onclick="syncPrimeDigital()">🔄 Sync Prime</button>
-                            <button class="btn btn-sm btn-secondary" onclick="openBalanceModal('prime_digital', 'Prime Digital AI')">💰 Tambah Saldo</button>
+                            <button class="btn btn-sm btn-secondary" onclick="syncPrimeDigital()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Sync Prime</button>
+                            <button class="btn btn-sm btn-secondary" onclick="openBalanceModal('prime_digital', 'Prime Digital AI')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Tambah Saldo</button>
                         </div>
                     </div>
 
@@ -563,7 +564,7 @@
                                 <div class="hub-title">Blaze OTT Shop</div>
                                 <div class="hub-sub">@blazeott_bot • API Connected</div>
                             </div>
-                            <span class="badge badge-success" id="hub-blaze-status">🟢 Live</span>
+                            <span class="badge badge-success" id="hub-blaze-status"><span class="live-micro-dot" aria-hidden="true"></span> Live</span>
                         </div>
                         <div class="hub-stats">
                             <div>
@@ -576,8 +577,8 @@
                             </div>
                         </div>
                         <div class="hub-actions">
-                            <button class="btn btn-sm btn-secondary" onclick="syncBlaze()">🔄 Sync Blaze</button>
-                            <button class="btn btn-sm btn-secondary" onclick="openBalanceModal('blaze_ott', 'Blaze OTT Shop')">💰 Tambah Saldo</button>
+                            <button class="btn btn-sm btn-secondary" onclick="syncBlaze()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Sync Blaze</button>
+                            <button class="btn btn-sm btn-secondary" onclick="openBalanceModal('blaze_ott', 'Blaze OTT Shop')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Tambah Saldo</button>
                         </div>
                     </div>
 
@@ -589,7 +590,7 @@
                                 <div class="hub-title">Nexvora Digital Shop</div>
                                 <div class="hub-sub">@NexvoraShop_bot • API Connected</div>
                             </div>
-                            <span class="badge badge-success" id="hub-nexvora-status">🟢 Live</span>
+                            <span class="badge badge-success" id="hub-nexvora-status"><span class="live-micro-dot" aria-hidden="true"></span> Live</span>
                         </div>
                         <div class="hub-stats">
                             <div>
@@ -602,8 +603,8 @@
                             </div>
                         </div>
                         <div class="hub-actions">
-                            <button class="btn btn-sm btn-secondary" onclick="syncNexvora()">🔄 Sync Nexvora</button>
-                            <button class="btn btn-sm btn-secondary" onclick="openBalanceModal('nexvora', 'Nexvora Digital Shop')">💰 Tambah Saldo</button>
+                            <button class="btn btn-sm btn-secondary" onclick="syncNexvora()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Sync Nexvora</button>
+                            <button class="btn btn-sm btn-secondary" onclick="openBalanceModal('nexvora', 'Nexvora Digital Shop')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Tambah Saldo</button>
                         </div>
                     </div>
 
@@ -615,7 +616,7 @@
                                 <div class="hub-title">Auto-Sync Timer</div>
                                 <div class="hub-sub">Latar Belakang Setiap 5 Menit</div>
                             </div>
-                            <span class="badge badge-accent">🟢 Aktif</span>
+                            <span class="badge badge-accent"><span class="live-micro-dot" aria-hidden="true"></span> Aktif</span>
                         </div>
                         <div class="hub-stats">
                             <div>
@@ -628,8 +629,8 @@
                             </div>
                         </div>
                         <div class="hub-actions">
-                            <button class="btn btn-sm btn-accent" onclick="syncAllSuppliers()">🔄 Sync Sekarang</button>
-                            <button class="btn btn-sm btn-secondary" onclick="setActiveSection('broadcast')">📢 Post Restock</button>
+                            <button class="btn btn-sm btn-accent" onclick="syncAllSuppliers()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Sync Sekarang</button>
+                            <button class="btn btn-sm btn-secondary" onclick="setActiveSection('broadcast')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-broadcast"/></svg> Post Restock</button>
                         </div>
                     </div>
                 </div>
@@ -698,10 +699,10 @@
                             </p>
                             <!-- Quick Operational Stats Pills -->
                             <div class="catalog-quick-stats-row">
-                                <span class="cat-stat-chip">📦 <b><span id="stat-cat-total">97</span></b> Total Katalog</span>
-                                <span class="cat-stat-chip text-green">🟢 <b><span id="stat-cat-ready">58</span></b> Siap Jual</span>
-                                <span class="cat-stat-chip text-cyan">🏪 <b>4</b> Mitra Supplier</span>
-                                <span class="cat-stat-chip text-amber">⚡ Multi-Supplier <b>8 Grup</b></span>
+                                <span class="cat-stat-chip"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg> <b><span id="stat-cat-total">97</span></b> Total Katalog</span>
+                                <span class="cat-stat-chip text-green"><span class="live-micro-dot" aria-hidden="true"></span> <b><span id="stat-cat-ready">58</span></b> Siap Jual</span>
+                                <span class="cat-stat-chip text-cyan"><svg class="ui-ic" aria-hidden="true"><use href="#ic-suppliers"/></svg> <b>4</b> Mitra Supplier</span>
+                                <span class="cat-stat-chip text-amber"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Multi-Supplier <b>8 Grup</b></span>
                             </div>
                         </div>
                         <div class="catalog-action-buttons">
@@ -714,11 +715,11 @@
                             <button class="btn btn-sm btn-accent btn-margin-full" onclick="apply50PercentMargin()" title="Hitung ulang otomatis: Modal USD x Kurs Live + Profit Margin 50% dibulatkan ke ribuan IDR">
                                 ⚡ Margin 50% & Bulatkan Ribuan IDR
                             </button>
-                            <button class="btn btn-sm btn-secondary" onclick="syncAllSuppliers()">🔄 Sync Semua</button>
-                            <button class="btn btn-sm btn-secondary" onclick="autoFixAllProductIcons()" title="Deteksi dan pasang ikon asli yang sesuai untuk seluruh produk">🎨 Rapikan Ikon</button>
-                            <button class="btn btn-sm btn-secondary" onclick="bulkAdjustPrice(10)">📈 Semua +10%</button>
-                            <button class="btn btn-sm btn-secondary" onclick="bulkAdjustPrice(-10)">📉 Semua -10%</button>
-                            <button class="btn btn-sm btn-secondary btn-restore-full" onclick="restoreAllProductsToSupplierDesc()" title="Kembalikan deskripsi semua produk di katalog ke deskripsi asli supplier masing-masing">🔄 Restore Deskripsi Supplier</button>
+                            <button class="btn btn-sm btn-secondary" onclick="syncAllSuppliers()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Sync Semua</button>
+                            <button class="btn btn-sm btn-secondary" onclick="autoFixAllProductIcons()" title="Deteksi dan pasang ikon asli yang sesuai untuk seluruh produk">Rapikan Ikon</button>
+                            <button class="btn btn-sm btn-secondary" onclick="bulkAdjustPrice(10)"><svg class="ui-ic" aria-hidden="true"><use href="#ic-trending-up"/></svg> Semua +10%</button>
+                            <button class="btn btn-sm btn-secondary" onclick="bulkAdjustPrice(-10)"><svg class="ui-ic" aria-hidden="true"><use href="#ic-trending-up"/></svg> Semua -10%</button>
+                            <button class="btn btn-sm btn-secondary btn-restore-full" onclick="restoreAllProductsToSupplierDesc()" title="Kembalikan deskripsi semua produk di katalog ke deskripsi asli supplier masing-masing"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Restore Deskripsi Supplier</button>
                         </div>
                     </div>
 
@@ -737,11 +738,11 @@
                             <button class="pill-btn pill-btn-compare-filter" id="pill-compare-filter" onclick="toggleMultiSupplierFilter(this)" title="Tampilkan hanya produk yang memiliki duplikat dari supplier lain">
                                 ⚖️ Duplikat Multi-Supplier <span id="compare-pill-count" class="pill-count-tag">0</span>
                             </button>
-                            <button class="pill-btn" onclick="setCategoryFilter('AI Tools', this)">✨ AI Tools</button>
+                            <button class="pill-btn" onclick="setCategoryFilter('AI Tools', this)">AI Tools</button>
                             <button class="pill-btn" onclick="setCategoryFilter('Streaming', this)">▶️ Streaming</button>
-                            <button class="pill-btn" onclick="setCategoryFilter('VPN', this)">🔐 VPN</button>
-                            <button class="pill-btn" onclick="setCategoryFilter('Productivity', this)">📓 Productivity</button>
-                            <button class="pill-btn" onclick="setCategoryFilter('Design', this)">🎨 Design</button>
+                            <button class="pill-btn" onclick="setCategoryFilter('VPN', this)">VPN</button>
+                            <button class="pill-btn" onclick="setCategoryFilter('Productivity', this)">Productivity</button>
+                            <button class="pill-btn" onclick="setCategoryFilter('Design', this)">Design</button>
                         </div>
                     </div>
 
@@ -839,21 +840,21 @@
                         <div class="canvas-cat-filter-bar">
                             <div class="canvas-cat-pills-row">
                                 <span class="canvas-filter-label">🏷️ Filter &amp; Alokasi:</span>
-                                <button type="button" class="canvas-cat-pill active" data-cat="all" onclick="filterCanvasCategory('all')">🌟 Semua (<span id="count-cat-all">0</span>)</button>
-                                <button type="button" class="canvas-cat-pill" data-cat="ai" onclick="filterCanvasCategory('ai')">🤖 Akun AI (<span id="count-cat-ai">0</span>)</button>
-                                <button type="button" class="canvas-cat-pill" data-cat="streaming" onclick="filterCanvasCategory('streaming')">🎬 Streaming (<span id="count-cat-streaming">0</span>)</button>
-                                <button type="button" class="canvas-cat-pill" data-cat="api" onclick="filterCanvasCategory('api')">🔑 API &amp; Token (<span id="count-cat-api">0</span>)</button>
-                                <button type="button" class="canvas-cat-pill" data-cat="productivity" onclick="filterCanvasCategory('productivity')">💼 Produktivitas (<span id="count-cat-productivity">0</span>)</button>
-                                <button type="button" class="canvas-cat-pill" data-cat="education" onclick="filterCanvasCategory('education')">📚 Edukasi (<span id="count-cat-education">0</span>)</button>
-                                <button type="button" class="canvas-cat-pill" data-cat="design" onclick="filterCanvasCategory('design')">🎨 Desain (<span id="count-cat-design">0</span>)</button>
-                                <button type="button" class="canvas-cat-pill" data-cat="vpn" onclick="filterCanvasCategory('vpn')">🛡️ VPN (<span id="count-cat-vpn">0</span>)</button>
+                                <button type="button" class="canvas-cat-pill active" data-cat="all" onclick="filterCanvasCategory('all')">Semua (<span id="count-cat-all">0</span>)</button>
+                                <button type="button" class="canvas-cat-pill" data-cat="ai" onclick="filterCanvasCategory('ai')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-bot"/></svg> Akun AI (<span id="count-cat-ai">0</span>)</button>
+                                <button type="button" class="canvas-cat-pill" data-cat="streaming" onclick="filterCanvasCategory('streaming')">Streaming (<span id="count-cat-streaming">0</span>)</button>
+                                <button type="button" class="canvas-cat-pill" data-cat="api" onclick="filterCanvasCategory('api')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-key"/></svg> API &amp; Token (<span id="count-cat-api">0</span>)</button>
+                                <button type="button" class="canvas-cat-pill" data-cat="productivity" onclick="filterCanvasCategory('productivity')">Produktivitas (<span id="count-cat-productivity">0</span>)</button>
+                                <button type="button" class="canvas-cat-pill" data-cat="education" onclick="filterCanvasCategory('education')">Edukasi (<span id="count-cat-education">0</span>)</button>
+                                <button type="button" class="canvas-cat-pill" data-cat="design" onclick="filterCanvasCategory('design')">Desain (<span id="count-cat-design">0</span>)</button>
+                                <button type="button" class="canvas-cat-pill" data-cat="vpn" onclick="filterCanvasCategory('vpn')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-shield-lock"/></svg> VPN (<span id="count-cat-vpn">0</span>)</button>
                             </div>
                             <div class="canvas-batch-move-strip" id="canvas-batch-move-strip" style="display: none;">
                                 <span class="batch-title" id="canvas-batch-title">⚡ Pindahkan Kategori Terpilih ke:</span>
                                 <div class="batch-btns">
-                                    <button type="button" class="btn-batch-page" onclick="batchMoveActiveCategory(1)">📱 Halaman 1 (Slot 1-10)</button>
-                                    <button type="button" class="btn-batch-page" onclick="batchMoveActiveCategory(2)">📄 Halaman 2 (Slot 11-20)</button>
-                                    <button type="button" class="btn-batch-page" onclick="batchMoveActiveCategory(3)">📦 Halaman 3+ (Slot 21+)</button>
+                                    <button type="button" class="btn-batch-page" onclick="batchMoveActiveCategory(1)">Halaman 1 (Slot 1-10)</button>
+                                    <button type="button" class="btn-batch-page" onclick="batchMoveActiveCategory(2)">Halaman 2 (Slot 11-20)</button>
+                                    <button type="button" class="btn-batch-page" onclick="batchMoveActiveCategory(3)"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg> Halaman 3+ (Slot 21+)</button>
                                 </div>
                             </div>
                         </div>
@@ -1028,7 +1029,7 @@
                                     <label class="input-label">URL Payment Notification / Webhook (Salin ke Midtrans):</label>
                                     <div style="display: flex; gap: 6px;">
                                         <input type="text" id="midtrans-webhook-url" readonly class="search-input" style="flex: 1; font-size: 11px; color: var(--text-muted);" value="https://heyalk-bot.101.32.245.240.nip.io/api/payment/midtrans/notification">
-                                        <button type="button" class="btn btn-secondary btn-sm" onclick="copyMidtransWebhook()" style="white-space: nowrap;">📋 Salin</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" onclick="copyMidtransWebhook()" style="white-space: nowrap;"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Salin</button>
                                     </div>
                                     <div class="hint-text" style="margin-top: 4px;">💡 Pasang URL ini di <b>Dashboard Midtrans ➔ Settings ➔ Configuration ➔ Payment Notification URL</b> agar konfirmasi otomatis aktif.</div>
                                 </div>
@@ -1074,7 +1075,7 @@
                                     <label class="input-label">URL Callback / Webhook (Salin ke Dashboard Tripay):</label>
                                     <div style="display: flex; gap: 6px;">
                                         <input type="text" id="tripay-webhook-url" readonly class="search-input" style="flex: 1; font-size: 11px; color: var(--text-muted);" value="https://heyalk-bot.101.32.245.240.nip.io/api/payment/tripay/callback">
-                                        <button type="button" class="btn btn-secondary btn-sm" onclick="copyTripayWebhook()" style="white-space: nowrap;">📋 Salin</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" onclick="copyTripayWebhook()" style="white-space: nowrap;"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Salin</button>
                                     </div>
                                     <div class="hint-text" style="margin-top: 4px;">💡 Pasang URL ini di <b>Dashboard Tripay ➔ Merchant ➔ Pengaturan ➔ URL Callback</b> agar status pembayaran langsung terdeteksi otomatis.</div>
                                 </div>
@@ -1109,7 +1110,7 @@
                                 <div style="background: var(--aurora-surface-subtle); border: 1px dashed rgba(96, 165, 250, 0.4); border-radius: 8px; padding: 12px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                                         <span style="font-size: 12.5px; font-weight: 700; color: #93c5fd;">📱 URL Webhook Notifikasi HP (MacroDroid):</span>
-                                        <button type="button" class="btn btn-secondary btn-sm" onclick="copyDanaWebhook()" style="padding: 2px 8px; font-size: 11px;">📋 Salin URL</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" onclick="copyDanaWebhook()" style="padding: 2px 8px; font-size: 11px;"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Salin URL</button>
                                     </div>
                                     <input type="text" id="dana-webhook-url" readonly class="search-input" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11px; color: var(--aurora-accent); background: var(--aurora-input);" value="https://heyalk-bot.101.32.245.240.nip.io/api/webhook/dana-notif?token=heyalk_dana_sec_2026">
                                     <div style="display: flex; gap: 8px; margin-top: 8px; align-items: center;">
@@ -1195,7 +1196,7 @@
                                         <div style="font-size: 11px; color: var(--text-muted); line-height: 1.3;">Sistem penjualan otomatis dalam Rupiah (IDR)</div>
                                     </div>
                                 </div>
-                                <span class="badge badge-accent" id="setting-rate-status" style="flex-shrink: 0; white-space: nowrap; font-size: 10px; padding: 3px 8px;">🟢 Live Rate</span>
+                                <span class="badge badge-accent" id="setting-rate-status" style="flex-shrink: 0; white-space: nowrap; font-size: 10px; padding: 3px 8px;"><span class="live-micro-dot" aria-hidden="true"></span> Live Rate</span>
                             </div>
                             <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 12px;">
                                 <div>
@@ -1310,7 +1311,7 @@
                                     Atur ikon untuk tiap tombol menu, kategori, dan navigasi bot. Mendukung emoji biasa &amp; emoji animasi asli Telegram!
                                 </p>
                             </div>
-                            <button type="button" class="btn btn-sm btn-accent" onclick="saveMenuIconsSettings()">💾 Simpan Ikon Menu</button>
+                            <button type="button" class="btn btn-sm btn-accent" onclick="saveMenuIconsSettings()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Ikon Menu</button>
                         </div>
 
                         <!-- Guide Banner -->
@@ -1323,7 +1324,7 @@
                         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px;">
                             <!-- Menu Utama -->
                             <div class="icon-setting-item">
-                                <label class="input-label">🛍️ Tombol Katalog Produk:</label>
+                                <label class="input-label">Tombol Katalog Produk:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-menu-store" class="search-input" placeholder="🛍️">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-menu-store', '🛍️')">🛍️</button>
@@ -1333,7 +1334,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">🧾 Tombol Pesanan Saya:</label>
+                                <label class="input-label"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orders"/></svg> Tombol Pesanan Saya:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-menu-orders" class="search-input" placeholder="🧾">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-menu-orders', '🧾')">🧾</button>
@@ -1343,7 +1344,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">💳 Tombol Saldo Akun:</label>
+                                <label class="input-label"><svg class="ui-ic" aria-hidden="true"><use href="#ic-payment"/></svg> Tombol Saldo Akun:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-menu-balance" class="search-input" placeholder="💳">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-menu-balance', '💳')">💳</button>
@@ -1353,7 +1354,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">🔔 Tombol Notifikasi:</label>
+                                <label class="input-label">Tombol Notifikasi:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-menu-notifications" class="search-input" placeholder="🔔">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-menu-notifications', '🔔')">🔔</button>
@@ -1363,7 +1364,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">🌐 Tombol Bahasa / Lang:</label>
+                                <label class="input-label">Tombol Bahasa / Lang:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-menu-lang" class="search-input" placeholder="🌐">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-menu-lang', '🌐')">🌐</button>
@@ -1373,7 +1374,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">💬 Tombol Bantuan Support:</label>
+                                <label class="input-label">Tombol Bantuan Support:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-menu-support" class="search-input" placeholder="💬">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-menu-support', '💬')">💬</button>
@@ -1383,7 +1384,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">⚡ Tombol Reseller API:</label>
+                                <label class="input-label"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Tombol Reseller API:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-menu-api" class="search-input" placeholder="⚡">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-menu-api', '⚡')">⚡</button>
@@ -1393,7 +1394,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">🏠 Tombol Menu Utama:</label>
+                                <label class="input-label">Tombol Menu Utama:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-menu-home" class="search-input" placeholder="🏠">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-menu-home', '🏠')">🏠</button>
@@ -1411,7 +1412,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">🔄 Tombol Segarkan / Refresh:</label>
+                                <label class="input-label"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Tombol Segarkan / Refresh:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-menu-refresh" class="search-input" placeholder="🔄">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-menu-refresh', '🔄')">🔄</button>
@@ -1421,7 +1422,7 @@
 
                             <!-- Kategori -->
                             <div class="icon-setting-item">
-                                <label class="input-label">🤖 Kategori AI &amp; Tools:</label>
+                                <label class="input-label"><svg class="ui-ic" aria-hidden="true"><use href="#ic-bot"/></svg> Kategori AI &amp; Tools:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-cat-ai" class="search-input" placeholder="🤖">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-cat-ai', '🤖')">🤖</button>
@@ -1441,7 +1442,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">🔐 Kategori VPN &amp; Network:</label>
+                                <label class="input-label">Kategori VPN &amp; Network:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-cat-vpn" class="search-input" placeholder="🔐">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-cat-vpn', '🔐')">🔐</button>
@@ -1451,7 +1452,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">💼 Kategori Kantor &amp; Produktivitas:</label>
+                                <label class="input-label">Kategori Kantor &amp; Produktivitas:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-cat-prod" class="search-input" placeholder="💼">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-cat-prod', '💼')">💼</button>
@@ -1461,7 +1462,7 @@
                             </div>
 
                             <div class="icon-setting-item">
-                                <label class="input-label">⚡ Kategori API &amp; Token:</label>
+                                <label class="input-label"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Kategori API &amp; Token:</label>
                                 <div class="icon-input-group">
                                     <input type="text" id="icon-cat-api" class="search-input" placeholder="⚡">
                                     <button type="button" class="quick-btn" onclick="setIconField('icon-cat-api', '⚡')">⚡</button>
@@ -1471,7 +1472,7 @@
                         </div>
 
                         <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
-                            <button type="button" class="btn btn-accent" onclick="saveMenuIconsSettings()">💾 Simpan Semua Ikon Menu</button>
+                            <button type="button" class="btn btn-accent" onclick="saveMenuIconsSettings()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Semua Ikon Menu</button>
                         </div>
                     </div>
 
@@ -1486,7 +1487,7 @@
                                     Aktifkan mode simulasi uji coba atau konfirmasi pembayaran instan agar Anda dapat mengetes alur checkout bot tanpa saldo modal supplier.
                                 </p>
                             </div>
-                            <button type="button" class="btn btn-sm btn-accent" onclick="saveSystemModesSettings()">💾 Simpan Mode Sistem</button>
+                            <button type="button" class="btn btn-sm btn-accent" onclick="saveSystemModesSettings()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Mode Sistem</button>
                         </div>
 
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
@@ -1528,8 +1529,8 @@
                                 </p>
                             </div>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" class="btn btn-sm btn-secondary" onclick="resetDefaultProductDesc()">🔄 Reset Template</button>
-                                <button type="button" class="btn btn-sm btn-accent" onclick="saveDefaultProductDesc()">💾 Simpan Template</button>
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="resetDefaultProductDesc()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Reset Template</button>
+                                <button type="button" class="btn btn-sm btn-accent" onclick="saveDefaultProductDesc()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Template</button>
                             </div>
                         </div>
                         <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 12px; line-height: 1.5;">
@@ -1539,11 +1540,11 @@
                         </div>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
                             <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('activation')">+ ☑️ Activation Link</button>
-                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('instant')">+ ⚡ Instant Delivery</button>
-                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('global')">+ 🌐 Global Access</button>
-                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('guarantee')">+ 🛡️ Official Guaranteed</button>
+                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('instant')">+ <svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Instant Delivery</button>
+                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('global')">+ Global Access</button>
+                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('guarantee')">+ <svg class="ui-ic" aria-hidden="true"><use href="#ic-shield-lock"/></svg> Official Guaranteed</button>
                             <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('support')">+ 📩 24/7 Support</button>
-                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('anim_check')">+ ✨ Animasi Check</button>
+                            <button type="button" class="quick-btn" onclick="insertDefaultDescSnippet('anim_check')">+ Animasi Check</button>
                         </div>
                         <div>
                             <label class="input-label">Template Deskripsi Default (satu baris per item, akan diterapkan ke semua produk):</label>
@@ -1554,7 +1555,7 @@
                             </div>
                         </div>
                         <div style="margin-top: 14px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
-                            <button type="button" class="btn btn-secondary" onclick="saveDefaultProductDesc()">💾 Simpan Template Saja</button>
+                            <button type="button" class="btn btn-secondary" onclick="saveDefaultProductDesc()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Template Saja</button>
                             <button type="button" class="btn btn-accent" onclick="applyDefaultDescToAllProducts()" >
                                 🚀 Terapkan ke Semua Produk Sekaligus
                             </button>
@@ -1583,10 +1584,10 @@
                             Fungsi ini hanya menyalin <b>Features</b>, BUKAN deskripsi!
                         </div>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
-                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('💎 100% Legal &amp; Private: Bergaransi resmi')">+ 💎 Legal</button>
-                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('⚡ Pengiriman Kilat: Data dikirim otomatis')">+ ⚡ Kilat</button>
-                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('🌐 Akses Global: Tanpa VPN, multi-device')">+ 🌐 Global</button>
-                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('🛡️ Amanah &amp; Terpercaya: Support 24/7')">+ 🛡️ Amanah</button>
+                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('💎 100% Legal &amp; Private: Bergaransi resmi')">+ Legal</button>
+                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('⚡ Pengiriman Kilat: Data dikirim otomatis')">+ <svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Kilat</button>
+                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('🌐 Akses Global: Tanpa VPN, multi-device')">+ Global</button>
+                            <button type="button" class="quick-btn" onclick="insertSettingsFeatureSnippet('🛡️ Amanah &amp; Terpercaya: Support 24/7')">+ <svg class="ui-ic" aria-hidden="true"><use href="#ic-shield-lock"/></svg> Amanah</button>
                         </div>
                         <div>
                             <label class="input-label">Template Fitur (satu baris per fitur, akan disalin ke semua produk):</label>
@@ -1612,18 +1613,18 @@
                                 </p>
                             </div>
                             <div style="display: flex; gap: 8px;">
-                                <button type="button" class="btn btn-sm btn-secondary" onclick="resetWelcomeMessageToDefault()">🔄 Reset ke Default</button>
-                                <button type="button" class="btn btn-sm btn-accent" onclick="saveWelcomeMessageSettings()">💾 Simpan Deskripsi Menu</button>
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="resetWelcomeMessageToDefault()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Reset ke Default</button>
+                                <button type="button" class="btn btn-sm btn-accent" onclick="saveWelcomeMessageSettings()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Deskripsi Menu</button>
                             </div>
                         </div>
 
                         <!-- Quick formatting buttons -->
                         <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
                             <button type="button" class="quick-btn" onclick="insertWelcomeTag('header')">+ 👑 Judul Resmi</button>
-                            <button type="button" class="quick-btn" onclick="insertWelcomeTag('tagline')">+ 💎 Tagline Amanah</button>
-                            <button type="button" class="quick-btn" onclick="insertWelcomeTag('blockquote')">+ 💬 Kotak Blockquote</button>
-                            <button type="button" class="quick-btn" onclick="insertWelcomeTag('anim_lightning')">+ ⚡ Ikon Animasi Kilat</button>
-                            <button type="button" class="quick-btn" onclick="insertWelcomeTag('anim_shield')">+ 🛡️ Ikon Animasi Tameng</button>
+                            <button type="button" class="quick-btn" onclick="insertWelcomeTag('tagline')">+ Tagline Amanah</button>
+                            <button type="button" class="quick-btn" onclick="insertWelcomeTag('blockquote')">+ Kotak Blockquote</button>
+                            <button type="button" class="quick-btn" onclick="insertWelcomeTag('anim_lightning')">+ <svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Ikon Animasi Kilat</button>
+                            <button type="button" class="quick-btn" onclick="insertWelcomeTag('anim_shield')">+ <svg class="ui-ic" aria-hidden="true"><use href="#ic-shield-lock"/></svg> Ikon Animasi Tameng</button>
                             <button type="button" class="quick-btn" onclick="insertWelcomeTag('anim_star')">+ ⭐ Ikon Animasi Bintang</button>
                         </div>
 
@@ -1660,7 +1661,7 @@
                     </div>
 
                     <div class="settings-bottom-actions">
-                        <button class="btn btn-accent btn-save-settings-bottom" onclick="savePaymentSettings()">💾 Simpan Semua Pengaturan</button>
+                        <button class="btn btn-accent btn-save-settings-bottom" onclick="savePaymentSettings()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Semua Pengaturan</button>
                     </div>
                 </div>
             </section>
@@ -1705,17 +1706,17 @@
                         <!-- Mini Stat Cards for Canva -->
                         <div class="canva-stats-grid">
                             <div class="canva-stat-card card-pink">
-                                <div class="canva-stat-lbl">👥 Total Member Klaim</div>
+                                <div class="canva-stat-lbl"><svg class="ui-ic" aria-hidden="true"><use href="#ic-users"/></svg> Total Member Klaim</div>
                                 <div class="canva-stat-val val-pink" id="canva-stat-total">0 Orang</div>
                                 <div class="canva-stat-sub">1 Akun Telegram = 1x Klaim</div>
                             </div>
                             <div class="canva-stat-card card-green">
-                                <div class="canva-stat-lbl">🔘 Status Promo di Bot</div>
+                                <div class="canva-stat-lbl">Status Promo di Bot</div>
                                 <div class="canva-stat-val val-green" id="canva-stat-status-text">🟢 Aktif Berjalan</div>
                                 <div class="canva-stat-sub">Tampil di menu utama pembeli</div>
                             </div>
                             <div class="canva-stat-card card-indigo">
-                                <div class="canva-stat-lbl">👁️ Tampilan Setelah Klaim</div>
+                                <div class="canva-stat-lbl"><svg class="ui-ic" aria-hidden="true"><use href="#ic-radar"/></svg> Tampilan Setelah Klaim</div>
                                 <div class="canva-stat-val val-indigo" id="canva-stat-mode-text">Tampil Tanda Centang</div>
                                 <div class="canva-stat-sub">Status tombol di menu pembeli</div>
                             </div>
@@ -1729,8 +1730,8 @@
                             <div class="canva-input-group">
                                 <input type="text" id="canva-dash-link" class="search-input" style="flex: 1; min-width: 0; font-family: monospace; font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 8px;" placeholder="https://www.canva.com/brand/join?token=..." value="{{ canva_promo.link if canva_promo and canva_promo.link else '' }}">
                                 <div class="canva-btn-group">
-                                    <button type="button" class="btn btn-secondary" onclick="testOpenCanvaLink()" title="Buka tautan ini di browser baru">🔗 Buka</button>
-                                    <button type="button" class="btn btn-secondary" onclick="copyCanvaLink()" title="Salin link ke clipboard">📋 Salin</button>
+                                    <button type="button" class="btn btn-secondary" onclick="testOpenCanvaLink()" title="Buka tautan ini di browser baru"><svg class="ui-ic" aria-hidden="true"><use href="#ic-link"/></svg> Buka</button>
+                                    <button type="button" class="btn btn-secondary" onclick="copyCanvaLink()" title="Salin link ke clipboard"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Salin</button>
                                 </div>
                             </div>
                             <div class="hint-text" style="margin-top: 8px; font-size: 11.5px; line-height: 1.45;">
@@ -1819,7 +1820,7 @@
                         <div style="margin-top: 18px; width: 100%; box-sizing: border-box;">
                             <div style="font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                                 <span>📋 15 Member Terakhir yang Mengklaim Canva:</span>
-                                <button type="button" class="btn btn-sm btn-secondary" onclick="loadCanvaPromoSettings()">🔄 Refresh Data</button>
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="loadCanvaPromoSettings()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Refresh Data</button>
                             </div>
                             <div class="table-container" style="max-height: 240px; overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
                                 <table class="data-table" style="width: 100%; min-width: 480px; font-size: 12px;">
@@ -1865,17 +1866,17 @@
                         <!-- Mini Stat Cards for CapCut -->
                         <div class="canva-stats-grid">
                             <div class="canva-stat-card card-pink">
-                                <div class="canva-stat-lbl">👥 Total Member Klaim</div>
+                                <div class="canva-stat-lbl"><svg class="ui-ic" aria-hidden="true"><use href="#ic-users"/></svg> Total Member Klaim</div>
                                 <div class="canva-stat-val val-pink" id="capcut-stat-total">0 Orang</div>
                                 <div class="canva-stat-sub">1 Akun Telegram = 1x Klaim</div>
                             </div>
                             <div class="canva-stat-card card-green">
-                                <div class="canva-stat-lbl">🔘 Status Promo di Bot</div>
+                                <div class="canva-stat-lbl">Status Promo di Bot</div>
                                 <div class="canva-stat-val val-green" id="capcut-stat-status-text">🟢 Aktif Berjalan</div>
                                 <div class="canva-stat-sub">Tampil di menu utama pembeli</div>
                             </div>
                             <div class="canva-stat-card card-indigo">
-                                <div class="canva-stat-lbl">👁️ Tampilan Setelah Klaim</div>
+                                <div class="canva-stat-lbl"><svg class="ui-ic" aria-hidden="true"><use href="#ic-radar"/></svg> Tampilan Setelah Klaim</div>
                                 <div class="canva-stat-val val-indigo" id="capcut-stat-mode-text">Tampil Tanda Centang</div>
                                 <div class="canva-stat-sub">Status tombol di menu pembeli</div>
                             </div>
@@ -1889,8 +1890,8 @@
                             <div class="canva-input-group">
                                 <input type="text" id="capcut-dash-link" class="search-input" style="flex: 1; min-width: 0; font-family: monospace; font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 8px;" placeholder="tidyfalconma41@capcutz.id|masuk123" value="{{ capcut_promo.credentials if capcut_promo and capcut_promo.credentials else (capcut_promo.link if capcut_promo and capcut_promo.link and not capcut_promo.link.startswith('http') else 'tidyfalconma41@capcutz.id|masuk123') }}">
                                 <div class="canva-btn-group">
-                                    <button type="button" class="btn btn-secondary" onclick="copyCapcutLink()" title="Salin kredensial akun ke clipboard">📋 Salin Kredensial</button>
-                                    <button type="button" class="btn btn-secondary" onclick="testOpenCapcutLink()" title="Buka web CapCut di browser baru">🌐 Buka Web</button>
+                                    <button type="button" class="btn btn-secondary" onclick="copyCapcutLink()" title="Salin kredensial akun ke clipboard"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Salin Kredensial</button>
+                                    <button type="button" class="btn btn-secondary" onclick="testOpenCapcutLink()" title="Buka web CapCut di browser baru">Buka Web</button>
                                 </div>
                             </div>
                             <div class="hint-text" style="margin-top: 8px; font-size: 11.5px; line-height: 1.45;">
@@ -1979,7 +1980,7 @@
                         <div style="margin-top: 18px; width: 100%; box-sizing: border-box;">
                             <div style="font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                                 <span>📋 15 Member Terakhir yang Mengklaim CapCut:</span>
-                                <button type="button" class="btn btn-sm btn-secondary" onclick="loadCapcutPromoSettings()">🔄 Refresh Data</button>
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="loadCapcutPromoSettings()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Refresh Data</button>
                             </div>
                             <div class="table-container" style="max-height: 240px; overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
                                 <table class="data-table" style="width: 100%; min-width: 480px; font-size: 12px;">
@@ -2064,16 +2065,16 @@
                                     <input type="text" id="bot-panel-icon-input" class="search-input" style="font-size: 15px; font-weight: 600; width: 100%; box-sizing: border-box;" placeholder="🛍️" oninput="updateBotPanelLivePreview()">
                                     <!-- Quick emoji selector -->
                                     <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px;">
-                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🏠')" title="Home">🏠</button>
-                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🛍️')" title="Katalog">🛍️</button>
-                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🧾')" title="Pesanan">🧾</button>
-                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('💳')" title="Saldo">💳</button>
-                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🔔')" title="Notifikasi">🔔</button>
-                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('💬')" title="Support">💬</button>
-                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('⚡')" title="Reseller API">⚡</button>
-                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🌐')" title="Bahasa">🌐</button>
+                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🏠')" title="Home"></button>
+                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🛍️')" title="Katalog"></button>
+                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🧾')" title="Pesanan"><svg class="ui-ic" aria-hidden="true"><use href="#ic-orders"/></svg></button>
+                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('💳')" title="Saldo"><svg class="ui-ic" aria-hidden="true"><use href="#ic-payment"/></svg></button>
+                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🔔')" title="Notifikasi"></button>
+                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('💬')" title="Support"></button>
+                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('⚡')" title="Reseller API"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg></button>
+                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🌐')" title="Bahasa"></button>
                                         <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('⭐')" title="Bintang">⭐</button>
-                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🔥')" title="Promo">🔥</button>
+                                        <button type="button" class="btn-xs-emoji" onclick="setPanelIcon('🔥')" title="Promo"></button>
                                     </div>
                                 </div>
 
@@ -2100,10 +2101,10 @@
                                 <div class="bot-format-toolbar" style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
                                     <button type="button" class="chip-btn" onclick="insertPanelFormat('bold')" title="Teks Tebal"><b>B</b> Tebal</button>
                                     <button type="button" class="chip-btn" onclick="insertPanelFormat('italic')" title="Teks Miring"><i>I</i> Miring</button>
-                                    <button type="button" class="chip-btn" onclick="insertPanelFormat('blockquote')" title="Kotak Kutipan">💬 Blockquote</button>
+                                    <button type="button" class="chip-btn" onclick="insertPanelFormat('blockquote')" title="Kotak Kutipan">Blockquote</button>
                                     <button type="button" class="chip-btn" onclick="insertPanelFormat('code')" title="Kode Monospace"><code>Code</code></button>
                                     <button type="button" class="chip-btn" onclick="insertPanelFormat('divider')" title="Garis Pembatas">━ Garis</button>
-                                    <button type="button" class="chip-btn" onclick="insertPanelFormat('points')" title="Poin List">⚡ Poin List</button>
+                                    <button type="button" class="chip-btn" onclick="insertPanelFormat('points')" title="Poin List"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Poin List</button>
                                 </div>
 
                                 <!-- Dynamic variables helper row -->
@@ -2444,7 +2445,7 @@
                                 <input type="text" id="input-search-orders" class="search-input" style="padding-left: 32px; width: 280px; font-size: 12.5px;" placeholder="Cari No. Order, @username, produk..." oninput="filterOrdersTable(this.value)">
                                 <span style="position: absolute; left: 10px; color: var(--text-muted); pointer-events: none;">🔍</span>
                             </div>
-                            <button class="btn btn-sm btn-secondary" onclick="loadOrders()">🔄 Refresh</button>
+                            <button class="btn btn-sm btn-secondary" onclick="loadOrders()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Refresh</button>
                         </div>
                     </div>
 
@@ -2817,7 +2818,7 @@
                     <div class="card ia-feed-card">
                         <div class="chart-header-custom">
                             <div>
-                                <h3 class="chart-title-text">🔴 Live Stream Radar Interaksi</h3>
+                                <h3 class="chart-title-text">Live Stream Radar Interaksi</h3>
                                 <div class="chart-sub-text">Pembaruan realtime seketika pembeli berinteraksi dengan Store Bot</div>
                             </div>
                             <div class="ia-feed-filter-bar">
@@ -2848,7 +2849,7 @@
                     <div class="card ia-online-card">
                         <div class="chart-header-custom">
                             <div>
-                                <h3 class="chart-title-text">🟢 Pembeli Sedang Aktif</h3>
+                                <h3 class="chart-title-text"><span class="live-micro-dot" aria-hidden="true"></span> Pembeli Sedang Aktif</h3>
                                 <div class="chart-sub-text">Aktif dalam 5 menit terakhir</div>
                             </div>
                             <span class="badge badge-success" id="ia-online-count-badge">0 Online</span>
@@ -2865,7 +2866,7 @@
                     <div class="card finovate-chart-card">
                         <div class="chart-header-custom">
                             <div>
-                                <h3 class="chart-title-text">📈 Tren Volume Aktivitas &amp; Pengunjung</h3>
+                                <h3 class="chart-title-text"><svg class="ui-ic" aria-hidden="true"><use href="#ic-trending-up"/></svg> Tren Volume Aktivitas &amp; Pengunjung</h3>
                                 <div class="chart-sub-text" id="ia-timeline-sub">Fluktuasi frekuensi klik dan jumlah pembeli aktif</div>
                             </div>
                             <div class="chart-custom-legend">
@@ -2916,7 +2917,7 @@
                 <div class="card" style="margin-top: 24px;">
                     <div class="chart-header-custom">
                         <div>
-                            <h3 class="chart-title-text">🎯 Funnel Konversi Pembelian (Journey to Purchase)</h3>
+                            <h3 class="chart-title-text"><svg class="ui-ic" aria-hidden="true"><use href="#ic-promo"/></svg> Funnel Konversi Pembelian (Journey to Purchase)</h3>
                             <div class="chart-sub-text">Analisis titik retensi dari awal membuka bot hingga pengiriman akun sukses</div>
                         </div>
                         <div class="badge badge-accent" id="ia-funnel-drop-badge">Analisis Drop-off</div>
@@ -2933,7 +2934,7 @@
                     <div class="card" style="flex: 1.4;">
                         <div class="chart-header-custom">
                             <div>
-                                <h3 class="chart-title-text">📦 Produk Paling Diminati Pembeli</h3>
+                                <h3 class="chart-title-text"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg> Produk Paling Diminati Pembeli</h3>
                                 <div class="chart-sub-text">Peringkat produk berdasarkan frekuensi dilihat vs rasio checkout</div>
                             </div>
                         </div>
@@ -2988,7 +2989,7 @@
                 <div class="card" style="margin-top: 24px;">
                     <div class="chart-header-custom">
                         <div>
-                            <h3 class="chart-title-text">👥 Pembeli Paling Aktif &amp; Berpotensi</h3>
+                            <h3 class="chart-title-text"><svg class="ui-ic" aria-hidden="true"><use href="#ic-users"/></svg> Pembeli Paling Aktif &amp; Berpotensi</h3>
                             <div class="chart-sub-text">Pelanggan dengan intensitas interaksi tertinggi — klik untuk membuka rekam jejak (Customer Journey)</div>
                         </div>
                     </div>
@@ -3133,10 +3134,10 @@
 
                 <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600;">🎯 Quick Target Margin dari Modal (HPP):</div>
                 <div class="qp-chips-container">
-                    <button type="button" class="qp-chip qp-chip-accent" onclick="applyQuickPriceMargin(10)" title="Set Harga Jual dengan Margin 10% di atas modal">⚡ Margin 10%</button>
-                    <button type="button" class="qp-chip qp-chip-accent" onclick="applyQuickPriceMargin(15)" title="Set Harga Jual dengan Margin 15% di atas modal">⚡ Margin 15%</button>
-                    <button type="button" class="qp-chip qp-chip-accent" onclick="applyQuickPriceMargin(25)" title="Set Harga Jual dengan Margin 25% di atas modal">⚡ Margin 25%</button>
-                    <button type="button" class="qp-chip qp-chip-accent" onclick="applyQuickPriceMargin(50)" title="Set Harga Jual dengan Margin 50% di atas modal">⚡ Margin 50%</button>
+                    <button type="button" class="qp-chip qp-chip-accent" onclick="applyQuickPriceMargin(10)" title="Set Harga Jual dengan Margin 10% di atas modal"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Margin 10%</button>
+                    <button type="button" class="qp-chip qp-chip-accent" onclick="applyQuickPriceMargin(15)" title="Set Harga Jual dengan Margin 15% di atas modal"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Margin 15%</button>
+                    <button type="button" class="qp-chip qp-chip-accent" onclick="applyQuickPriceMargin(25)" title="Set Harga Jual dengan Margin 25% di atas modal"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Margin 25%</button>
+                    <button type="button" class="qp-chip qp-chip-accent" onclick="applyQuickPriceMargin(50)" title="Set Harga Jual dengan Margin 50% di atas modal"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Margin 50%</button>
                 </div>
             </div>
 
@@ -3157,7 +3158,7 @@
             <!-- Modal Action Buttons -->
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
                 <button class="btn btn-secondary" onclick="closeModal('modal-quick-price')">Batal</button>
-                <button class="btn btn-accent" id="qp-btn-submit" onclick="submitQuickPriceModal()">💾 Simpan Harga</button>
+                <button class="btn btn-accent" id="qp-btn-submit" onclick="submitQuickPriceModal()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Harga</button>
             </div>
         </div>
     </div>
@@ -3217,10 +3218,10 @@
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px; gap: 8px; flex-wrap: wrap;">
-                <button class="btn btn-secondary btn-sm" onclick="copyDescPreviewText()">📋 Salin Teks Deskripsi</button>
+                <button class="btn btn-secondary btn-sm" onclick="copyDescPreviewText()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Salin Teks Deskripsi</button>
                 <div style="display: flex; gap: 8px;">
                     <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-desc-preview')">Tutup</button>
-                    <button class="btn btn-accent btn-sm" id="pv-edit-trigger-btn" onclick="openEditFromPreview()">✏️ Edit Detail & Harga</button>
+                    <button class="btn btn-accent btn-sm" id="pv-edit-trigger-btn" onclick="openEditFromPreview()">Edit Detail & Harga</button>
                 </div>
             </div>
         </div>
@@ -3232,7 +3233,7 @@
             <button class="modal-close" onclick="closeModal('modal-product-edit')">&times;</button>
             <div style="padding-right: 48px; margin-bottom: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                    <h3 class="modal-title" id="edit-prod-title" style="margin: 0; font-size: 18px;">📝 Edit Detail & Deskripsi Produk</h3>
+                    <h3 class="modal-title" id="edit-prod-title" style="margin: 0; font-size: 18px;">Edit Detail & Deskripsi Produk</h3>
                     <div id="edit-rate-badge" class="live-rate-badge" style="font-size: 11.5px; padding: 4px 12px;">
                         Kurs: 1 USD = Rp 16.300
                     </div>
@@ -3244,8 +3245,8 @@
 
             <!-- Mobile View Switcher Tabs -->
             <div class="edit-mobile-tabs" id="edit-mobile-tabs">
-                <button type="button" class="edit-tab-btn active" id="tab-btn-form" onclick="switchEditTab('form')">📝 Formulir Edit</button>
-                <button type="button" class="edit-tab-btn" id="tab-btn-preview" onclick="switchEditTab('preview')">📱 Pratinjau Telegram</button>
+                <button type="button" class="edit-tab-btn active" id="tab-btn-form" onclick="switchEditTab('form')">Formulir Edit</button>
+                <button type="button" class="edit-tab-btn" id="tab-btn-preview" onclick="switchEditTab('preview')">Pratinjau Telegram</button>
             </div>
 
             <input type="hidden" id="edit-prod-id">
@@ -3257,7 +3258,7 @@
                         <div>
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
                                 <label class="input-label" style="margin: 0;">Ikon:</label>
-                                <button type="button" class="btn btn-xs" style="font-size: 10px; padding: 1px 5px; background: rgba(108, 99, 255, 0.2); color: #c084fc; border: 1px solid rgba(108, 99, 255, 0.3);" onclick="autoDetectCurrentEditEmoji()" title="Deteksi ikon dari nama produk">⚡ Auto</button>
+                                <button type="button" class="btn btn-xs" style="font-size: 10px; padding: 1px 5px; background: rgba(108, 99, 255, 0.2); color: #c084fc; border: 1px solid rgba(108, 99, 255, 0.3);" onclick="autoDetectCurrentEditEmoji()" title="Deteksi ikon dari nama produk"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Auto</button>
                             </div>
                             <input type="text" id="edit-prod-emoji" class="emoji-single-input" placeholder="🤖" oninput="updateEditLivePreview()">
                         </div>
@@ -3346,7 +3347,7 @@
                     <!-- Section A: Fitur Utama (Kotak 1 ala Supplier DS) -->
                     <div style="margin-bottom: 12px; background: var(--aurora-surface-subtle); border: 1px solid rgba(239, 68, 68, 0.25); border-left: 3.5px solid #ef4444; border-radius: 8px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
-                            <label class="input-label" style="margin: 0; color: #fca5a5; font-weight: 700;">🔹 Fitur &amp; Ikon Utama Produk (Kotak 1 ala DS):</label>
+                            <label class="input-label" style="margin: 0; color: #fca5a5; font-weight: 700;">Fitur &amp; Ikon Utama Produk (Kotak 1 ala DS):</label>
                             <span style="font-size: 10px; color: var(--text-muted);">1 baris per fitur</span>
                         </div>
                         <div style="display: flex; gap: 5px; margin-bottom: 6px; flex-wrap: wrap;">
@@ -3371,17 +3372,17 @@
                     <!-- Section B: Rincian Produk (Kotak 2 ala Supplier DS) -->
                     <div style="margin-bottom: 12px; background: var(--aurora-surface-subtle); border: 1px solid rgba(239, 68, 68, 0.25); border-left: 3.5px solid #ef4444; border-radius: 8px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label class="input-label" style="margin: 0; color: #fca5a5; font-weight: 700;">📝 Rincian Detail Produk (Kotak 2 ala DS):</label>
+                            <label class="input-label" style="margin: 0; color: #fca5a5; font-weight: 700;">Rincian Detail Produk (Kotak 2 ala DS):</label>
                             <span style="font-size: 10px; color: var(--text-muted);">Format bullet poin •</span>
                         </div>
                         <div style="display: flex; gap: 5px; margin-bottom: 6px; flex-wrap: wrap;">
-                            <button type="button" class="quick-btn" style="background: rgba(34, 197, 94, 0.25); border: 1px solid rgba(34, 197, 94, 0.6); color: #86efac; font-weight: 700;" onclick="resetCurrentProductDescriptionToSupplier()" title="Kembalikan deskripsi produk ini ke deskripsi asli supplier">🔄 Restore Deskripsi Supplier (Default)</button>
+                            <button type="button" class="quick-btn" style="background: rgba(34, 197, 94, 0.25); border: 1px solid rgba(34, 197, 94, 0.6); color: #86efac; font-weight: 700;" onclick="resetCurrentProductDescriptionToSupplier()" title="Kembalikan deskripsi produk ini ke deskripsi asli supplier"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Restore Deskripsi Supplier (Default)</button>
                             <button type="button" class="quick-btn pos" onclick="insertDescBullet('• High quality, you can hold it')">+ • High Quality</button>
                             <button type="button" class="quick-btn pos" onclick="insertDescBullet('• No payment method required for activation')">+ • No Card Req</button>
                             <button type="button" class="quick-btn pos" onclick="insertDescBullet('• 5TB cloud storage included')">+ • 5TB Cloud</button>
                             <button type="button" class="quick-btn pos" onclick="insertDescBullet('• Must be redeemed within 24h of purchase')">+ • Aktivasi 24 Jam</button>
                             <button type="button" class="quick-btn pos" onclick="insertDescBullet('• Support iOS / Android / PC')">+ • All Device</button>
-                            <button type="button" class="quick-btn neg" onclick="cleanDescText()">🧹 Bersihkan</button>
+                            <button type="button" class="quick-btn neg" onclick="cleanDescText()">Bersihkan</button>
                         </div>
                         <textarea id="edit-prod-desc" class="search-input" rows="4" style="width: 100%; font-size: 12px; font-family: monospace; line-height: 1.5;"
                                   placeholder="Masukkan rincian spesifikasi produk atau klik 'Restore Deskripsi Supplier'..." oninput="updateEditLivePreview()"></textarea>
@@ -3400,7 +3401,7 @@
                         </div>
                         <div style="display: flex; gap: 8px;">
                             <button class="btn btn-secondary" onclick="closeModal('modal-product-edit')">Batal</button>
-                            <button class="btn btn-accent" onclick="submitProductFullEdit()">💾 Simpan Produk</button>
+                            <button class="btn btn-accent" onclick="submitProductFullEdit()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Produk</button>
                         </div>
                     </div>
                 </div>
@@ -3443,8 +3444,8 @@
                         </div>
 
                         <div class="mobile-preview-actions" style="display: none; gap: 8px; margin-top: 12px;">
-                            <button type="button" class="btn btn-secondary" onclick="switchEditTab('form')" style="flex: 1;">✏️ Edit Lagi</button>
-                            <button type="button" class="btn btn-accent" onclick="submitProductFullEdit()" style="flex: 1;">💾 Simpan Produk</button>
+                            <button type="button" class="btn btn-secondary" onclick="switchEditTab('form')" style="flex: 1;">Edit Lagi</button>
+                            <button type="button" class="btn btn-accent" onclick="submitProductFullEdit()" style="flex: 1;"><svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Produk</button>
                         </div>
                     </div>
                 </div>
@@ -3459,7 +3460,7 @@
             <div style="padding-right: 48px; margin-bottom: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <h3 class="modal-title" style="margin: 0; font-size: 18px;">➕ Tambah Produk Manual / Custom Baru</h3>
+                        <h3 class="modal-title" style="margin: 0; font-size: 18px;"><svg class="ui-ic" aria-hidden="true"><use href="#ic-plus"/></svg> Tambah Produk Manual / Custom Baru</h3>
                         <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700; font-size: 11px;">Stok Sendiri / Manual</span>
                     </div>
                     <div id="add-rate-badge" class="live-rate-badge" style="font-size: 11.5px; padding: 4px 12px;">
@@ -3478,7 +3479,7 @@
                         <div>
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
                                 <label class="input-label" style="margin: 0;">Ikon:</label>
-                                <button type="button" class="btn btn-xs" style="font-size: 10px; padding: 1px 5px; background: rgba(108, 99, 255, 0.2); color: #c084fc; border: 1px solid rgba(108, 99, 255, 0.3);" onclick="autoDetectAddEmoji()" title="Deteksi ikon dari nama produk">⚡ Auto</button>
+                                <button type="button" class="btn btn-xs" style="font-size: 10px; padding: 1px 5px; background: rgba(108, 99, 255, 0.2); color: #c084fc; border: 1px solid rgba(108, 99, 255, 0.3);" onclick="autoDetectAddEmoji()" title="Deteksi ikon dari nama produk"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Auto</button>
                             </div>
                             <input type="text" id="add-prod-emoji" class="emoji-single-input" placeholder="🎨" value="🎨" oninput="updateAddLivePreview()">
                         </div>
@@ -3561,7 +3562,7 @@
                     <!-- Section A: Fitur Utama (Kotak 1 ala Supplier DS) -->
                     <div style="margin-bottom: 12px; background: var(--aurora-surface-subtle); border: 1px solid rgba(16, 185, 129, 0.25); border-left: 3.5px solid #10b981; border-radius: 8px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
-                            <label class="input-label" style="margin: 0; color: #6ee7b7; font-weight: 700;">🔹 Fitur &amp; Poin Keunggulan (Kotak 1 ala DS):</label>
+                            <label class="input-label" style="margin: 0; color: #6ee7b7; font-weight: 700;">Fitur &amp; Poin Keunggulan (Kotak 1 ala DS):</label>
                             <span style="font-size: 10px; color: var(--text-muted);">1 baris per poin</span>
                         </div>
                         <div style="display: flex; gap: 5px; margin-bottom: 6px; flex-wrap: wrap;">
@@ -3578,7 +3579,7 @@
                     <!-- Section B: Rincian Produk (Kotak 2 ala Supplier DS) -->
                     <div style="margin-bottom: 12px; background: var(--aurora-surface-subtle); border: 1px solid rgba(56, 189, 248, 0.25); border-left: 3.5px solid #38bdf8; border-radius: 8px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label class="input-label" style="margin: 0; color: #7dd3fc; font-weight: 700;">📝 Spesifikasi &amp; Rincian Detail Produk (Kotak 2 ala DS):</label>
+                            <label class="input-label" style="margin: 0; color: #7dd3fc; font-weight: 700;">Spesifikasi &amp; Rincian Detail Produk (Kotak 2 ala DS):</label>
                             <span style="font-size: 10px; color: var(--text-muted);">Format bullet poin •</span>
                         </div>
                         <div style="display: flex; gap: 5px; margin-bottom: 6px; flex-wrap: wrap;">
@@ -3594,7 +3595,7 @@
                     <!-- Section C: Template Pengiriman Otomatis (Opsional) -->
                     <div style="margin-bottom: 12px; background: var(--aurora-surface-subtle); border: 1px solid rgba(168, 85, 247, 0.25); border-left: 3.5px solid #a855f7; border-radius: 8px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                            <label class="input-label" style="margin: 0; color: #d8b4fe; font-weight: 700;">🚀 Data Akun / Link Pengiriman Otomatis (Opsional):</label>
+                            <label class="input-label" style="margin: 0; color: #d8b4fe; font-weight: 700;">Data Akun / Link Pengiriman Otomatis (Opsional):</label>
                             <span style="font-size: 10px; color: var(--text-muted);">Kirim otomatis saat lunas</span>
                         </div>
                         <p style="font-size: 11px; color: var(--text-muted); margin: 0 0 6px 0;">
@@ -3657,7 +3658,7 @@
     <div id="modal-add-supplier" class="modal-backdrop">
         <div class="modal-card" style="max-width: 480px;">
             <button class="modal-close" onclick="closeModal('modal-add-supplier')">&times;</button>
-            <h3 class="modal-title">➕ Daftarkan Supplier Baru</h3>
+            <h3 class="modal-title"><svg class="ui-ic" aria-hidden="true"><use href="#ic-plus"/></svg> Daftarkan Supplier Baru</h3>
             <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 14px;">
                 Masukkan username bot Telegram supplier yang ingin ditautkan ke sistem.
             </p>
@@ -3681,7 +3682,7 @@
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
                 <button class="btn btn-secondary" onclick="closeModal('modal-add-supplier')">Batal</button>
-                <button class="btn btn-accent" onclick="submitAddSupplier()">➕ Daftarkan</button>
+                <button class="btn btn-accent" onclick="submitAddSupplier()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-plus"/></svg> Daftarkan</button>
             </div>
         </div>
     </div>
@@ -3690,7 +3691,7 @@
     <div id="modal-key" class="modal-backdrop">
         <div class="modal-card" style="max-width: 540px;">
             <button class="modal-close" onclick="closeModal('modal-key')">&times;</button>
-            <h3 class="modal-title">🔑 Konfigurasi API Key Reseller</h3>
+            <h3 class="modal-title"><svg class="ui-ic" aria-hidden="true"><use href="#ic-key"/></svg> Konfigurasi API Key Reseller</h3>
             <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">
                 Tautkan akun reseller Anda untuk otomatisasi order dan sinkronisasi live stok ke toko bot.
             </p>
@@ -3778,7 +3779,7 @@
 
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
                 <button class="btn btn-secondary" onclick="closeModal('modal-key')">Tutup</button>
-                <button class="btn btn-accent" onclick="syncAllSuppliers(); closeModal('modal-key');">🔄 Sync Semua Sekarang</button>
+                <button class="btn btn-accent" onclick="syncAllSuppliers(); closeModal('modal-key');"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Sync Semua Sekarang</button>
             </div>
         </div>
     </div>
@@ -3787,7 +3788,7 @@
     <div id="modal-balance" class="modal-backdrop">
         <div class="modal-card">
             <button class="modal-close" onclick="closeModal('modal-balance')">&times;</button>
-            <h3 class="modal-title">💰 Atur Saldo Supplier</h3>
+            <h3 class="modal-title"><svg class="ui-ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Atur Saldo Supplier</h3>
             <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;" id="balance-modal-desc">
                 Perbarui catatan saldo deposit untuk supplier.
             </p>
@@ -3872,7 +3873,7 @@
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
                 <button type="button" class="btn btn-secondary" onclick="closeModal('modal-manual-fulfillment')">Batal</button>
-                <button type="button" class="btn btn-accent" onclick="submitManualFulfillment()">🚀 Kirim ke Pembeli Sekarang</button>
+                <button type="button" class="btn btn-accent" onclick="submitManualFulfillment()">Kirim ke Pembeli Sekarang</button>
             </div>
         </div>
     </div>
@@ -4188,8 +4189,8 @@
             </div>
 
             <div class="briefing-footer">
-                <button class="btn btn-secondary" onclick="closeExecutiveBriefing(true)">✅ Tandai Sudah Dibaca</button>
-                <button class="btn btn-accent" onclick="closeModal('modal-executive-briefing'); setActiveSection('interactions');">📊 Buka Detail Analitik</button>
+                <button class="btn btn-secondary" onclick="closeExecutiveBriefing(true)">Tandai Sudah Dibaca</button>
+                <button class="btn btn-accent" onclick="closeModal('modal-executive-briefing'); setActiveSection('interactions');"><svg class="ui-ic" aria-hidden="true"><use href="#ic-analytics"/></svg> Buka Detail Analitik</button>
             </div>
         </div>
     </div>
@@ -4230,7 +4231,7 @@
         </div>
     </div>
 
-    <script src="/static/js/ui/aurora-theme.js?v=20261126_craft_v7"></script>
-    <script src="/static/js/dashboard.js?v=20261126_craft_v7"></script>
+    <script src="/static/js/ui/aurora-theme.js?v=20261126_craft_v8"></script>
+    <script src="/static/js/dashboard.js?v=20261126_craft_v8"></script>
 </body>
 </html>

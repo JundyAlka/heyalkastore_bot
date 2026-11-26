@@ -179,17 +179,17 @@ function getAuroraChartPalette() {
     const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
     return {
         isDark,
-        text: isDark ? '#8e9cb8' : '#475569',
+        text: isDark ? '#94a3b8' : '#475569',
         title: isDark ? '#f8fafc' : '#0f172a',
-        grid: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.07)',
-        tooltipBg: isDark ? 'rgba(10, 16, 36, 0.95)' : 'rgba(255, 255, 255, 0.97)',
-        tooltipBorder: isDark ? 'rgba(74, 118, 255, 0.35)' : 'rgba(37, 76, 230, 0.22)',
+        grid: isDark ? 'rgba(148, 184, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
+        tooltipBg: isDark ? 'rgba(8, 14, 34, 0.96)' : 'rgba(255, 255, 255, 0.98)',
+        tooltipBorder: isDark ? 'rgba(96, 165, 250, 0.30)' : 'rgba(37, 84, 232, 0.20)',
         tooltipTitle: isDark ? '#f8fafc' : '#0f172a',
         tooltipBody: isDark ? '#cbd5e1' : '#334155',
-        donutBorder: isDark ? '#0a1236' : '#ffffff',
-        accent: isDark ? '#2b55ff' : '#254ce6',
-        cyan: isDark ? '#22d3ee' : '#0284c7',
-        purple: isDark ? '#8faeff' : '#6d28d9',
+        donutBorder: isDark ? '#0b1226' : '#ffffff',
+        accent: isDark ? '#3b82f6' : '#2554e8',
+        cyan: isDark ? '#38bdf8' : '#0284c7',
+        purple: isDark ? '#818cf8' : '#6366f1',
         green: isDark ? '#10b981' : '#059669',
         emptyDonut: isDark ? '#1e293b' : '#e2e8f0',
     };
@@ -203,8 +203,8 @@ function initOverviewCashFlowChart(labels, revenueData, expenseData) {
 
     const t = getAuroraChartPalette();
     const ctx = canvas.getContext('2d');
-    const revGrad = createGradientFill(ctx, 'rgba(43, 85, 255, 0.34)', 'rgba(43, 85, 255, 0.01)');
-    const expGrad = createGradientFill(ctx, 'rgba(143, 174, 255, 0.26)', 'rgba(143, 174, 255, 0.01)');
+    const revGrad = createGradientFill(ctx, 'rgba(56, 189, 248, 0.24)', 'rgba(56, 189, 248, 0.0)');
+    const expGrad = createGradientFill(ctx, 'rgba(129, 140, 248, 0.18)', 'rgba(129, 140, 248, 0.0)');
 
     overviewCashFlowInstance = new Chart(ctx, {
         type: 'line',
@@ -216,28 +216,30 @@ function initOverviewCashFlowChart(labels, revenueData, expenseData) {
                     data: revenueData,
                     borderColor: t.cyan,
                     backgroundColor: revGrad,
-                    borderWidth: 2.8,
+                    borderWidth: 2.2,
                     fill: true,
-                    tension: 0.42,
-                    pointRadius: 3.5,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHitRadius: 20,
                     pointBackgroundColor: t.cyan,
                     pointBorderColor: t.donutBorder,
                     pointBorderWidth: 2,
-                    pointHoverRadius: 6,
+                    pointHoverRadius: 5,
                 },
                 {
                     label: 'Modal Supplier (Cost HPP)',
                     data: expenseData,
                     borderColor: t.purple,
                     backgroundColor: expGrad,
-                    borderWidth: 2.2,
+                    borderWidth: 2,
                     fill: true,
-                    tension: 0.42,
-                    pointRadius: 3.5,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHitRadius: 20,
                     pointBackgroundColor: t.purple,
                     pointBorderColor: t.donutBorder,
                     pointBorderWidth: 2,
-                    pointHoverRadius: 6,
+                    pointHoverRadius: 5,
                 },
             ],
         },
@@ -253,25 +255,42 @@ function initOverviewCashFlowChart(labels, revenueData, expenseData) {
                     titleColor: t.tooltipTitle,
                     bodyColor: t.tooltipBody,
                     borderWidth: 1,
+                    cornerRadius: 10,
                     padding: 12,
-                    titleFont: { weight: '700', size: 12 },
-                    bodyFont: { size: 12 },
+                    boxPadding: 5,
+                    usePointStyle: true,
+                    titleFont: { family: "'Plus Jakarta Sans', sans-serif", weight: '700', size: 12 },
+                    bodyFont: { family: "'Inter', sans-serif", size: 12 },
                     callbacks: {
-                        label: ctx => `${ctx.dataset.label}: Rp ${ctx.parsed.y.toLocaleString('id-ID')}`,
+                        label: ctx => ` ${ctx.dataset.label}: Rp ${ctx.parsed.y.toLocaleString('id-ID')}`,
                     },
                 },
             },
             scales: {
                 x: {
+                    border: { display: false },
                     grid: { display: false },
-                    ticks: { color: t.text, font: { size: 10 } },
-                },
-                y: {
-                    grid: { color: t.grid },
                     ticks: {
                         color: t.text,
-                        callback: v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v >= 1000 ? (v / 1000).toFixed(0) + 'K' : v,
-                        font: { size: 10 },
+                        font: { family: "'Inter', sans-serif", size: 10.5 },
+                        maxRotation: 0,
+                        minRotation: 0,
+                        autoSkip: true,
+                        maxTicksLimit: 7,
+                        padding: 8,
+                    },
+                },
+                y: {
+                    beginAtZero: true,
+                    suggestedMax: 100000,
+                    border: { display: false },
+                    grid: { color: t.grid, tickLength: 0 },
+                    ticks: {
+                        color: t.text,
+                        maxTicksLimit: 5,
+                        padding: 10,
+                        callback: v => v === 0 ? 'Rp 0' : v >= 1000000 ? 'Rp ' + (v / 1000000).toFixed(1).replace(/\.0$/, '') + 'jt' : v >= 1000 ? 'Rp ' + (v / 1000).toFixed(0) + 'rb' : 'Rp ' + v,
+                        font: { family: "'JetBrains Mono', monospace", size: 10.5 },
                     },
                 },
             },
@@ -287,7 +306,7 @@ function initOverviewCategoryChart(categories, counts) {
 
     const t = getAuroraChartPalette();
     const ctx = canvas.getContext('2d');
-    const colors = ['#2b55ff', '#22d3ee', '#8faeff', '#10b981', '#a855f7', '#f97316', '#eab308'];
+    const colors = ['#3b82f6', '#38bdf8', '#818cf8', '#10b981', '#a855f7', '#f59e0b', '#ec4899'];
     const total = counts.reduce((a, b) => a + b, 0);
 
     overviewCategoryInstance = new Chart(ctx, {
@@ -298,18 +317,20 @@ function initOverviewCategoryChart(categories, counts) {
                 data: counts,
                 backgroundColor: colors.slice(0, categories.length),
                 borderColor: t.donutBorder,
-                borderWidth: 2.5,
-                hoverOffset: 6,
+                borderWidth: 2,
+                borderRadius: 5,
+                spacing: 2,
+                hoverOffset: 5,
             }],
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            cutout: '70%',
+            cutout: '76%',
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: { color: t.text, padding: 8, font: { size: 10 }, boxWidth: 10 },
+                    labels: { color: t.text, padding: 10, font: { family: "'Inter', sans-serif", size: 10.5 }, usePointStyle: true, pointStyle: 'circle', boxWidth: 7 },
                 },
                 tooltip: {
                     backgroundColor: t.tooltipBg,
@@ -317,6 +338,8 @@ function initOverviewCategoryChart(categories, counts) {
                     titleColor: t.tooltipTitle,
                     bodyColor: t.tooltipBody,
                     borderWidth: 1,
+                    cornerRadius: 10,
+                    padding: 10,
                 },
             },
         },
@@ -329,13 +352,13 @@ function initOverviewCategoryChart(categories, counts) {
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 const cx = width / 2;
-                const cy = height / 2 - 12;
-                ctx.font = "800 18px 'Inter', sans-serif";
+                const cy = height / 2 - 14;
+                ctx.font = "800 19px 'Plus Jakarta Sans', 'Inter', sans-serif";
                 ctx.fillStyle = pal.title;
                 ctx.fillText(total, cx, cy - 4);
-                ctx.font = "500 9px 'Inter', sans-serif";
+                ctx.font = "600 9px 'Inter', sans-serif";
                 ctx.fillStyle = pal.text;
-                ctx.fillText('PRODUK', cx, cy + 12);
+                ctx.fillText('PRODUK', cx, cy + 13);
                 ctx.restore();
             },
         }],
@@ -358,20 +381,22 @@ function initOverviewOrderDonut(delivered, pending, processing, failed) {
             labels: ['Sukses', 'Menunggu', 'Proses', 'Gagal'],
             datasets: [{
                 data: [delivered, pending, processing, failed],
-                backgroundColor: ['#10b981', '#eab308', '#2b55ff', '#f43f5e'],
+                backgroundColor: ['#10b981', '#f59e0b', '#3b82f6', '#f43f5e'],
                 borderColor: t.donutBorder,
-                borderWidth: 2.5,
-                hoverOffset: 6,
+                borderWidth: 2,
+                borderRadius: 5,
+                spacing: 2,
+                hoverOffset: 5,
             }],
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            cutout: '70%',
+            cutout: '76%',
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: { color: t.text, padding: 8, font: { size: 10 }, boxWidth: 10 },
+                    labels: { color: t.text, padding: 10, font: { family: "'Inter', sans-serif", size: 10.5 }, usePointStyle: true, pointStyle: 'circle', boxWidth: 7 },
                 },
                 tooltip: {
                     backgroundColor: t.tooltipBg,
@@ -379,6 +404,8 @@ function initOverviewOrderDonut(delivered, pending, processing, failed) {
                     titleColor: t.tooltipTitle,
                     bodyColor: t.tooltipBody,
                     borderWidth: 1,
+                    cornerRadius: 10,
+                    padding: 10,
                 },
             },
         },
@@ -391,13 +418,13 @@ function initOverviewOrderDonut(delivered, pending, processing, failed) {
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 const cx = width / 2;
-                const cy = height / 2 - 12;
-                ctx.font = "800 18px 'Inter', sans-serif";
+                const cy = height / 2 - 14;
+                ctx.font = "800 19px 'Plus Jakarta Sans', 'Inter', sans-serif";
                 ctx.fillStyle = pal.title;
                 ctx.fillText(total, cx, cy - 4);
-                ctx.font = "500 9px 'Inter', sans-serif";
+                ctx.font = "600 9px 'Inter', sans-serif";
                 ctx.fillStyle = pal.text;
-                ctx.fillText('ORDERS', cx, cy + 12);
+                ctx.fillText('ORDERS', cx, cy + 13);
                 ctx.restore();
             },
         }],
@@ -3996,9 +4023,13 @@ async function loadBroadcastSection() {
 
     const kpiFjoin = document.getElementById('ch-kpi-fjoin');
     if (kpiFjoin) {
-        kpiFjoin.textContent = cfg.enabled
-            ? (cfg.is_configured ? '🟢 Aktif Mengunci Bot' : '🟡 Siap (Menunggu Channel)')
-            : '⚪ Nonaktif';
+        if (cfg.enabled) {
+            kpiFjoin.innerHTML = cfg.is_configured
+                ? '<span class="status-dot-inline ok"></span> Aktif Mengunci Bot'
+                : '<span class="status-dot-inline warn"></span> Siap (Menunggu Channel)';
+        } else {
+            kpiFjoin.innerHTML = '<span class="status-dot-inline off"></span> Nonaktif';
+        }
     }
 
     const kpiVerified = document.getElementById('ch-kpi-verified');
@@ -5380,8 +5411,8 @@ function initRevenueChart(labels, revenueData, profitData) {
     
     const t = getAuroraChartPalette();
     const ctx = canvas.getContext('2d');
-    const revGrad = createGradientFill(ctx, 'rgba(43, 85, 255, 0.32)', 'rgba(43, 85, 255, 0.02)');
-    const profGrad = createGradientFill(ctx, 'rgba(16, 185, 129, 0.25)', 'rgba(16, 185, 129, 0.02)');
+    const revGrad = createGradientFill(ctx, 'rgba(59, 130, 246, 0.24)', 'rgba(59, 130, 246, 0.0)');
+    const profGrad = createGradientFill(ctx, 'rgba(16, 185, 129, 0.20)', 'rgba(16, 185, 129, 0.0)');
     
     revenueChartInstance = new Chart(ctx, {
         type: 'line',
@@ -5393,14 +5424,15 @@ function initRevenueChart(labels, revenueData, profitData) {
                     data: revenueData,
                     borderColor: t.accent,
                     backgroundColor: revGrad,
-                    borderWidth: 2.5,
+                    borderWidth: 2.2,
                     fill: true,
                     tension: 0.4,
-                    pointRadius: 3,
+                    pointRadius: 0,
+                    pointHitRadius: 20,
                     pointBackgroundColor: t.accent,
                     pointBorderColor: t.donutBorder,
                     pointBorderWidth: 2,
-                    pointHoverRadius: 6,
+                    pointHoverRadius: 5,
                 },
                 {
                     label: 'Profit (IDR)',
@@ -5410,11 +5442,12 @@ function initRevenueChart(labels, revenueData, profitData) {
                     borderWidth: 2,
                     fill: true,
                     tension: 0.4,
-                    pointRadius: 3,
+                    pointRadius: 0,
+                    pointHitRadius: 20,
                     pointBackgroundColor: t.green,
                     pointBorderColor: t.donutBorder,
                     pointBorderWidth: 2,
-                    pointHoverRadius: 6,
+                    pointHoverRadius: 5,
                 },
             ],
         },
@@ -5423,31 +5456,39 @@ function initRevenueChart(labels, revenueData, profitData) {
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
-                legend: { position: 'top', align: 'end', labels: { color: t.text } },
+                legend: { position: 'top', align: 'end', labels: { color: t.text, usePointStyle: true, pointStyle: 'circle', boxWidth: 7, font: { family: "'Inter', sans-serif", size: 11 } } },
                 tooltip: {
                     backgroundColor: t.tooltipBg,
                     borderColor: t.tooltipBorder,
                     titleColor: t.tooltipTitle,
                     bodyColor: t.tooltipBody,
                     borderWidth: 1,
+                    cornerRadius: 10,
                     padding: 12,
-                    titleFont: { weight: '700' },
+                    usePointStyle: true,
+                    titleFont: { family: "'Plus Jakarta Sans', sans-serif", weight: '700' },
                     callbacks: {
-                        label: ctx => `${ctx.dataset.label}: Rp ${ctx.parsed.y.toLocaleString('id-ID')}`,
+                        label: ctx => ` ${ctx.dataset.label}: Rp ${ctx.parsed.y.toLocaleString('id-ID')}`,
                     },
                 },
             },
             scales: {
                 x: {
+                    border: { display: false },
                     grid: { display: false },
-                    ticks: { color: t.text, font: { size: 10 } },
+                    ticks: { color: t.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 7, padding: 8, font: { family: "'Inter', sans-serif", size: 10.5 } },
                 },
                 y: {
-                    grid: { color: t.grid },
+                    beginAtZero: true,
+                    suggestedMax: 100000,
+                    border: { display: false },
+                    grid: { color: t.grid, tickLength: 0 },
                     ticks: {
                         color: t.text,
-                        callback: v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v >= 1000 ? (v / 1000).toFixed(0) + 'K' : v,
-                        font: { size: 10 },
+                        maxTicksLimit: 5,
+                        padding: 10,
+                        callback: v => v === 0 ? 'Rp 0' : v >= 1000000 ? 'Rp ' + (v / 1000000).toFixed(1).replace(/\.0$/, '') + 'jt' : v >= 1000 ? 'Rp ' + (v / 1000).toFixed(0) + 'rb' : 'Rp ' + v,
+                        font: { family: "'JetBrains Mono', monospace", size: 10.5 },
                     },
                 },
             },
@@ -5471,21 +5512,23 @@ function initOrderDonutChart(delivered, pending, failed, processing) {
             labels: ['Delivered', 'Pending', 'Processing', 'Failed'],
             datasets: [{
                 data: [delivered, pending, processing, failed],
-                backgroundColor: ['#22d3ee', '#eab308', '#2b55ff', '#f43f5e'],
+                backgroundColor: ['#38bdf8', '#f59e0b', '#3b82f6', '#f43f5e'],
                 borderColor: t.donutBorder,
-                borderWidth: 3,
+                borderWidth: 2,
+                borderRadius: 5,
+                spacing: 2,
                 hoverBorderWidth: 0,
-                hoverOffset: 8,
+                hoverOffset: 6,
             }],
         },
         options: {
             responsive: true,
             maintainAspectRatio: true,
-            cutout: '65%',
+            cutout: '74%',
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: { color: t.text, padding: 14, font: { size: 11 } },
+                    labels: { color: t.text, padding: 12, font: { family: "'Inter', sans-serif", size: 11 }, usePointStyle: true, pointStyle: 'circle', boxWidth: 7 },
                 },
                 tooltip: {
                     backgroundColor: t.tooltipBg,
@@ -5493,11 +5536,12 @@ function initOrderDonutChart(delivered, pending, failed, processing) {
                     titleColor: t.tooltipTitle,
                     bodyColor: t.tooltipBody,
                     borderWidth: 1,
+                    cornerRadius: 10,
                     padding: 10,
                     callbacks: {
                         label: ctx => {
                             const pct = total > 0 ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
-                            return `${ctx.label}: ${ctx.parsed} (${pct}%)`;
+                            return ` ${ctx.label}: ${ctx.parsed} (${pct}%)`;
                         },
                     },
                 },
@@ -5512,11 +5556,11 @@ function initOrderDonutChart(delivered, pending, failed, processing) {
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 const cx = width / 2;
-                const cy = height / 2 - 8;
-                ctx.font = "800 22px 'Inter', sans-serif";
+                const cy = height / 2 - 10;
+                ctx.font = "800 22px 'Plus Jakarta Sans', 'Inter', sans-serif";
                 ctx.fillStyle = pal.title;
                 ctx.fillText(total, cx, cy);
-                ctx.font = "500 10px 'Inter', sans-serif";
+                ctx.font = "600 10px 'Inter', sans-serif";
                 ctx.fillStyle = pal.text;
                 ctx.fillText('TOTAL', cx, cy + 18);
                 ctx.restore();
@@ -5533,7 +5577,7 @@ function initCategoryBarChart(categories, counts) {
     
     const t = getAuroraChartPalette();
     const ctx = canvas.getContext('2d');
-    const colors = ['#2b55ff', '#8faeff', '#22d3ee', '#10b981', '#f97316', '#eab308', '#ec4899', '#3b82f6'];
+    const colors = ['#3b82f6', '#818cf8', '#38bdf8', '#10b981', '#f59e0b', '#eab308', '#ec4899', '#60a5fa'];
     
     categoryBarChartInstance = new Chart(ctx, {
         type: 'bar',
@@ -5542,11 +5586,13 @@ function initCategoryBarChart(categories, counts) {
             datasets: [{
                 label: 'Produk',
                 data: counts,
-                backgroundColor: categories.map((_, i) => colors[i % colors.length] + '40'),
+                backgroundColor: categories.map((_, i) => colors[i % colors.length] + '55'),
                 borderColor: categories.map((_, i) => colors[i % colors.length]),
                 borderWidth: 1.5,
                 borderRadius: 6,
-                hoverBackgroundColor: categories.map((_, i) => colors[i % colors.length] + '80'),
+                borderSkipped: false,
+                maxBarThickness: 32,
+                hoverBackgroundColor: categories.map((_, i) => colors[i % colors.length] + '99'),
             }],
         },
         options: {
@@ -5560,18 +5606,21 @@ function initCategoryBarChart(categories, counts) {
                     titleColor: t.tooltipTitle,
                     bodyColor: t.tooltipBody,
                     borderWidth: 1,
+                    cornerRadius: 10,
                     padding: 10,
                 },
             },
             scales: {
                 x: {
+                    border: { display: false },
                     grid: { display: false },
-                    ticks: { color: t.text, font: { size: 10 } },
+                    ticks: { color: t.text, maxRotation: 0, font: { family: "'Inter', sans-serif", size: 10.5 } },
                 },
                 y: {
                     beginAtZero: true,
-                    grid: { color: t.grid },
-                    ticks: { color: t.text, stepSize: 1, font: { size: 10 } },
+                    border: { display: false },
+                    grid: { color: t.grid, tickLength: 0 },
+                    ticks: { color: t.text, stepSize: 1, font: { family: "'JetBrains Mono', monospace", size: 10.5 } },
                 },
             },
         },
@@ -6554,23 +6603,25 @@ function renderTimelineChart(timeline) {
                     label: 'Aksi Interaksi',
                     data: interactions,
                     borderColor: t.cyan,
-                    backgroundColor: 'rgba(34, 211, 238, 0.12)',
+                    backgroundColor: 'rgba(56, 189, 248, 0.14)',
                     fill: true,
-                    tension: 0.35,
+                    tension: 0.38,
                     borderWidth: 2.2,
-                    pointRadius: labels.length > 50 ? 0 : 3,
-                    pointHoverRadius: 6,
+                    pointRadius: 0,
+                    pointHitRadius: 18,
+                    pointHoverRadius: 5,
                     pointBackgroundColor: t.cyan,
                 },
                 {
                     label: 'Pengunjung Unik',
                     data: users,
                     borderColor: t.accent,
-                    backgroundColor: 'rgba(43, 85, 255, 0.12)',
+                    backgroundColor: 'rgba(59, 130, 246, 0.14)',
                     fill: true,
-                    tension: 0.35,
+                    tension: 0.38,
                     borderWidth: 2,
-                    pointRadius: labels.length > 50 ? 0 : 2.5,
+                    pointRadius: 0,
+                    pointHitRadius: 18,
                     pointHoverRadius: 5,
                     pointBackgroundColor: t.accent,
                 }
@@ -6592,26 +6643,33 @@ function renderTimelineChart(timeline) {
                     borderColor: t.tooltipBorder,
                     borderWidth: 1,
                     padding: 10,
-                    cornerRadius: 8,
+                    cornerRadius: 10,
+                    usePointStyle: true,
                 }
             },
             scales: {
                 x: {
-                    grid: { color: t.grid },
+                    border: { display: false },
+                    grid: { display: false },
                     ticks: {
                         color: t.text,
-                        font: { size: 10.5 },
+                        font: { family: "'Inter', sans-serif", size: 10.5 },
                         maxRotation: 0,
                         autoSkip: true,
-                        maxTicksLimit: 12,
+                        maxTicksLimit: 7,
+                        padding: 8,
                     }
                 },
                 y: {
                     beginAtZero: true,
-                    grid: { color: t.grid },
+                    suggestedMax: 10,
+                    border: { display: false },
+                    grid: { color: t.grid, tickLength: 0 },
                     ticks: {
                         color: t.text,
-                        font: { size: 10.5 },
+                        maxTicksLimit: 5,
+                        padding: 8,
+                        font: { family: "'JetBrains Mono', monospace", size: 10.5 },
                         precision: 0,
                     }
                 }
@@ -6642,14 +6700,17 @@ function renderFeatureDonutAndTable(features, categories) {
                 datasets: [{
                     data: dataVals.length > 0 ? dataVals : [1],
                     backgroundColor: dataVals.length > 0 ? bgColors : [t.emptyDonut],
-                    borderWidth: 0,
+                    borderColor: t.donutBorder,
+                    borderWidth: 2,
+                    borderRadius: 5,
+                    spacing: 2,
                     hoverOffset: 4,
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                cutout: '72%',
+                cutout: '76%',
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -6659,7 +6720,7 @@ function renderFeatureDonutAndTable(features, categories) {
                         borderColor: t.tooltipBorder,
                         borderWidth: 1,
                         padding: 8,
-                        cornerRadius: 8,
+                        cornerRadius: 10,
                     }
                 }
             }
