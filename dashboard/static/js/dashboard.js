@@ -3809,9 +3809,22 @@ async function loadCapcutPromoSettings() {
     const totalClaims = stats.total_claims || 0;
     const isEnabled = s.enabled === '1';
     const hideAfter = s.hide_after_claim || '0';
+    const promoTitle = (s.title || 'CapCut Pro').trim() || 'CapCut Pro';
+    const promoSubtitle = s.subtitle || 'Akses Editing Pro Gratis';
+    const actionUrl = s.action_url || 'https://www.capcut.com/';
+    const chBtnText = s.channel_btn_text || '';
     const link = s.credentials || s.link || 'tidyfalconma41@capcutz.id|masuk123';
-    const btnText = s.btn_text || '🎬 KLAIM CAPCUT PRO GRATIS';
+    const btnText = s.btn_text || `🎬 KLAIM ${promoTitle.toUpperCase()} GRATIS`;
     const guide = s.guide || '';
+
+    const titleEl = document.getElementById('capcut-dash-title');
+    if (titleEl) titleEl.value = promoTitle;
+    const subtitleEl = document.getElementById('capcut-dash-subtitle');
+    if (subtitleEl) subtitleEl.value = promoSubtitle;
+    const actionUrlEl = document.getElementById('capcut-dash-action-url');
+    if (actionUrlEl) actionUrlEl.value = actionUrl;
+    const chBtnEl = document.getElementById('capcut-dash-ch-btn');
+    if (chBtnEl) chBtnEl.value = chBtnText;
 
     const dashLinkEl = document.getElementById('capcut-dash-link');
     if (dashLinkEl) dashLinkEl.value = link;
@@ -3821,6 +3834,16 @@ async function loadCapcutPromoSettings() {
 
     const dashEnabledEl = document.getElementById('capcut-dash-enabled');
     if (dashEnabledEl) dashEnabledEl.checked = isEnabled;
+
+    const quickToggleEl = document.getElementById('capcut-quick-toggle');
+    if (quickToggleEl) quickToggleEl.checked = isEnabled;
+    const quickLblEl = document.getElementById('capcut-quick-toggle-lbl');
+    if (quickLblEl) quickLblEl.textContent = isEnabled ? 'ON' : 'OFF';
+
+    const tabBtnEl = document.getElementById('btn-tab-capcut');
+    if (tabBtnEl) tabBtnEl.textContent = isEnabled ? promoTitle : `${promoTitle} (OFF)`;
+    const headingEl = document.getElementById('capcut-campaign-heading');
+    if (headingEl) headingEl.textContent = `KAMPANYE ${promoTitle.toUpperCase()} GRATIS`;
 
     const dashHideAfterEl = document.getElementById('capcut-dash-hide-after');
     if (dashHideAfterEl) dashHideAfterEl.value = hideAfter;
@@ -3832,11 +3855,11 @@ async function loadCapcutPromoSettings() {
     if (dashTotalEl) dashTotalEl.textContent = `${totalClaims} Orang`;
 
     const dashHdrBadge = document.getElementById('capcut-header-badge');
-    if (dashHdrBadge) dashHdrBadge.textContent = `👥 ${totalClaims} Member Telah Klaim`;
+    if (dashHdrBadge) dashHdrBadge.textContent = `${totalClaims} Member Telah Klaim`;
 
     const dashStatusTextEl = document.getElementById('capcut-stat-status-text');
     if (dashStatusTextEl) {
-        dashStatusTextEl.textContent = isEnabled ? '🟢 Aktif Berjalan' : '🔴 Nonaktif';
+        dashStatusTextEl.textContent = isEnabled ? 'Aktif Berjalan' : 'Nonaktif (OFF)';
         dashStatusTextEl.style.color = isEnabled ? '#34d399' : '#f87171';
     }
 
@@ -3844,6 +3867,8 @@ async function loadCapcutPromoSettings() {
     if (dashModeTextEl) {
         dashModeTextEl.textContent = hideAfter === '1' ? 'Sembunyikan Tombol' : 'Tampil Tanda Centang';
     }
+
+    window._promo2Cache = { enabled: isEnabled, title: promoTitle, channelBtn: chBtnText };
 
     const tbody = document.getElementById('capcut-recent-claims-tbody');
     if (tbody) {
@@ -3866,15 +3891,32 @@ async function loadCapcutPromoSettings() {
     }
 }
 
+async function quickToggleCapcutPromo(checked) {
+    const dashEnabledEl = document.getElementById('capcut-dash-enabled');
+    if (dashEnabledEl) dashEnabledEl.checked = !!checked;
+    const quickLblEl = document.getElementById('capcut-quick-toggle-lbl');
+    if (quickLblEl) quickLblEl.textContent = checked ? 'ON' : 'OFF';
+    updateCapcutStatPreviews();
+    await saveCapcutPromoSettings();
+}
+
 async function saveCapcutPromoSettings() {
     const linkVal = (document.getElementById('capcut-dash-link')?.value || '').trim();
+    const promoTitle = (document.getElementById('capcut-dash-title')?.value || 'CapCut Pro').trim() || 'CapCut Pro';
+    const promoSubtitle = (document.getElementById('capcut-dash-subtitle')?.value || 'Akses Editing Pro Gratis').trim();
+    const actionUrl = (document.getElementById('capcut-dash-action-url')?.value || 'https://www.capcut.com/').trim();
+    const chBtnText = (document.getElementById('capcut-dash-ch-btn')?.value || '').trim();
     const isEnabled = document.getElementById('capcut-dash-enabled') ? (document.getElementById('capcut-dash-enabled').checked ? '1' : '0') : '1';
     const hideAfter = document.getElementById('capcut-dash-hide-after')?.value || '0';
-    const btnText = (document.getElementById('capcut-dash-btn-text')?.value || '🎬 KLAIM CAPCUT PRO GRATIS').trim();
+    const btnText = (document.getElementById('capcut-dash-btn-text')?.value || `🎬 KLAIM ${promoTitle.toUpperCase()} GRATIS`).trim();
     const guide = (document.getElementById('capcut-dash-guide')?.value || '').trim();
 
     const payload = {
         enabled: isEnabled,
+        title: promoTitle,
+        subtitle: promoSubtitle,
+        action_url: actionUrl,
+        channel_btn_text: chBtnText,
         hide_after_claim: hideAfter,
         btn_text: btnText,
         link: linkVal,
@@ -3889,17 +3931,21 @@ async function saveCapcutPromoSettings() {
     });
 
     if (res && res.success) {
-        showToast('✅ Pengaturan Promo CapCut Pro berhasil disimpan!');
+        _cachedBroadcastTemplates = {};
+        showToast(`✅ Pengaturan Promo ${promoTitle} berhasil disimpan!`);
         await loadCapcutPromoSettings();
     } else {
-        showToast('❌ Gagal menyimpan pengaturan promo CapCut', 'error');
+        showToast('❌ Gagal menyimpan pengaturan promo', 'error');
     }
 }
 
 function testOpenCapcutLink() {
+    const actionUrl = document.getElementById('capcut-dash-action-url')?.value?.trim();
     const url = document.getElementById('capcut-dash-link')?.value?.trim();
     if (url && url.startsWith('http')) {
         window.open(url, '_blank');
+    } else if (actionUrl && actionUrl.startsWith('http')) {
+        window.open(actionUrl, '_blank');
     } else {
         window.open('https://www.capcut.com/', '_blank');
     }
@@ -3909,7 +3955,7 @@ function copyCapcutLink() {
     const input = document.getElementById('capcut-dash-link');
     if (input && input.value.trim()) {
         navigator.clipboard.writeText(input.value.trim());
-        showToast('🔑 Kredensial Login CapCut Pro berhasil disalin!');
+        showToast('🔑 Kredensial / Link Promo berhasil disalin!');
     } else {
         showToast('⚠️ Belum ada kredensial untuk disalin', 'warning');
     }
@@ -3919,17 +3965,27 @@ function copyCapcutDeepLink() {
     const input = document.getElementById('capcut-dash-deeplink');
     if (input) {
         navigator.clipboard.writeText(input.value.trim());
-        showToast('📋 Link Promosi CapCut Bot berhasil disalin! Siap dipasang di WA/TikTok.');
+        showToast('📋 Link Promosi @heyalkstore_bot berhasil disalin!');
     }
 }
 
 function updateCapcutStatPreviews() {
-    const isEnabled = document.getElementById('capcut-dash-enabled')?.checked;
+    const isEnabled = !!document.getElementById('capcut-dash-enabled')?.checked;
     const hideAfter = document.getElementById('capcut-dash-hide-after')?.value;
+    const promoTitle = (document.getElementById('capcut-dash-title')?.value || 'CapCut Pro').trim() || 'CapCut Pro';
+
+    const quickToggleEl = document.getElementById('capcut-quick-toggle');
+    if (quickToggleEl) quickToggleEl.checked = isEnabled;
+    const quickLblEl = document.getElementById('capcut-quick-toggle-lbl');
+    if (quickLblEl) quickLblEl.textContent = isEnabled ? 'ON' : 'OFF';
+    const headingEl = document.getElementById('capcut-campaign-heading');
+    if (headingEl) headingEl.textContent = `KAMPANYE ${promoTitle.toUpperCase()} GRATIS`;
+    const tabBtnEl = document.getElementById('btn-tab-capcut');
+    if (tabBtnEl) tabBtnEl.textContent = isEnabled ? promoTitle : `${promoTitle} (OFF)`;
 
     const dashStatusTextEl = document.getElementById('capcut-stat-status-text');
     if (dashStatusTextEl) {
-        dashStatusTextEl.textContent = isEnabled ? '🟢 Aktif Berjalan' : '🔴 Nonaktif';
+        dashStatusTextEl.textContent = isEnabled ? 'Aktif Berjalan' : 'Nonaktif (OFF)';
         dashStatusTextEl.style.color = isEnabled ? '#34d399' : '#f87171';
     }
 
@@ -4342,24 +4398,32 @@ function updateBroadcastPreview() {
     const ctaEl = document.getElementById('tg-preview-cta-buttons');
     const ctaMode = document.getElementById('broadcast-cta-mode')?.value || 'all_promos';
     if (ctaEl) {
-        if (ctaMode === 'product') {
+        const p2 = window._promo2Cache || { enabled: true, title: 'CapCut Pro', channelBtn: '' };
+        const p2Btn = p2.channelBtn || `${p2.title} Gratis`;
+        if (ctaMode === 'none') {
+            ctaEl.innerHTML = '';
+        } else if (ctaMode === 'store_only') {
+            ctaEl.innerHTML = `<div class="tg-button">🛍️ Buka Katalog Lengkap @heyalkstore_bot</div>`;
+        } else if (ctaMode === 'product') {
             const pSel = document.getElementById('broadcast-product-select');
             const pName = pSel && pSel.selectedIndex > 0 ? pSel.options[pSel.selectedIndex].text.split('—')[0].trim() : 'Produk Pilihan';
             ctaEl.innerHTML =
                 `<div class="tg-button">⚡ Beli ${escapeHtml(pName)} Sekarang</div>` +
                 `<div class="tg-inline-row"><div class="tg-button">🛍️ Lihat Katalog</div><div class="tg-button">🎁 Canva Gratis</div></div>`;
         } else if (ctaMode === 'canva') {
-            ctaEl.innerHTML = `<div class="tg-button">🎨 Klaim Canva Pro Gratis</div><div class="tg-button">🛍️ Belanja di @heyalkstore_bot</div>`;
+            ctaEl.innerHTML = `<div class="tg-button">🎨 Canva Pro Gratis</div><div class="tg-button">🛍️ Belanja di @heyalkstore_bot</div>`;
         } else if (ctaMode === 'capcut') {
-            ctaEl.innerHTML = `<div class="tg-button">🎬 Klaim CapCut Pro Gratis</div><div class="tg-button">🛍️ Belanja di @heyalkstore_bot</div>`;
+            ctaEl.innerHTML = `<div class="tg-button">${escapeHtml(p2Btn)}</div><div class="tg-button">🛍️ Belanja di @heyalkstore_bot</div>`;
         } else if (ctaMode === 'all_promos') {
-            ctaEl.innerHTML =
-                `<div class="tg-inline-row"><div class="tg-button">🎨 Canva Pro Gratis</div><div class="tg-button">🎬 CapCut Pro Gratis</div></div>` +
-                `<div class="tg-button">🛍️ Buka Katalog Lengkap @heyalkstore_bot</div>`;
+            const promoRow = p2.enabled
+                ? `<div class="tg-inline-row"><div class="tg-button">🎨 Canva Pro Gratis</div><div class="tg-button">${escapeHtml(p2Btn)}</div></div>`
+                : `<div class="tg-button">🎨 Canva Pro Gratis</div>`;
+            ctaEl.innerHTML = promoRow + `<div class="tg-button">🛍️ Buka Katalog Lengkap @heyalkstore_bot</div>`;
         } else {
-            ctaEl.innerHTML =
-                `<div class="tg-button">🛍️ Belanja Otomatis di @heyalkstore_bot</div>` +
-                `<div class="tg-inline-row"><div class="tg-button">🎨 Canva Gratis</div><div class="tg-button">🎬 CapCut Gratis</div></div>`;
+            const promoRow = p2.enabled
+                ? `<div class="tg-inline-row"><div class="tg-button">🎨 Canva Gratis</div><div class="tg-button">${escapeHtml(p2Btn)}</div></div>`
+                : `<div class="tg-button">🎨 Canva Pro Gratis</div>`;
+            ctaEl.innerHTML = `<div class="tg-button">🛍️ Belanja Otomatis di @heyalkstore_bot</div>` + promoRow;
         }
     }
 }
@@ -4491,8 +4555,8 @@ async function sendBroadcastNow() {
     const preferred_bot = document.getElementById('ch-preferred-bot')?.value || 'stock_bot';
     const btn = document.getElementById('btn-send-broadcast');
 
-    if (!message) {
-        showToast('⚠️ Tuliskan teks pesan yang ingin disiarkan!', 'error');
+    if (!message && !image_url) {
+        showToast('⚠️ Tuliskan teks pesan atau masukkan URL gambar yang ingin disiarkan!', 'error');
         return;
     }
 

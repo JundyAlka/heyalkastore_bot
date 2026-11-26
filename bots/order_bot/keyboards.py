@@ -113,9 +113,15 @@ def canva_promo_claim_keyboard(invite_url: str, already_claimed: bool = False, l
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def capcut_promo_claim_keyboard(invite_url: str = "", already_claimed: bool = False, lang: str = "en") -> InlineKeyboardMarkup:
-    """Keyboard for CapCut Pro promo claim screen with direct invite button, ignore option, and return to dashboard."""
-    btn_link = "🌐 Buka Aplikasi / Web CapCut" if lang == "id" else "🌐 Open CapCut Web / App"
+def capcut_promo_claim_keyboard(
+    invite_url: str = "",
+    already_claimed: bool = False,
+    lang: str = "en",
+    promo_title: str = "CapCut Pro",
+) -> InlineKeyboardMarkup:
+    """Keyboard for Slot-2 Promo (CapCut Pro or Custom Promo) claim screen."""
+    safe_title = (promo_title or "CapCut Pro").strip()[:28]
+    btn_link = f"🌐 Buka / Klaim {safe_title}" if lang == "id" else f"🌐 Open / Claim {safe_title}"
     btn_catalog = "🛍️ Jelajahi Produk Toko" if lang == "id" else "🛍️ Explore Store Catalog"
     btn_home = "🏠 Kembali ke Dashboard Utama" if lang == "id" else "🏠 Return to Main Dashboard"
     btn_ignore = "❌ Abaikan promo ini" if lang == "id" else "❌ Ignore this promo"

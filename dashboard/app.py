@@ -38,7 +38,9 @@ from core.channel_gate import (
     get_bot_username,
     get_broadcast_history,
     get_channel_gate_config,
+    get_promo_cta_flags,
     probe_channel_bot_health,
+    resolve_store_bot_username,
     save_channel_gate_config,
     send_rich_channel_broadcast,
 )
@@ -2272,10 +2274,26 @@ class Dashboard:
         return web.json_response(report)
 
     async def api_get_broadcast_templates(self, request):
-        store_uname = await get_bot_username(self.order_bot, "heyalkstore_bot")
+        store_uname = await resolve_store_bot_username(self.db, order_bot=self.order_bot, stock_bot=self.stock_bot)
         cfg = await get_channel_gate_config(self.db)
+        pf = await get_promo_cta_flags(self.db)
         stock_text, _ = await build_auto_stock_promo_broadcast(self.db, store_bot_username=store_uname)
-        welcome_text, _ = await build_welcome_pin_broadcast(cfg, store_bot_username=store_uname)
+        welcome_text, _ = await build_welcome_pin_broadcast(cfg, store_bot_username=store_uname, promo_flags=pf)
+
+        active_promos_lines = []
+        if pf["canva_enabled"]:
+            active_promos_lines.append("🎨 <b>Canva Pro Official Team</b> — GRATIS!")
+        if pf["capcut_enabled"]:
+            active_promos_lines.append(
+                f"🎁 <b>{html.escape(pf['capcut_title'])}</b> — GRATIS! ({html.escape(pf['capcut_subtitle'])})"
+            )
+        promo_bullets = "\n".join(f"• {x}" for x in active_promos_lines) if active_promos_lines else "• 🎁 Event Voucher &amp; Giveaway Member Channel!"
+        claim_summary_line = (
+            f"• 🎁 Klaim Gratis {' &amp; '.join(filter(None, ['Canva Pro' if pf['canva_enabled'] else '', pf['capcut_title'] if pf['capcut_enabled'] else '']))} langsung di @{html.escape(store_uname)}!\n\n"
+            if active_promos_lines
+            else f"• ⚡ Akses cepat ke @{html.escape(store_uname)}!\n\n"
+        )
+
         return web.json_response({
             "templates": {
                 "stock_live": stock_text,
@@ -2285,7 +2303,7 @@ class Dashboard:
                     "Nikmati harga termurah &amp; stok resmi bergaransi penuh:\n"
                     "• ✨ Gemini Pro / ChatGPT Plus\n"
                     "• ▶️ YouTube &amp; Spotify Premium\n"
-                    "• 🎁 Klaim Gratis Canva Pro &amp; CapCut Pro langsung di bot!\n\n"
+                    f"{claim_summary_line}"
                     "⚡ <i>Order 24/7 otomatis via QRIS &amp; DANA tanpa antri admin!</i>"
                 ),
                 "restock": (
@@ -2298,8 +2316,7 @@ class Dashboard:
                 "free_claims": (
                     f"🎁 <b>EVENT KLAIM GRATIS MEMBER CHANNEL!</b>\n\n"
                     f"Khusus kamu yang sudah bergabung di <b>{html.escape(cfg.get('channel_title') or DEFAULT_CHANNEL_TITLE)}</b>:\n"
-                    "🎨 <b>Canva Pro Official Team</b> — GRATIS!\n"
-                    "🎬 <b>CapCut Pro Premium</b> — GRATIS!\n\n"
+                    f"{promo_bullets}\n\n"
                     "👉 Tekan tombol klaim di bawah sebelum kuota batch hari ini penuh!"
                 ),
                 "info": (
@@ -2318,7 +2335,7 @@ class Dashboard:
         channel_input = (data.get("channel") or "").strip()
         pin_message = bool(data.get("pin_message", False))
         preferred_bot = (data.get("preferred_bot") or "").strip()
-        store_uname = await get_bot_username(self.order_bot, "heyalkstore_bot")
+        store_uname = await resolve_store_bot_username(self.db, order_bot=self.order_bot, stock_bot=self.stock_bot)
         stock_text, _ = await build_auto_stock_promo_broadcast(self.db, store_bot_username=store_uname)
         res = await send_rich_channel_broadcast(
             self.db,
@@ -2345,8 +2362,9 @@ class Dashboard:
         channel_input = (data.get("channel") or "").strip()
         preferred_bot = (data.get("preferred_bot") or "").strip()
         cfg = await get_channel_gate_config(self.db)
-        store_uname = await get_bot_username(self.order_bot, "heyalkstore_bot")
-        welcome_text, _ = await build_welcome_pin_broadcast(cfg, store_bot_username=store_uname)
+        pf = await get_promo_cta_flags(self.db)
+        store_uname = await resolve_store_bot_username(self.db, order_bot=self.order_bot, stock_bot=self.stock_bot)
+        welcome_text, _ = await build_welcome_pin_broadcast(cfg, store_bot_username=store_uname, promo_flags=pf)
         res = await send_rich_channel_broadcast(
             self.db,
             text=welcome_text,
@@ -2371,14 +2389,14 @@ class Dashboard:
             return web.json_response({"error": "Invalid JSON"}, status=400)
 
         message_text = (data.get("message") or "").strip()
-        if not message_text:
-            return web.json_response({"error": "Pesan siaran tidak boleh kosong"}, status=400)
+        image_url = (data.get("image_url") or "").strip()
+        if not message_text and not image_url:
+            return web.json_response({"error": "Isi pesan siaran atau URL gambar terlebih dahulu"}, status=400)
 
         channel_input = (data.get("channel") or "").strip()
         if channel_input:
             await save_channel_gate_config(self.db, {"channel": channel_input})
 
-        image_url = (data.get("image_url") or "").strip()
         cta_mode = (data.get("cta_mode") or "store").strip()
         pin_message = bool(data.get("pin_message", False))
         preferred_bot = (data.get("preferred_bot") or "").strip()
@@ -2423,12 +2441,13 @@ class Dashboard:
             await save_channel_gate_config(self.db, {"channel": channel_input})
 
         cfg = await get_channel_gate_config(self.db)
+        store_uname = await resolve_store_bot_username(self.db, order_bot=self.order_bot, stock_bot=self.stock_bot)
         test_msg = (
             f"⚡ <b>TES KONEKSI CHANNEL — {html.escape(cfg.get('channel_title') or DEFAULT_CHANNEL_TITLE)}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━\n"
             f"✅ <b>Koneksi Bot Utama &amp; Channel Berhasil!</b>\n"
             f"Siaran promo, daftar stok otomatis, dan Gate Wajib Join siap digunakan.\n\n"
-            f"🛍️ <b>Toko Resmi:</b> @heyalkstore_bot"
+            f"🛍️ <b>Toko Resmi:</b> @{html.escape(store_uname)}"
         )
         res = await send_rich_channel_broadcast(
             self.db,
@@ -3336,6 +3355,10 @@ class Dashboard:
         creds = (data.get("credentials") or data.get("link") or "").strip()
         await self.db.set_capcut_promo_settings(
             enabled=data.get("enabled"),
+            title=data.get("title"),
+            subtitle=data.get("subtitle"),
+            action_url=data.get("action_url"),
+            channel_btn_text=data.get("channel_btn_text"),
             link=creds,
             credentials=creds,
             guide=data.get("guide"),

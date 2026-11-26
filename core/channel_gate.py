@@ -356,6 +356,81 @@ async def get_bot_username(bot: Optional[Bot], default_username: str) -> str:
         return default_username
 
 
+async def resolve_store_bot_username(
+    db,
+    order_bot: Optional[Bot] = None,
+    stock_bot: Optional[Bot] = None,
+) -> str:
+    """
+    Strictly resolve the customer-facing Bot Store username (e.g. 'heyalkstore_bot').
+    Never accidentally return Bot Utama (@heyalk_bot) even if ORDER_BOT_TOKEN on server
+    was temporarily pointed to the same token as STOCK_BOT_TOKEN.
+    """
+    custom_store = ""
+    if db:
+        try:
+            custom_store = (await db.get_setting("store_bot_username", "")).strip().lstrip("@")
+        except Exception:
+            custom_store = ""
+
+    order_uname = ""
+    if order_bot:
+        order_uname = (await get_bot_username(order_bot, "")).strip().lstrip("@")
+
+    stock_uname = DEFAULT_STOCK_BOT_USERNAME
+    if stock_bot:
+        stock_uname = (await get_bot_username(stock_bot, DEFAULT_STOCK_BOT_USERNAME)).strip().lstrip("@")
+
+    if (
+        not order_uname
+        or order_uname.lower() == stock_uname.lower()
+        or order_uname.lower() == DEFAULT_STOCK_BOT_USERNAME.lower()
+    ):
+        return custom_store or DEFAULT_ORDER_BOT_USERNAME
+
+    return order_uname
+
+
+async def get_promo_cta_flags(db) -> dict[str, Any]:
+    """Read active Canva & Slot-2 (CapCut/Custom) promo toggles and channel button labels."""
+    canva_enabled = True
+    capcut_enabled = True
+    capcut_title = "CapCut Pro"
+    capcut_subtitle = "Akses Editing Pro Gratis"
+    capcut_ch_btn = ""
+
+    if db:
+        try:
+            canva_cfg = await db.get_canva_promo_settings()
+            canva_enabled = canva_cfg.get("enabled", "1") == "1"
+        except Exception:
+            pass
+        try:
+            cc_cfg = await db.get_capcut_promo_settings()
+            capcut_enabled = cc_cfg.get("enabled", "1") == "1"
+            capcut_title = (cc_cfg.get("title") or "CapCut Pro").strip() or "CapCut Pro"
+            capcut_subtitle = (cc_cfg.get("subtitle") or "Akses Editing Pro Gratis").strip()
+            capcut_ch_btn = (cc_cfg.get("channel_btn_text") or "").strip()
+        except Exception:
+            pass
+
+    if capcut_ch_btn:
+        capcut_label = capcut_ch_btn
+    elif "capcut" in capcut_title.lower():
+        capcut_label = f"🎬 {capcut_title} Gratis"
+    else:
+        capcut_label = f"🎁 {capcut_title} Gratis"
+
+    return {
+        "canva_enabled": canva_enabled,
+        "canva_label": "🎨 Canva Pro Gratis",
+        "capcut_enabled": capcut_enabled,
+        "capcut_title": capcut_title,
+        "capcut_subtitle": capcut_subtitle,
+        "capcut_label": capcut_label,
+    }
+
+
 def build_admin_deep_link(bot_username: str) -> str:
     """One-tap Telegram URL to add a bot as Channel Administrator with full needed rights."""
     uname = (bot_username or DEFAULT_ORDER_BOT_USERNAME).lstrip("@").strip()
@@ -572,6 +647,7 @@ def build_force_join_prompt(
     first_name: str = "Sobat",
     lang: str = "id",
     payload: str = "",
+    promo_flags: Optional[dict[str, Any]] = None,
 ) -> tuple[str, InlineKeyboardMarkup]:
     """Build bilingual Force-Join Gate card and inline keyboard."""
     ch_title = html.escape(cfg.get("channel_title") or DEFAULT_CHANNEL_TITLE)
@@ -579,6 +655,28 @@ def build_force_join_prompt(
     safe_name = html.escape((first_name or "Sobat").strip()[:40])
     clean_payload = re.sub(r"[^a-zA-Z0-9_-]", "", (payload or "").strip())[:36]
     verify_cb = f"fjoin:verify:{clean_payload}" if clean_payload else "fjoin:verify"
+
+    pf = promo_flags or {}
+    canva_on = pf.get("canva_enabled", True)
+    capcut_on = pf.get("capcut_enabled", True)
+    cc_title = html.escape(str(pf.get("capcut_title") or "CapCut Pro"))
+    promo_names: list[str] = []
+    if canva_on:
+        promo_names.append("Canva Pro")
+    if capcut_on:
+        promo_names.append(cc_title)
+    if lang == "en":
+        promo_bullet = (
+            f"• 🎁 Free Promo Claims (<b>{' &amp; '.join(promo_names)}</b>)\n"
+            if promo_names
+            else "• 🎁 Exclusive subscriber member perks &amp; giveaways\n"
+        )
+    else:
+        promo_bullet = (
+            f"• 🎁 Akses klaim promo gratis (<b>{' &amp; '.join(promo_names)}</b>)\n"
+            if promo_names
+            else "• 🎁 Akses voucher &amp; giveaway khusus member channel\n"
+        )
 
     if lang == "en":
         custom_note = (cfg.get("custom_note_en") or "").strip()
@@ -592,7 +690,7 @@ def build_force_join_prompt(
             f"✨ <b>Inside our channel you'll get:</b>\n"
             f"• 📦 Real-time restock alerts &amp; lowest prices\n"
             f"• 🔥 Flash sales &amp; exclusive discount vouchers\n"
-            f"• 🎁 Free Promo Claims (<b>Canva Pro &amp; CapCut Pro</b>)\n"
+            f"{promo_bullet}"
             f"{extra_block}"
             f"━━━━━━━━━━━━━━━━━━━━\n"
             f"👉 <b>2 Quick Steps to Unlock the Bot:</b>\n"
@@ -613,7 +711,7 @@ def build_force_join_prompt(
             f"✨ <b>Keuntungan gabung di channel kami:</b>\n"
             f"• 📦 Info restock produk premium &amp; stok termurah real-time\n"
             f"• 🔥 Notifikasi Flash Sale &amp; kode promo spesial\n"
-            f"• 🎁 Akses klaim promo gratis (<b>Canva Pro &amp; CapCut Pro</b>)\n"
+            f"{promo_bullet}"
             f"{extra_block}"
             f"━━━━━━━━━━━━━━━━━━━━\n"
             f"👉 <b>2 Langkah Mudah Membuka Bot:</b>\n"
@@ -783,8 +881,20 @@ async def probe_channel_bot_health(
             warnings.append(f"Bot Utama ({stock_status['username']}) belum Admin di channel — klik tombol +Admin Bot Utama.")
         if not order_status["is_admin"] and order_status["online"]:
             warnings.append(f"Bot Store ({order_status['username']}) disarankan jadi Admin agar cek Force-Join super cepat.")
+        if not cfg["invite_link"]:
+            resolved = await ensure_channel_invite_link(
+                db, cfg["channel_target"], order_bot=order_bot, stock_bot=stock_bot
+            )
+            if resolved:
+                cfg["invite_link"] = resolved
         if not chat_info["invite_link"]:
             warnings.append("Link invite channel belum tersedia. Isi manual https://t.me/+... atau beri izin 'Invite Users via Link' ke bot.")
+
+    if stock_status["online"] and order_status["online"] and stock_status["username"].lower() == order_status["username"].lower():
+        warnings.append(
+            f"Bot Utama dan Bot Store saat ini memakai token yang sama ({stock_status['username']}). "
+            "Masukkan token @heyalkstore_bot di menu Token Bot → ORDER_BOT_TOKEN agar Bot Store aktif dan Gate Wajib Join berjalan di Bot Store."
+        )
 
     return {
         "config": cfg,
@@ -804,46 +914,63 @@ def build_broadcast_cta_keyboard(
     cta_mode: str = "store",
     store_bot_username: str = DEFAULT_ORDER_BOT_USERNAME,
     product_id: Optional[int] = None,
-) -> InlineKeyboardMarkup:
+    canva_enabled: bool = True,
+    capcut_enabled: bool = True,
+    canva_label: str = "🎨 Canva Pro Gratis",
+    capcut_label: str = "🎬 CapCut Pro Gratis",
+) -> Optional[InlineKeyboardMarkup]:
     """Build deep-linked inline CTA buttons attached below channel broadcasts."""
     uname = (store_bot_username or DEFAULT_ORDER_BOT_USERNAME).lstrip("@").strip()
+    if uname.lower() == DEFAULT_STOCK_BOT_USERNAME.lower():
+        uname = DEFAULT_ORDER_BOT_USERNAME
     base_url = f"https://t.me/{uname}"
     mode = (cta_mode or "store").strip().lower()
 
+    if mode == "none":
+        return None
+
+    if mode == "store_only":
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text=f"🛍️ Buka Katalog Lengkap @{uname}", url=base_url)],
+        ])
+
+    promo_row: list[InlineKeyboardButton] = []
+    if canva_enabled:
+        promo_row.append(InlineKeyboardButton(text=canva_label[:48], url=f"{base_url}?start=canva"))
+    if capcut_enabled:
+        promo_row.append(InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut"))
+
     if mode == "product" and product_id:
+        second_row = [InlineKeyboardButton(text="🛍️ Lihat Katalog", url=base_url)]
+        if canva_enabled:
+            second_row.append(InlineKeyboardButton(text="🎁 Klaim Canva Gratis", url=f"{base_url}?start=canva"))
+        elif capcut_enabled:
+            second_row.append(InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut"))
         rows = [
             [InlineKeyboardButton(text="⚡ Beli Produk Ini Sekarang", url=f"{base_url}?start=prod_{int(product_id)}")],
-            [
-                InlineKeyboardButton(text="🛍️ Lihat Katalog", url=base_url),
-                InlineKeyboardButton(text="🎁 Klaim Canva Gratis", url=f"{base_url}?start=canva"),
-            ],
+            second_row,
         ]
     elif mode == "canva":
         rows = [
-            [InlineKeyboardButton(text="🎨 Klaim Canva Pro Gratis", url=f"{base_url}?start=canva")],
+            [InlineKeyboardButton(text=canva_label[:48], url=f"{base_url}?start=canva")],
             [InlineKeyboardButton(text=f"🛍️ Belanja di @{uname}", url=base_url)],
         ]
     elif mode == "capcut":
         rows = [
-            [InlineKeyboardButton(text="🎬 Klaim CapCut Pro Gratis", url=f"{base_url}?start=capcut")],
+            [InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut")],
             [InlineKeyboardButton(text=f"🛍️ Belanja di @{uname}", url=base_url)],
         ]
     elif mode == "all_promos":
-        rows = [
-            [
-                InlineKeyboardButton(text="🎨 Canva Pro Gratis", url=f"{base_url}?start=canva"),
-                InlineKeyboardButton(text="🎬 CapCut Pro Gratis", url=f"{base_url}?start=capcut"),
-            ],
-            [InlineKeyboardButton(text=f"🛍️ Buka Katalog Lengkap @{uname}", url=base_url)],
-        ]
+        rows = []
+        if promo_row:
+            rows.append(promo_row)
+        rows.append([InlineKeyboardButton(text=f"🛍️ Buka Katalog Lengkap @{uname}", url=base_url)])
     else:
         rows = [
             [InlineKeyboardButton(text=f"🛍️ Belanja Otomatis di @{uname}", url=base_url)],
-            [
-                InlineKeyboardButton(text="🎨 Canva Pro Gratis", url=f"{base_url}?start=canva"),
-                InlineKeyboardButton(text="🎬 CapCut Pro Gratis", url=f"{base_url}?start=capcut"),
-            ],
         ]
+        if promo_row:
+            rows.append(promo_row)
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -937,11 +1064,17 @@ async def build_auto_stock_promo_broadcast(
     else:
         lines.append("📦 <i>Stok produk sedang disinkronkan secara otomatis. Cek katalog bot untuk detail terbaru!</i>")
 
+    promo_flags = await get_promo_cta_flags(db)
+    canva_on = promo_flags["canva_enabled"]
+    capcut_on = promo_flags["capcut_enabled"]
+    capcut_title = promo_flags["capcut_title"]
+    capcut_sub = promo_flags["capcut_subtitle"]
+
     promo_lines = []
     if canva_on:
         promo_lines.append("🎨 <b>Canva Pro Gratis</b> (Official Team Invite)")
     if capcut_on:
-        promo_lines.append("🎬 <b>CapCut Pro Gratis</b> (Akses Editing Pro)")
+        promo_lines.append(f"🎁 <b>{html.escape(capcut_title)} Gratis</b> ({html.escape(capcut_sub)})")
     if promo_lines:
         lines.append("")
         lines.append("🎁 <b>PROMO GRATIS KHUSUS MEMBER CHANNEL:</b>")
@@ -952,17 +1085,39 @@ async def build_auto_stock_promo_broadcast(
         f"⚡ <i>Pembayaran QRIS Dinamis &amp; DANA Otomatis 24/7 — Langsung klik tombol di bawah!</i>",
     ])
 
-    kb = build_broadcast_cta_keyboard("all_promos" if (canva_on or capcut_on) else "store", store_bot_username)
+    kb = build_broadcast_cta_keyboard(
+        "all_promos" if (canva_on or capcut_on) else "store_only",
+        store_bot_username,
+        canva_enabled=canva_on,
+        capcut_enabled=capcut_on,
+        canva_label=promo_flags["canva_label"],
+        capcut_label=promo_flags["capcut_label"],
+    )
     return "\n".join(lines), kb
 
 
 async def build_welcome_pin_broadcast(
     cfg: dict[str, Any],
     store_bot_username: str = DEFAULT_ORDER_BOT_USERNAME,
-) -> tuple[str, InlineKeyboardMarkup]:
+    promo_flags: Optional[dict[str, Any]] = None,
+) -> tuple[str, Optional[InlineKeyboardMarkup]]:
     """Official pinned welcome guide message for Channel Stok & Promo Informasi."""
     ch_title = html.escape(cfg.get("channel_title") or DEFAULT_CHANNEL_TITLE)
     uname = (store_bot_username or DEFAULT_ORDER_BOT_USERNAME).lstrip("@").strip()
+    pf = promo_flags or {}
+    canva_on = pf.get("canva_enabled", True)
+    capcut_on = pf.get("capcut_enabled", True)
+    cc_title = html.escape(str(pf.get("capcut_title") or "CapCut Pro"))
+    active_promo_names: list[str] = []
+    if canva_on:
+        active_promo_names.append("Canva Pro")
+    if capcut_on:
+        active_promo_names.append(cc_title)
+    promo_line = (
+        f"3️⃣ <b>Klaim Promo Gratis</b> ({' &amp; '.join(active_promo_names)}) langsung dari bot.\n\n"
+        if active_promo_names
+        else "3️⃣ <b>Event Giveaway &amp; Voucher Spesial</b> langsung untuk member channel.\n\n"
+    )
     text = (
         f"📌 <b>SELAMAT DATANG DI {ch_title.upper()}</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
@@ -970,13 +1125,20 @@ async def build_welcome_pin_broadcast(
         f"✨ <b>Apa saja yang dibagikan di sini?</b>\n"
         f"1️⃣ <b>Info Restock Real-Time</b> akun AI, Streaming, VPN, &amp; Produktivitas.\n"
         f"2️⃣ <b>Flash Sale &amp; Voucher Diskon</b> khusus member channel.\n"
-        f"3️⃣ <b>Klaim Promo Gratis</b> (Canva Pro &amp; CapCut Pro) langsung dari bot.\n\n"
+        f"{promo_line}"
         f"⚡ <b>Cara Order Super Cepat 24/7:</b>\n"
         f"• Pastikan Anda tetap bergabung di channel ini agar akses bot selalu aktif.\n"
         f"• Klik tombol <b>🛍️ Buka Katalog</b> di bawah, pilih produk, bayar via QRIS/DANA/Saldo, dan akun dikirim otomatis dalam hitungan detik!\n"
         f"━━━━━━━━━━━━━━━━━━━━"
     )
-    kb = build_broadcast_cta_keyboard("all_promos", uname)
+    kb = build_broadcast_cta_keyboard(
+        "all_promos" if active_promo_names else "store_only",
+        uname,
+        canva_enabled=canva_on,
+        capcut_enabled=capcut_on,
+        canva_label=str(pf.get("canva_label") or "🎨 Canva Pro Gratis"),
+        capcut_label=str(pf.get("capcut_label") or "🎬 CapCut Pro Gratis"),
+    )
     return text, kb
 
 
@@ -1035,11 +1197,36 @@ async def send_rich_channel_broadcast(
             ),
         }
 
-    store_username = await get_bot_username(order_bot, DEFAULT_ORDER_BOT_USERNAME)
-    kb = build_broadcast_cta_keyboard(cta_mode, store_bot_username=store_username, product_id=product_id)
+    store_username = await resolve_store_bot_username(db, order_bot=order_bot, stock_bot=stock_bot)
+    promo_flags = await get_promo_cta_flags(db)
+    kb = build_broadcast_cta_keyboard(
+        cta_mode,
+        store_bot_username=store_username,
+        product_id=product_id,
+        canva_enabled=promo_flags["canva_enabled"],
+        capcut_enabled=promo_flags["capcut_enabled"],
+        canva_label=promo_flags["canva_label"],
+        capcut_label=promo_flags["capcut_label"],
+    )
 
     clean_body = (text or "").strip()
-    if wrap_header:
+    has_image = bool(photo_bytes or (image_url and image_url.strip()))
+    if not clean_body and has_image:
+        if wrap_header:
+            ch_label = html.escape((cfg.get("channel_title") or DEFAULT_CHANNEL_TITLE).upper())
+            html_msg = (
+                f"📢 <b>{ch_label}</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━\n"
+                f"🛍️ <b>Order Instan 24/7:</b> @{html.escape(store_username)}"
+            )
+            plain_msg = (
+                f"📢 {(cfg.get('channel_title') or DEFAULT_CHANNEL_TITLE).upper()}\n"
+                f"Order Instan 24/7: @{store_username}"
+            )
+        else:
+            html_msg = ""
+            plain_msg = ""
+    elif wrap_header:
         safe_body = clean_body if content_is_html else safe_telegram_html(clean_body)
         ch_label = html.escape((cfg.get("channel_title") or DEFAULT_CHANNEL_TITLE).upper())
         html_msg = (
@@ -1060,7 +1247,6 @@ async def send_rich_channel_broadcast(
         html_msg = clean_body if content_is_html else safe_telegram_html(clean_body)
         plain_msg = re.sub(r"<[^>]+>", "", clean_body)
 
-    has_image = bool(photo_bytes or (image_url and image_url.strip()))
     img_url_clean = (image_url or "").strip()
 
     sent_msg = None

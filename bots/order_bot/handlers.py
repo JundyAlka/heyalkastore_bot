@@ -21,6 +21,7 @@ from core.channel_gate import (
     ensure_channel_invite_link,
     get_bot_username,
     get_channel_gate_config,
+    get_promo_cta_flags,
     invalidate_user_verification,
     mark_user_verified_in_db,
     peek_pending_start_payload,
@@ -344,12 +345,14 @@ async def force_join_message_middleware(handler, event: Message, data):
         except Exception:
             pass
 
+    # Always verify live channel membership when user (new or returning) clicks /start or /menu
+    force_live_check = text_val.startswith("/start") or text_val.startswith("/menu")
     allowed, _, cfg = await check_channel_membership(
         uid,
         db,
         order_bot=event.bot,
         stock_bot=stock_bot,
-        bypass_cache=False,
+        bypass_cache=force_live_check,
         admin_user_id=ADMIN_USER_ID,
     )
     if allowed:
@@ -370,7 +373,10 @@ async def force_join_message_middleware(handler, event: Message, data):
     lang = await get_lang(uid)
     payload = peek_pending_start_payload(uid)
     first_name = event.from_user.first_name or event.from_user.full_name or "Sobat"
-    gate_text, gate_kb = build_force_join_prompt(cfg, first_name=first_name, lang=lang, payload=payload)
+    promo_flags = await get_promo_cta_flags(db)
+    gate_text, gate_kb = build_force_join_prompt(
+        cfg, first_name=first_name, lang=lang, payload=payload, promo_flags=promo_flags
+    )
     await event.answer(gate_text, reply_markup=gate_kb, parse_mode=ParseMode.HTML)
     return None
 
@@ -417,7 +423,10 @@ async def force_join_callback_middleware(handler, event: CallbackQuery, data):
     lang = await get_lang(uid)
     payload = peek_pending_start_payload(uid)
     first_name = event.from_user.first_name or event.from_user.full_name or "Sobat"
-    gate_text, gate_kb = build_force_join_prompt(cfg, first_name=first_name, lang=lang, payload=payload)
+    promo_flags = await get_promo_cta_flags(db)
+    gate_text, gate_kb = build_force_join_prompt(
+        cfg, first_name=first_name, lang=lang, payload=payload, promo_flags=promo_flags
+    )
     try:
         await event.answer("🔒 Silakan gabung ke Channel Store terlebih dahulu!", show_alert=False)
     except Exception:
@@ -660,29 +669,36 @@ async def render_canva_claim_view(user_id: int, user_first_name: str, lang: str 
 
 
 async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str = "en", username: str = "", bot: Optional[Bot] = None) -> tuple[str, InlineKeyboardMarkup]:
-    """Build text and keyboard for CapCut Pro claim view with account credentials delivery."""
+    """Build text and keyboard for Slot-2 Promo (CapCut Pro or Custom Promo) claim view."""
     cfg = await db.get_capcut_promo_settings()
     is_enabled = cfg.get("enabled", "1") == "1"
+    promo_title = (cfg.get("title") or "CapCut Pro").strip() or "CapCut Pro"
+    promo_title_esc = html.escape(promo_title)
+    promo_subtitle = (cfg.get("subtitle") or "Akses Editing Pro Gratis").strip()
     raw_creds = cfg.get("credentials", "").strip() or cfg.get("link", "").strip()
-    if not raw_creds or raw_creds.startswith("http"):
+    if not raw_creds:
         raw_creds = "tidyfalconma41@capcutz.id|masuk123"
+    custom_action_url = (cfg.get("action_url") or "").strip()
+    if raw_creds.startswith("http") and (not custom_action_url or custom_action_url == "https://www.capcut.com/"):
+        target_action_url = raw_creds
+    else:
+        target_action_url = custom_action_url or "https://www.capcut.com/"
     custom_guide = cfg.get("guide", "").strip()
 
     has_claimed = await db.has_user_claimed_promo(user_id, "capcut_pro")
 
     if not is_enabled:
         text = (
-            "⚠️ <b>CAPCUT PRO PROMO HAS ENDED</b>\n"
+            f"⚠️ <b>{promo_title_esc.upper()} PROMO HAS ENDED</b>\n"
             "━━━━━━━━━━━━━━━━━━━━\n"
-            "We are sorry, the free CapCut Pro promo is currently deactivated by admin.\n\n"
+            f"We are sorry, the free {promo_title_esc} promo is currently deactivated by admin.\n\n"
             "Please check our other premium digital products in the catalog!"
         ) if lang == "en" else (
-            "⚠️ <b>PROMO CAPCUT PRO SEDANG BERAKHIR</b>\n"
+            f"⚠️ <b>PROMO {promo_title_esc.upper()} SEDANG BERAKHIR</b>\n"
             "━━━━━━━━━━━━━━━━━━━━\n"
-            "Mohon maaf, jatah promosi CapCut Pro gratis untuk saat ini sedang dinonaktifkan oleh admin.\n\n"
+            f"Mohon maaf, jatah promosi {promo_title_esc} gratis untuk saat ini sedang dinonaktifkan oleh admin.\n\n"
             "Silakan cek produk premium kami lainnya di katalog!"
         )
-        from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
         b_cat = "🛍️ Open Catalog" if lang == "en" else "🛍️ Buka Katalog"
         b_main = "↩️ Main Menu" if lang == "en" else "↩️ Menu Utama"
         kb = InlineKeyboardMarkup(inline_keyboard=[
@@ -691,23 +707,26 @@ async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str
         ])
         return text, kb
 
-    # Format credentials display (supports email|password or custom text)
-    if "|" in raw_creds:
+    # Format credentials or invite link display
+    if raw_creds.startswith("http://") or raw_creds.startswith("https://"):
+        creds_title = f"🔗 <b>{promo_title_esc.upper()} ACCESS LINK:</b>" if lang == "en" else f"🔗 <b>TAUTAN AKSES {promo_title_esc.upper()}:</b>"
+        creds_display = f"{creds_title}\n👉 <a href=\"{html.escape(raw_creds)}\">{html.escape(raw_creds)}</a>"
+    elif "|" in raw_creds:
         c_parts = raw_creds.split("|", 1)
         email = c_parts[0].strip()
         pwd = c_parts[1].strip()
-        creds_title = "🔑 <b>CAPCUT PRO LOGIN DETAILS:</b>" if lang == "en" else "🔑 <b>DETAIL AKUN LOGIN CAPCUT PRO:</b>"
+        creds_title = f"🔑 <b>{promo_title_esc.upper()} LOGIN DETAILS:</b>" if lang == "en" else f"🔑 <b>DETAIL AKUN {promo_title_esc.upper()}:</b>"
         tap_copy = "<i>(tap to copy)</i>" if lang == "en" else "<i>(tap untuk salin)</i>"
         creds_display = (
             f"{creds_title}\n"
             f"📧 <b>Email:</b> <code>{html.escape(email)}</code> {tap_copy}\n"
             f"🔒 <b>Password:</b> <code>{html.escape(pwd)}</code> {tap_copy}"
         )
-    elif ":" in raw_creds and not raw_creds.startswith("http"):
+    elif ":" in raw_creds:
         c_parts = raw_creds.split(":", 1)
         email = c_parts[0].strip()
         pwd = c_parts[1].strip()
-        creds_title = "🔑 <b>CAPCUT PRO LOGIN DETAILS:</b>" if lang == "en" else "🔑 <b>DETAIL AKUN LOGIN CAPCUT PRO:</b>"
+        creds_title = f"🔑 <b>{promo_title_esc.upper()} LOGIN DETAILS:</b>" if lang == "en" else f"🔑 <b>DETAIL AKUN {promo_title_esc.upper()}:</b>"
         tap_copy = "<i>(tap to copy)</i>" if lang == "en" else "<i>(tap untuk salin)</i>"
         creds_display = (
             f"{creds_title}\n"
@@ -715,16 +734,15 @@ async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str
             f"🔒 <b>Password:</b> <code>{html.escape(pwd)}</code> {tap_copy}"
         )
     else:
-        creds_title = "🔑 <b>CAPCUT PRO CREDENTIAL DETAILS:</b>" if lang == "en" else "🔑 <b>DETAIL KREDENSIAL CAPCUT PRO:</b>"
+        creds_title = f"🔑 <b>{promo_title_esc.upper()} CREDENTIALS:</b>" if lang == "en" else f"🔑 <b>KREDENSIAL {promo_title_esc.upper()}:</b>"
         creds_display = (
             f"{creds_title}\n"
             f"👉 <code>{html.escape(raw_creds)}</code>"
         )
 
     if not has_claimed:
-        # User is claiming now!
         await db.claim_promo(user_id, "capcut_pro", extra_info="claimed_via_bot")
-        logger.info(f"User {user_id} ({user_first_name}) successfully claimed CapCut Pro promo!")
+        logger.info(f"User {user_id} ({user_first_name}) successfully claimed {promo_title} promo!")
 
         if not username:
             try:
@@ -734,7 +752,6 @@ async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str
             except Exception:
                 pass
 
-        # 1. Catat ke sistem interaksi pembeli
         from core.interaction_tracker import tracker
         asyncio.create_task(tracker.record(
             user_id=user_id,
@@ -744,9 +761,8 @@ async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str
             raw="promo:claim_capcut",
         ))
 
-        # 2. Notif instan ke bot utama admin
         asyncio.create_task(notify_admin_promo_claim(
-            promo_name="CapCut Pro Akun (Gratis)",
+            promo_name=f"{promo_title} (Gratis)",
             user_id=user_id,
             username=username or "",
             first_name=user_first_name or "",
@@ -754,62 +770,92 @@ async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str
             bot_stock=stock_bot,
         ))
 
+        is_capcut_default = "capcut" in promo_title.lower()
         if lang == "en":
-            default_guide = (
-                "📋 <b>HOW TO LOGIN IN CAPCUT APP:</b>\n"
-                "1️⃣ Open <b>CapCut</b> app on mobile (Android/iOS) or PC / Web\n"
-                "2️⃣ Select <b>Sign In</b> with <b>Email</b>\n"
-                "3️⃣ Enter the Email &amp; Password shown above\n"
-                "4️⃣ Done! Enjoy <b>CapCut Pro</b> (4K 60FPS export, no watermark &amp; all Pro effects unlocked)!"
-            )
-            guide_section = custom_guide if custom_guide else default_guide
+            if custom_guide:
+                guide_section = safe_telegram_html(custom_guide)
+            elif is_capcut_default:
+                guide_section = (
+                    "📋 <b>HOW TO LOGIN IN CAPCUT APP:</b>\n"
+                    "1️⃣ Open <b>CapCut</b> app on mobile (Android/iOS) or PC / Web\n"
+                    "2️⃣ Select <b>Sign In</b> with <b>Email</b>\n"
+                    "3️⃣ Enter the Email &amp; Password shown above\n"
+                    "4️⃣ Done! Enjoy <b>CapCut Pro</b> (4K 60FPS export, no watermark &amp; all Pro effects unlocked)!"
+                )
+            else:
+                guide_section = (
+                    f"📋 <b>HOW TO USE {promo_title_esc.upper()}:</b>\n"
+                    f"1️⃣ Copy the credentials / tap the access button below.\n"
+                    f"2️⃣ Follow the activation steps inside the app/browser.\n"
+                    f"3️⃣ Enjoy your free <b>{promo_title_esc}</b> bonus!"
+                )
 
-            text = (
-                "🎉 <b>CONGRATULATIONS! CAPCUT PRO CLAIMED</b> 🎉\n"
-                "━━━━━━━━━━━━━━━━━━━━\n"
-                f"Hello <b>{html.escape(user_first_name)}</b>, your <b>Free CapCut Pro Access</b> is now active! 🎬\n\n"
+            benefit_block = (
                 "<blockquote>✨ <b>CapCut Pro Features &amp; Benefits:</b>\n"
                 "• 🎬 Export 4K 60FPS videos without time limits\n"
                 "• ✂️ Remove Watermark &amp; CapCut ending automatically\n"
                 "• 🪄 All Pro Effects, Filters &amp; Transitions unlocked 100%\n"
                 "• 🧠 Smart AI Features (Auto-Captions, Script to Video, Background Remover)\n"
                 "• 🎵 Millions of copyright-free sound effects &amp; commercial music</blockquote>\n\n"
+            ) if is_capcut_default else (
+                f"<blockquote>✨ <b>{promo_title_esc}</b> — {html.escape(promo_subtitle)}</blockquote>\n\n"
+            )
+
+            text = (
+                f"🎉 <b>CONGRATULATIONS! {promo_title_esc.upper()} CLAIMED</b> 🎉\n"
+                "━━━━━━━━━━━━━━━━━━━━\n"
+                f"Hello <b>{html.escape(user_first_name)}</b>, your free <b>{promo_title_esc}</b> access is now active!\n\n"
+                f"{benefit_block}"
                 f"{creds_display}\n\n"
                 f"{guide_section}\n\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
-                "⚠️ <i>Note: 1x claim limit per Telegram account. This is a shared account, please do not change the password.</i>\n\n"
+                "⚠️ <i>Note: 1x claim limit per Telegram account. This is a shared promo bonus, please do not change any password.</i>\n\n"
                 "💡 <i>Our store also provides Canva Pro, Netflix, YouTube Premium &amp; ChatGPT Plus at the best prices!</i>"
             )
         else:
-            default_guide = (
-                "📋 <b>CARA LOGIN DI APLIKASI CAPCUT:</b>\n"
-                "1️⃣ Buka aplikasi <b>CapCut</b> di HP (Android/iOS) atau PC / Web\n"
-                "2️⃣ Pilih menu <b>Masuk / Sign In</b> dengan <b>Email</b>\n"
-                "3️⃣ Masukkan Email &amp; Password yang tertera di atas\n"
-                "4️⃣ Selesai! Nikmati status <b>CapCut Pro</b> (Export 4K 60FPS, no watermark &amp; semua efek Pro terbuka)!"
-            )
-            guide_section = custom_guide if custom_guide else default_guide
+            if custom_guide:
+                guide_section = safe_telegram_html(custom_guide)
+            elif is_capcut_default:
+                guide_section = (
+                    "📋 <b>CARA LOGIN DI APLIKASI CAPCUT:</b>\n"
+                    "1️⃣ Buka aplikasi <b>CapCut</b> di HP (Android/iOS) atau PC / Web\n"
+                    "2️⃣ Pilih menu <b>Masuk / Sign In</b> dengan <b>Email</b>\n"
+                    "3️⃣ Masukkan Email &amp; Password yang tertera di atas\n"
+                    "4️⃣ Selesai! Nikmati status <b>CapCut Pro</b> (Export 4K 60FPS, no watermark &amp; semua efek Pro terbuka)!"
+                )
+            else:
+                guide_section = (
+                    f"📋 <b>CARA AKTIVASI {promo_title_esc.upper()}:</b>\n"
+                    f"1️⃣ Salin kredensial atau klik tombol akses di bawah.\n"
+                    f"2️⃣ Login / ikuti instruksi di aplikasi atau web terkait.\n"
+                    f"3️⃣ Selesai! Selamat menikmati bonus gratis <b>{promo_title_esc}</b>!"
+                )
 
-            text = (
-                "🎉 <b>SELAMAT! KLAIM CAPCUT PRO BERHASIL</b> 🎉\n"
-                "━━━━━━━━━━━━━━━━━━━━\n"
-                f"Halo <b>{html.escape(user_first_name)}</b>, jatah akses <b>CapCut Pro Gratis</b> Anda telah aktif! 🎬\n\n"
+            benefit_block = (
                 "<blockquote>✨ <b>Fitur &amp; Benefit CapCut Pro:</b>\n"
                 "• 🎬 Ekspor Video 4K 60FPS tanpa batasan waktu\n"
                 "• ✂️ Hilangkan Watermark &amp; Ending CapCut otomatis\n"
                 "• 🪄 Semua Efek, Filter &amp; Transisi Pro terbuka 100%\n"
                 "• 🧠 Fitur AI Cerdas (Auto-Captions, Script to Video, Background Remover)\n"
                 "• 🎵 Jutaan Sound Effect &amp; Musik Komersial Bebas Copyright</blockquote>\n\n"
+            ) if is_capcut_default else (
+                f"<blockquote>✨ <b>{promo_title_esc}</b> — {html.escape(promo_subtitle)}</blockquote>\n\n"
+            )
+
+            text = (
+                f"🎉 <b>SELAMAT! KLAIM {promo_title_esc.upper()} BERHASIL</b> 🎉\n"
+                "━━━━━━━━━━━━━━━━━━━━\n"
+                f"Halo <b>{html.escape(user_first_name)}</b>, jatah akses <b>{promo_title_esc} Gratis</b> Anda telah aktif!\n\n"
+                f"{benefit_block}"
                 f"{creds_display}\n\n"
                 f"{guide_section}\n\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
-                "⚠️ <i>Catatan: Kuota 1x klaim per akun Telegram. Akun ini digunakan bersama, mohon tidak mengubah password agar tetap dapat digunakan.</i>\n\n"
+                "⚠️ <i>Catatan: Kuota 1x klaim per akun Telegram. Mohon tidak mengubah password agar tetap dapat digunakan.</i>\n\n"
                 "💡 <i>Toko kami juga menyediakan langganan Canva Pro, Netflix, YouTube Premium &amp; ChatGPT Plus dengan harga termurah!</i>"
             )
-        kb = capcut_promo_claim_keyboard("https://www.capcut.com/", already_claimed=False, lang=lang)
+        kb = capcut_promo_claim_keyboard(target_action_url, already_claimed=False, lang=lang, promo_title=promo_title)
         return text, kb
     else:
-        # User has already claimed before
         claim = await db.get_user_promo_claim(user_id, "capcut_pro")
         claimed_date = claim.get("claimed_at", "") if claim else ""
         if claimed_date and len(claimed_date) >= 16:
@@ -819,30 +865,43 @@ async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str
 
         if lang == "en":
             text = (
-                "✅ <b>STATUS: CAPCUT PRO ALREADY CLAIMED</b>\n"
+                f"✅ <b>STATUS: {promo_title_esc.upper()} ALREADY CLAIMED</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
-                f"Hello <b>{html.escape(user_first_name)}</b>! You have already claimed your free CapCut Pro bonus on <b>{date_display}</b>.\n\n"
+                f"Hello <b>{html.escape(user_first_name)}</b>! You have already claimed your free {promo_title_esc} bonus on <b>{date_display}</b>.\n\n"
                 "<blockquote>⚠️ <b>Terms:</b>\n"
                 "Each Telegram account is entitled to <b>1x free access</b> so all members get promo quota.</blockquote>\n\n"
                 f"{creds_display}\n\n"
-                "<i>(Use the credentials above to log in to CapCut on your phone or PC)</i>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
                 "🛍️ <i>Need other digital tools &amp; premium accounts with full warranty and instant delivery? Check our catalog:</i>"
             )
         else:
             text = (
-                "✅ <b>STATUS: CAPCUT PRO TELAH DIKLAIM</b>\n"
+                f"✅ <b>STATUS: {promo_title_esc.upper()} TELAH DIKLAIM</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
-                f"Halo <b>{html.escape(user_first_name)}</b>! Anda sudah pernah mengklaim bonus CapCut Pro gratis pada tanggal <b>{date_display}</b>.\n\n"
+                f"Halo <b>{html.escape(user_first_name)}</b>! Anda sudah pernah mengklaim bonus {promo_title_esc} gratis pada tanggal <b>{date_display}</b>.\n\n"
                 "<blockquote>⚠️ <b>Ketentuan:</b>\n"
                 "Setiap akun Telegram hanya berhak mengklaim <b>1x akses gratis</b> agar seluruh member kebagian kuota promo.</blockquote>\n\n"
                 f"{creds_display}\n\n"
-                "<i>(Gunakan kredensial di atas untuk login ke aplikasi CapCut di HP atau PC Anda)</i>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
                 "🛍️ <i>Butuh tools digital &amp; akun premium lainnya dengan garansi full dan proses instan? Yuk lihat katalog kami:</i>"
             )
-        kb = capcut_promo_claim_keyboard("https://www.capcut.com/", already_claimed=True, lang=lang)
+        kb = capcut_promo_claim_keyboard(target_action_url, already_claimed=True, lang=lang, promo_title=promo_title)
         return text, kb
+
+
+@router.message(Command("testgate"))
+async def cmd_test_gate(message: Message):
+    """Admin-only command to preview the live Force-Join Gate message on Bot Store."""
+    if not is_admin(message.from_user.id):
+        return
+    cfg = await get_channel_gate_config(db)
+    promo_flags = await get_promo_cta_flags(db)
+    lang = await get_lang(message.from_user.id)
+    first_name = message.from_user.first_name or "Sobat"
+    gate_text, gate_kb = build_force_join_prompt(
+        cfg, first_name=first_name, lang=lang, payload="", promo_flags=promo_flags
+    )
+    await message.answer(gate_text, reply_markup=gate_kb, parse_mode=ParseMode.HTML)
 
 
 # ── Command Handlers ───────────────────────────────────────

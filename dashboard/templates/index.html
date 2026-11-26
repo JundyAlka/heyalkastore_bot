@@ -15,10 +15,10 @@
             } catch (_) {}
         })();
     </script>
-    <link rel="stylesheet" href="/static/css/ui/aurora-tokens.css?v=20261126_craft_v8">
-    <link rel="stylesheet" href="/static/css/style.css?v=20261126_craft_v8">
-    <link rel="stylesheet" href="/static/css/ui/aurora-components.css?v=20261126_craft_v8">
-    <link rel="stylesheet" href="/static/css/ui/aurora-craft.css?v=20261126_craft_v8">
+    <link rel="stylesheet" href="/static/css/ui/aurora-tokens.css?v=20261126_craft_v9">
+    <link rel="stylesheet" href="/static/css/style.css?v=20261126_craft_v9">
+    <link rel="stylesheet" href="/static/css/ui/aurora-components.css?v=20261126_craft_v9">
+    <link rel="stylesheet" href="/static/css/ui/aurora-craft.css?v=20261126_craft_v9">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -1849,21 +1849,28 @@
                         </div>
                     </div>
 
-                    <!-- ═══════════════ TAB 2: CAPCUT PRO CAMPAIGN ═══════════════ -->
+                    <!-- ═══════════════ TAB 2: CAPCUT PRO / CUSTOM PROMO CAMPAIGN ═══════════════ -->
                     <div id="campaign-block-capcut" class="campaign-tab-content" style="display: none;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
                             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                                <span style="font-size: 15px; font-weight: 800; color: var(--aurora-text);">🎬 KAMPANYE CAPCUT PRO GRATIS</span>
+                                <span id="capcut-campaign-heading" style="font-size: 15px; font-weight: 800; color: var(--aurora-text);">KAMPANYE {{ (capcut_promo.title if capcut_promo and capcut_promo.title else 'CapCut Pro') | upper }} GRATIS</span>
                                 <span id="capcut-header-badge" class="badge badge-accent" style="padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;">
-                                    👥 0 Member Telah Klaim
+                                    0 Member Telah Klaim
                                 </span>
+                                <div style="display:inline-flex; align-items:center; gap:8px; background:var(--craft-well-bg); padding:4px 10px 4px 8px; border-radius:999px; border:1px solid var(--craft-well-border);">
+                                    <label class="switch" title="Aktif / Nonaktifkan Promo ini secara instan di Bot & Siaran" style="margin:0; flex-shrink:0;">
+                                        <input type="checkbox" id="capcut-quick-toggle" {% if not capcut_promo or capcut_promo.enabled != '0' %}checked{% endif %} onchange="quickToggleCapcutPromo(this.checked)">
+                                        <span class="slider"></span>
+                                    </label>
+                                    <span id="capcut-quick-toggle-lbl" style="font-size:11.5px; font-weight:700; color:var(--aurora-text); cursor:pointer;" onclick="document.getElementById('capcut-quick-toggle')?.click()">{% if not capcut_promo or capcut_promo.enabled != '0' %}ON{% else %}OFF{% endif %}</span>
+                                </div>
                             </div>
                             <button type="button" class="btn btn-accent" onclick="saveCapcutPromoSettings()" style="font-weight: 700;">
-                                💾 Simpan Pengaturan CapCut
+                                <svg class="ui-ic" aria-hidden="true"><use href="#ic-save"/></svg> Simpan Pengaturan Promo
                             </button>
                         </div>
 
-                        <!-- Mini Stat Cards for CapCut -->
+                        <!-- Mini Stat Cards for Slot-2 Promo -->
                         <div class="canva-stats-grid">
                             <div class="canva-stat-card card-pink">
                                 <div class="canva-stat-lbl"><svg class="ui-ic" aria-hidden="true"><use href="#ic-users"/></svg> Total Member Klaim</div>
@@ -1871,9 +1878,9 @@
                                 <div class="canva-stat-sub">1 Akun Telegram = 1x Klaim</div>
                             </div>
                             <div class="canva-stat-card card-green">
-                                <div class="canva-stat-lbl">Status Promo di Bot</div>
-                                <div class="canva-stat-val val-green" id="capcut-stat-status-text">🟢 Aktif Berjalan</div>
-                                <div class="canva-stat-sub">Tampil di menu utama pembeli</div>
+                                <div class="canva-stat-lbl">Status Promo di Bot &amp; Channel</div>
+                                <div class="canva-stat-val val-green" id="capcut-stat-status-text">Aktif Berjalan</div>
+                                <div class="canva-stat-sub">Bisa ON/OFF cepat kapan saja</div>
                             </div>
                             <div class="canva-stat-card card-indigo">
                                 <div class="canva-stat-lbl"><svg class="ui-ic" aria-hidden="true"><use href="#ic-radar"/></svg> Tampilan Setelah Klaim</div>
@@ -1882,36 +1889,60 @@
                             </div>
                         </div>
 
-                        <!-- Box 1: CapCut Pro Login Credentials -->
+                        <!-- Customization Block: Replace/Rename Promo Slot 2 Freely -->
+                        <div class="canva-setting-card" style="margin-bottom: 14px;">
+                            <div class="canva-settings-row" style="margin-bottom: 10px;">
+                                <div>
+                                    <label for="capcut-dash-title" class="input-label">Nama Promo (Bisa Diganti Produk Lain):</label>
+                                    <input type="text" id="capcut-dash-title" class="search-input" style="width:100%;" placeholder="Contoh: CapCut Pro / Spotify Premium / ChatGPT" value="{{ capcut_promo.title if capcut_promo and capcut_promo.title else 'CapCut Pro' }}" oninput="updateCapcutStatPreviews()">
+                                </div>
+                                <div>
+                                    <label for="capcut-dash-subtitle" class="input-label">Deskripsi Singkat Promo:</label>
+                                    <input type="text" id="capcut-dash-subtitle" class="search-input" style="width:100%;" placeholder="Akses Editing Pro Gratis / Musik Bebas Iklan" value="{{ capcut_promo.subtitle if capcut_promo and capcut_promo.subtitle else 'Akses Editing Pro Gratis' }}">
+                                </div>
+                            </div>
+                            <div class="canva-settings-row" style="margin-bottom: 0;">
+                                <div>
+                                    <label for="capcut-dash-action-url" class="input-label">Link Tombol Buka / Invite di Bot (Opsional):</label>
+                                    <input type="text" id="capcut-dash-action-url" class="search-input" style="width:100%;" placeholder="https://www.capcut.com/ atau https://..." value="{{ capcut_promo.action_url if capcut_promo and capcut_promo.action_url else 'https://www.capcut.com/' }}">
+                                </div>
+                                <div>
+                                    <label for="capcut-dash-ch-btn" class="input-label">Label Tombol di Siaran Channel (Opsional):</label>
+                                    <input type="text" id="capcut-dash-ch-btn" class="search-input" style="width:100%;" placeholder="Kosongkan untuk otomatis (mis: 🎁 Spotify Gratis)" value="{{ capcut_promo.channel_btn_text if capcut_promo and capcut_promo.channel_btn_text else '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Box 1: Promo Login Credentials OR Access Link -->
                         <div class="canva-box-pink">
                             <label class="input-label" style="font-size: 13.5px; color: var(--aurora-cyan); font-weight: 700; margin-bottom: 8px; display: block;">
-                                🔑 Kredensial Login Akun CapCut Pro (Email | Password):
+                                <svg class="ui-ic" aria-hidden="true"><use href="#ic-key"/></svg> Kredensial Login (<code>email|password</code>) ATAU Link Akses Promo (<code>https://...</code>):
                             </label>
                             <div class="canva-input-group">
-                                <input type="text" id="capcut-dash-link" class="search-input" style="flex: 1; min-width: 0; font-family: monospace; font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 8px;" placeholder="tidyfalconma41@capcutz.id|masuk123" value="{{ capcut_promo.credentials if capcut_promo and capcut_promo.credentials else (capcut_promo.link if capcut_promo and capcut_promo.link and not capcut_promo.link.startswith('http') else 'tidyfalconma41@capcutz.id|masuk123') }}">
+                                <input type="text" id="capcut-dash-link" class="search-input" style="flex: 1; min-width: 0; font-family: monospace; font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 8px;" placeholder="email@domain.com|password123 atau https://..." value="{{ capcut_promo.credentials if capcut_promo and capcut_promo.credentials else (capcut_promo.link if capcut_promo and capcut_promo.link else 'tidyfalconma41@capcutz.id|masuk123') }}">
                                 <div class="canva-btn-group">
-                                    <button type="button" class="btn btn-secondary" onclick="copyCapcutLink()" title="Salin kredensial akun ke clipboard"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Salin Kredensial</button>
-                                    <button type="button" class="btn btn-secondary" onclick="testOpenCapcutLink()" title="Buka web CapCut di browser baru">Buka Web</button>
+                                    <button type="button" class="btn btn-secondary" onclick="copyCapcutLink()" title="Salin kredensial/link ke clipboard"><svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Salin Kredensial</button>
+                                    <button type="button" class="btn btn-secondary" onclick="testOpenCapcutLink()" title="Buka link promo di browser baru">Buka Web</button>
                                 </div>
                             </div>
                             <div class="hint-text" style="margin-top: 8px; font-size: 11.5px; line-height: 1.45;">
-                                💡 <b>Petunjuk:</b> Masukkan data login akun CapCut Pro dengan format <code>email|password</code> (contoh: <code>tidyfalconma41@capcutz.id|masuk123</code>). Calon pembeli yang klaim di Telegram akan menerima email &amp; password ini dengan tombol 1-tap copy!
+                                <b>Petunjuk:</b> Mendukung format akun <code>email|password</code> maupun tautan undangan langsung <code>https://...</code>. Pembeli yang klaim di <b>@heyalkstore_bot</b> akan langsung menerima data ini.
                             </div>
                         </div>
 
                         <!-- Box 2: Promotional Link Ready to Share (Deep Link) -->
                         <div class="canva-box-blue">
                             <label class="input-label" style="font-size: 13.5px; color: #60a5fa; font-weight: 700; margin-bottom: 8px; display: block;">
-                                🚀 Tautan Promosi Siap Sebar (Direct Deep Link ke Bot):
+                                <svg class="ui-ic" aria-hidden="true"><use href="#ic-link"/></svg> Tautan Promosi Siap Sebar (Direct Deep Link ke @heyalkstore_bot):
                             </label>
                             <div class="canva-input-group">
                                 <input type="text" id="capcut-dash-deeplink" class="search-input" readonly style="flex: 1; min-width: 0; font-family: monospace; font-size: 13px; background: var(--aurora-input); color: var(--aurora-accent); border: 1px solid rgba(96, 165, 250, 0.4); padding: 10px 14px; border-radius: 8px;" value="https://t.me/heyalkstore_bot?start=capcut">
                                 <button type="button" class="btn btn-accent" onclick="copyCapcutDeepLink()" style="font-weight: 700; flex-shrink: 0; padding: 10px 16px;">
-                                    📋 Salin Link Promosi
+                                    <svg class="ui-ic" aria-hidden="true"><use href="#ic-copy"/></svg> Salin Link Promosi
                                 </button>
                             </div>
                             <div class="hint-text" style="margin-top: 8px; font-size: 11.5px; line-height: 1.45;">
-                                📢 Pasang tautan ini di <b>WhatsApp, Instagram Story, TikTok, atau Channel Telegram</b>. Calon pembeli yang klik akan langsung membuka layar klaim CapCut Pro tanpa perlu mencari menu!
+                                Pasang tautan ini di WhatsApp, Instagram Story, TikTok, atau Channel Telegram untuk langsung membuka layar klaim promo di <b>@heyalkstore_bot</b>.
                             </div>
                         </div>
 
@@ -2359,13 +2390,15 @@
                                     <input type="text" id="broadcast-image-url" class="search-input" style="width:100%;" placeholder="https://.../poster.jpg" oninput="updateBroadcastPreview()">
                                 </div>
                                 <div>
-                                    <label class="input-label">Tombol CTA Bawah Pesan</label>
+                                    <label class="input-label">Tombol CTA Bawah Pesan (Ke @heyalkstore_bot)</label>
                                     <select id="broadcast-cta-mode" class="search-input" style="width:100%;" onchange="onBroadcastCtaModeChange()">
-                                        <option value="all_promos">Canva + CapCut Gratis + Katalog</option>
-                                        <option value="store">Buka Katalog Bot Store</option>
+                                        <option value="all_promos">Promo Aktif + Katalog Bot Store</option>
+                                        <option value="store_only">Katalog Bot Store Saja (Tanpa Promo)</option>
+                                        <option value="store">Katalog Utama + Promo Aktif</option>
                                         <option value="product">Deep-Link Produk Spesifik</option>
                                         <option value="canva">Klaim Canva Pro Gratis</option>
-                                        <option value="capcut">Klaim CapCut Pro Gratis</option>
+                                        <option value="capcut">Klaim Promo 2 (CapCut / Kustom)</option>
+                                        <option value="none">Tanpa Tombol CTA</option>
                                     </select>
                                 </div>
                             </div>
@@ -4231,7 +4264,7 @@
         </div>
     </div>
 
-    <script src="/static/js/ui/aurora-theme.js?v=20261126_craft_v8"></script>
-    <script src="/static/js/dashboard.js?v=20261126_craft_v8"></script>
+    <script src="/static/js/ui/aurora-theme.js?v=20261126_craft_v9"></script>
+    <script src="/static/js/dashboard.js?v=20261126_craft_v9"></script>
 </body>
 </html>

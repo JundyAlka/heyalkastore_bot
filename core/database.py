@@ -1245,6 +1245,10 @@ class Database:
         settings = {r["key"]: r["value"] for r in rows}
         defaults = {
             "promo_capcut_enabled": "1",
+            "promo_capcut_title": "CapCut Pro",
+            "promo_capcut_subtitle": "Akses Editing Pro Gratis",
+            "promo_capcut_action_url": "https://www.capcut.com/",
+            "promo_capcut_channel_btn_text": "",
             "promo_capcut_link": "tidyfalconma41@capcutz.id|masuk123",
             "promo_capcut_credentials": "tidyfalconma41@capcutz.id|masuk123",
             "promo_capcut_guide": "",
