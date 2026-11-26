@@ -203,24 +203,17 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
     price_idr = int(math.ceil(product.our_price * usd_rate / 1000.0) * 1000) if product.our_price > 0 else 0
     idr_str = f"Rp {price_idr:,}".replace(",", ".")
 
-    stock_val = (f"{product.stock} Unit" if lang == "id" else f"{product.stock} Units") if product.stock > 0 else ("0 (Habis)" if lang == "id" else "0 (Sold Out)")
-
-    price_label = "💰 <b>Harga / Price:</b>" if lang == "id" else "💰 <b>Price:</b>"
-    stock_label = "📦 <b>Ketersediaan:</b>" if lang == "id" else "📦 <b>Stock:</b>"
-
+    info_title = "🛍️ <b>INFORMASI PRODUK</b>" if lang == "id" else "🛍️ <b>PRODUCT INFORMATION</b>"
     lines = [
         header,
+        "",
+        info_title,
         "━━━━━━━━━━━━━━━━━━━━",
-        f"{price_label} <b>{idr_str}</b> / item <code>(${product.our_price:.2f} USD)</code>",
-        f"{stock_label} <b>{stock_val}</b>",
-        "━━━━━━━━━━━━━━━━━━━━",
+        f"🔑 <b>{raw_name}</b>",
         "",
     ]
 
-    # Wholesale & generic template feature block removed per store display preference
-    # Show ONLY the product's actual specification/description + natural delivery note below.
-
-    # Detailed description bullets
+    # Detailed description as clean plain text (NOT inside blockquote)
     raw_desc = (product.description or "").strip()
     if raw_desc:
         raw_desc = re.sub(
@@ -231,7 +224,6 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
         ).strip()
         raw_desc = raw_desc.replace(" .", ".")
 
-    # If raw_desc is empty or dummy symbol, try authentic supplier terms
     if not raw_desc or raw_desc in ("⚡", "⚡️") or len(re.sub(r"[^\w\d]", "", raw_desc)) < 2:
         if product.supplier_id == "digitalcore":
             from core.digitalcore_client import PRODUCT_METADATA
@@ -257,7 +249,6 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
                 if not line_text:
                     continue
 
-                # Strip leading raw bullet symbols (- * • + >)
                 cleaned = True
                 while cleaned and line_text:
                     cleaned = False
@@ -273,7 +264,6 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
                 if lang == "en":
                     line_text = translate_description_line(line_text, lang="en")
 
-                # If line already starts with an animated tg-emoji or unicode emoji/symbol, preserve it
                 has_emoji = False
                 if line_text.startswith(("<tg-emoji", "[emoji:", "tg:")):
                     desc_bullets.append(safe_telegram_html(line_text))
@@ -281,7 +271,6 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
                 else:
                     first_char = line_text[0]
                     cat = unicodedata.category(first_char)
-                    # Unicode symbols, emoji pictographs, or math/modifier symbols
                     if cat in ("So", "Sk", "Sm") or ord(first_char) > 0x2000:
                         desc_bullets.append(safe_telegram_html(line_text))
                         has_emoji = True
@@ -290,28 +279,40 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
                     desc_bullets.append(f"• {safe_telegram_html(line_text)}")
 
             if desc_bullets:
-                spec_title = "<b>📝 Deskripsi Produk:</b>" if lang == "id" else "<b>📝 Product Description:</b>"
-                lines.append(f"<blockquote expandable>{spec_title}\n" + "\n".join(desc_bullets) + "</blockquote>")
+                lines.extend(desc_bullets)
                 lines.append("")
 
-    # Natural, non-stiff digital delivery note
+    # Price, Stock, Status & Delivery inside HTML <blockquote>
     if product.stock <= 0:
-        notify_msg = "🔔 <i>Stok lagi kosong nih — klik tombol di bawah supaya langsung dikabari pas restock!</i>" if lang == "id" else "🔔 <i>Currently out of stock — tap below to get notified as soon as it restocks!</i>"
-        lines.append(notify_msg)
+        status_txt = "🔴 <b>HABIS</b>" if lang == "id" else "🔴 <b>OUT OF STOCK</b>"
+        delivery_txt = "🔔 <b>Klik tombol di bawah untuk notif restock</b>" if lang == "id" else "🔔 <b>Tap below for restock alert</b>"
     elif is_preorder_product(product):
-        po_msg = (
-            "⏳ <i>Produk Pre-Order (PO 1–3 Hari): Pesanan diproses admin setelah pembayaran terkonfirmasi.</i>"
-            if lang == "id" else
-            "⏳ <i>Pre-Order Item (PO 1–3 Days): Processed by admin right after payment verification.</i>"
-        )
-        lines.append(po_msg)
+        status_txt = "⏳ <b>PRE-ORDER (PO 1–3 HARI)</b>" if lang == "id" else "⏳ <b>PRE-ORDER (1–3 DAYS)</b>"
+        delivery_txt = "⚡ <b>Diproses Manual oleh Admin</b>" if lang == "id" else "⚡ <b>Manual Admin Processing</b>"
     else:
-        delivered_msg = (
-            "⚡ <i>Pengiriman digital otomatis — detail akun langsung masuk ke Telegram kamu sesaat setelah pembayaran terverifikasi.</i>"
-            if lang == "id" else
-            "⚡ <i>Instant automated digital delivery — your account details arrive right here in Telegram as soon as payment is verified.</i>"
-        )
-        lines.append(delivered_msg)
+        status_txt = "✅ <b>READY STOCK</b>" if lang == "id" else "✅ <b>IN STOCK</b>"
+        delivery_txt = "⚡ <b>Pengiriman Otomatis Instan</b>" if lang == "id" else "⚡ <b>Instant Automated Delivery</b>"
+
+    price_lbl = "💰 Harga:" if lang == "id" else "💰 Price:"
+    stock_lbl = "📦 Stok:" if lang == "id" else "📦 Stock:"
+    status_lbl = "📊 Status:"
+
+    lines.append(
+        f"<blockquote>"
+        f"{price_lbl} <b>{idr_str}</b> <code>(${product.our_price:.2f})</code>\n"
+        f"{stock_lbl} <b>{product.stock}</b>\n"
+        f"{status_lbl} {status_txt}\n"
+        f"{delivery_txt}"
+        f"</blockquote>"
+    )
+    lines.append("")
+
+    qty_lbl = "🧮 Jumlah:" if lang == "id" else "🧮 Quantity:"
+    lines.extend([
+        header,
+        f"{qty_lbl} <b>1</b>",
+        f"💳 Total: <b>{idr_str}</b>",
+    ])
 
     return "\n".join(lines)
 
