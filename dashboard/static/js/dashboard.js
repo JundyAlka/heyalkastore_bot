@@ -4396,7 +4396,7 @@ function updateBroadcastPreview() {
     }
 
     const ctaEl = document.getElementById('tg-preview-cta-buttons');
-    const ctaMode = document.getElementById('broadcast-cta-mode')?.value || 'all_promos';
+    const ctaMode = document.getElementById('broadcast-cta-mode')?.value || 'none';
     if (ctaEl) {
         const p2 = window._promo2Cache || { enabled: true, title: 'CapCut Pro', channelBtn: '' };
         const p2Btn = p2.channelBtn || `${p2.title} Gratis`;
@@ -4549,9 +4549,10 @@ async function sendBroadcastNow() {
     const channel = document.getElementById('broadcast-channel-input')?.value?.trim() || '';
     const message = document.getElementById('broadcast-message-input')?.value?.trim() || '';
     const image_url = document.getElementById('broadcast-image-url')?.value?.trim() || '';
-    const cta_mode = document.getElementById('broadcast-cta-mode')?.value || 'all_promos';
+    const cta_mode = document.getElementById('broadcast-cta-mode')?.value || 'none';
     const product_id = document.getElementById('broadcast-product-select')?.value || '';
     const pin_message = !!document.getElementById('broadcast-pin-checkbox')?.checked;
+    const wrap_header = !!document.getElementById('broadcast-wrap-header-checkbox')?.checked;
     const preferred_bot = document.getElementById('ch-preferred-bot')?.value || 'stock_bot';
     const btn = document.getElementById('btn-send-broadcast');
 
@@ -4575,6 +4576,7 @@ async function sendBroadcastNow() {
             cta_mode,
             product_id: product_id || null,
             pin_message,
+            wrap_header,
             preferred_bot,
         }),
     });

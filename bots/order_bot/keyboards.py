@@ -75,8 +75,12 @@ def main_menu_keyboard(
         claim_cc_text = custom_btn_text_capcut.strip() if custom_btn_text_capcut and custom_btn_text_capcut.strip() else default_cc_txt
         keyboard_rows.append([InlineKeyboardButton(text=claim_cc_text, callback_data="promo:claim_capcut")])
 
+    fav_btn = "⭐ Produk Favorit" if lang == "id" else "⭐ Favorite Products"
     keyboard_rows.extend([
-        [InlineKeyboardButton(text=store_btn, callback_data="menu:browse")],
+        [
+            InlineKeyboardButton(text=store_btn, callback_data="menu:browse"),
+            InlineKeyboardButton(text=fav_btn, callback_data="menu:favorites"),
+        ],
         [
             InlineKeyboardButton(text=orders_btn, callback_data="menu:orders"),
             InlineKeyboardButton(text=balance_btn, callback_data="menu:balance"),
@@ -228,53 +232,18 @@ def product_detail_keyboard(product: Product, lang: str = "en", usd_rate: float 
     if product.stock > 0:
         p1 = calc_quantity_pricing(product, 1, usd_rate)
         p1_str = f"Rp {p1['total_idr']:,}".replace(",", ".")
-        b1_text = f"🛍️ Beli 1x ({p1_str})" if lang == "id" else f"🛍️ Buy 1x ({p1_str})"
-
-        row1 = [InlineKeyboardButton(text=b1_text, callback_data=f"buy:{product.id}:1")]
-
-        if product.stock >= 5:
-            p5 = calc_quantity_pricing(product, 5, usd_rate)
-            p5_str = f"Rp {p5['total_idr']:,}".replace(",", ".")
-            disc_label = f" (-{p5['discount_percent']}%)" if p5['discount_percent'] > 0 else ""
-            b5_text = f"🛍️ Beli 5x ({p5_str}){disc_label}" if lang == "id" else f"🛍️ Buy 5x ({p5_str}){disc_label}"
-            row1.append(InlineKeyboardButton(text=b5_text, callback_data=f"buy:{product.id}:5"))
-        elif product.stock >= 2:
-            p_all = calc_quantity_pricing(product, product.stock, usd_rate)
-            p_all_str = f"Rp {p_all['total_idr']:,}".replace(",", ".")
-            b_all_text = f"🛍️ Beli {product.stock}x ({p_all_str})" if lang == "id" else f"🛍️ Buy {product.stock}x ({p_all_str})"
-            row1.append(InlineKeyboardButton(text=b_all_text, callback_data=f"buy:{product.id}:{product.stock}"))
-
-        buttons.append(row1)
-
-        row2 = []
-        if product.stock >= 10:
-            p10 = calc_quantity_pricing(product, 10, usd_rate)
-            p10_str = f"Rp {p10['total_idr']:,}".replace(",", ".")
-            disc10_label = f" (-{p10['discount_percent']}%)" if p10['discount_percent'] > 0 else ""
-            b10_text = f"🛍️ Beli 10x ({p10_str}){disc10_label}" if lang == "id" else f"🛍️ Buy 10x ({p10_str}){disc10_label}"
-            row2.append(InlineKeyboardButton(text=b10_text, callback_data=f"buy:{product.id}:10"))
-
-        custom_text = "🔢 Custom Qty" if lang == "id" else "🔢 Custom Quantity"
-        row2.append(InlineKeyboardButton(text=custom_text, callback_data=f"buy_custom:{product.id}"))
-        buttons.append(row2)
-
+        buy_now_text = f"⚡ Beli Sekarang ({p1_str})" if lang == "id" else f"⚡ Buy Now ({p1_str})"
+        buttons.append([InlineKeyboardButton(text=buy_now_text, callback_data=f"buy:{product.id}:1")])
     else:
         notify_text = "🔔 Beritahu Saat Ready" if lang == "id" else "🔔 Notify Me"
-        buttons.append([
-            InlineKeyboardButton(
-                text=notify_text,
-                callback_data=f"notify:{product.id}"
-            )
-        ])
+        buttons.append([InlineKeyboardButton(text=notify_text, callback_data=f"notify:{product.id}")])
+
+    topup_text = "💳 Top Up Saldo" if lang == "id" else "💳 Top Up Balance"
+    buttons.append([InlineKeyboardButton(text=topup_text, callback_data="topup:start")])
 
     ic_back = get_button_icon("icon_menu_back")
-    ic_home = get_button_icon("icon_menu_home")
     back_lbl = f"{ic_back} " + ("Kembali ke Katalog" if lang == "id" else "Back to Catalog")
-    home_lbl = f"{ic_home} " + ("Menu Utama" if lang == "id" else "Main Menu")
-    buttons.append([
-        InlineKeyboardButton(text=back_lbl, callback_data=f"cat:{active_cat}"),
-        InlineKeyboardButton(text=home_lbl, callback_data="menu:main"),
-    ])
+    buttons.append([InlineKeyboardButton(text=back_lbl, callback_data=f"cat:{active_cat}")])
 
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 

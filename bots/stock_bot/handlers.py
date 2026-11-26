@@ -375,6 +375,36 @@ async def cmd_start(message: Message):
     )
 
 
+async def _run_sync_with_channel_dispatch(bot_inst: Optional[Bot] = None) -> dict:
+    """Run multi-supplier sync and immediately flush stock & new-product alerts to Channel Information."""
+    from core.stock_batcher import stock_batch_manager
+    from core.channel_gate import broadcast_new_products_to_channel
+
+    async def _on_stock_change(changes: list[dict]):
+        if changes:
+            stock_batch_manager.add_changes(changes)
+            await stock_batch_manager.dispatch_batch(force=True)
+
+    async def _on_new_products(new_products: list[dict]):
+        if new_products:
+            try:
+                await broadcast_new_products_to_channel(
+                    db, new_products, order_bot=order_bot, stock_bot=bot_inst
+                )
+            except Exception as np_err:
+                logger.warning(f"Manual sync new products channel broadcast error: {np_err}")
+
+    return await perform_multi_supplier_sync(
+        db,
+        digitalcore_client,
+        prime_client,
+        blaze_client=blaze_client,
+        nexvora_client=nexvora_client,
+        on_stock_change=_on_stock_change,
+        on_new_products=_on_new_products,
+    )
+
+
 @router.message(Command("sync", "sinkron"))
 async def cmd_sync(message: Message):
     """Trigger immediate synchronization with all 4 configured supplier APIs."""
@@ -385,13 +415,7 @@ async def cmd_sync(message: Message):
         "🔄 <i>Sedang sinkronisasi katalog 4 Multi-Supplier (DigitalCore, Prime Digital, Blaze OTT &amp; Nexvora)...</i>",
         parse_mode=ParseMode.HTML,
     )
-    stats = await perform_multi_supplier_sync(
-        db,
-        digitalcore_client,
-        prime_client,
-        blaze_client=blaze_client,
-        nexvora_client=nexvora_client,
-    )
+    stats = await _run_sync_with_channel_dispatch(message.bot)
     res_text = _format_sync_summary_html(stats, title="SINKRONISASI 4 MULTI-SUPPLIER BERHASIL!")
     await message.answer(res_text, parse_mode=ParseMode.HTML)
 
@@ -4090,13 +4114,7 @@ async def cb_sync_now(callback: CallbackQuery):
         parse_mode=ParseMode.HTML,
     )
     try:
-        stats = await perform_multi_supplier_sync(
-            db,
-            digitalcore_client,
-            prime_client,
-            blaze_client=blaze_client,
-            nexvora_client=nexvora_client,
-        )
+        stats = await _run_sync_with_channel_dispatch(callback.bot)
         res_text = _format_sync_summary_html(stats, title="SINKRONISASI 4 MULTI-SUPPLIER SELESAI!")
         sync_kb = InlineKeyboardMarkup(inline_keyboard=[
             [
@@ -5389,14 +5407,7 @@ async def cmd_scan_sync(message: Message):
         parse_mode=ParseMode.HTML,
     )
     try:
-        from core.sync import perform_multi_supplier_sync
-        stats = await perform_multi_supplier_sync(
-            db,
-            digitalcore_client,
-            prime_client,
-            blaze_client=blaze_client,
-            nexvora_client=nexvora_client,
-        )
+        stats = await _run_sync_with_channel_dispatch(message.bot)
         res_text = _format_sync_summary_html(stats, title="SINKRONISASI STOK 4 SUPPLIER SELESAI!")
         await status_msg.edit_text(res_text, reply_markup=back_to_admin_menu_keyboard(), parse_mode=ParseMode.HTML)
     except Exception as e:
@@ -5461,22 +5472,11 @@ async def cb_adm_cmd_sync(callback: CallbackQuery):
 
     await callback.answer("🔄 Menjalankan sinkronisasi 4 multi-supplier...", show_alert=False)
     try:
-        from core.sync import perform_multi_supplier_sync
-        stats = await perform_multi_supplier_sync(
-            db,
-            digitalcore_client,
-            prime_client,
-            blaze_client=blaze_client,
-            nexvora_client=nexvora_client,
+        stats = await _run_sync_with_channel_dispatch(callback.bot)
+        await callback.message.answer(
+            _format_sync_summary_html(stats, title="SINKRONISASI 4 SUPPLIER SELESAI"),
+            parse_mode=ParseMode.HTML,
         )
-        from core.stock_batcher import stock_batch_manager
-        # If there are pending changes, dispatch them immediately (to Store Bot per user preference)
-        bid = await stock_batch_manager.dispatch_batch(force=True)
-        if not bid:
-            await callback.message.answer(
-                _format_sync_summary_html(stats, title="SINKRONISASI 4 SUPPLIER SELESAI"),
-                parse_mode=ParseMode.HTML,
-            )
     except Exception as e:
         logger.error(f"Error in batch sync button: {e}")
         await callback.answer(f"❌ Gagal sinkron: {e}", show_alert=True)

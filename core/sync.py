@@ -45,6 +45,101 @@ async def get_or_load_last_sync_str(db: Optional[Database] = None) -> str:
     return LAST_SYNC_STRING
 
 
+def _score_product_for_page1(prod) -> int:
+    """
+    Analyze product category, AI plan keywords, and live stock to determine
+    whether it belongs on Page 1 of the catalog.
+    """
+    if not prod or not getattr(prod, "enabled", True):
+        return -200
+    stock = int(getattr(prod, "stock", 0) or 0)
+    if stock <= 0:
+        return -100
+    n = (getattr(prod, "name", "") or "").lower()
+    c = (getattr(prod, "category", "") or "").lower()
+    if "test" in n or "demo" in n:
+        return -50
+
+    # Tier 1: AI Plans & Flagship AI Tools (Gemini, ChatGPT/GPT, Claude, Lovable, Cursor, etc.)
+    ai_keywords = (
+        "gemini", "chatgpt", "chat gpt", "gpt plus", "gpt pro", "openai",
+        "claude", "lovable", "cursor", "perplexity", "midjourney",
+        "copilot", "deepseek", "kimi", "elevenlabs", "grok", "sora", "runway",
+    )
+    if any(kw in n for kw in ai_keywords) or c == "ai tools":
+        return 100
+
+    # Tier 2: High-Demand Streaming & Design
+    popular_keywords = ("canva", "capcut", "spotify", "netflix", "youtube", "adobe", "notion", "duolingo")
+    if any(kw in n for kw in popular_keywords) or c in ("streaming", "design"):
+        return 60
+
+    return 20
+
+
+async def analyze_and_promote_new_products(db: Database, new_products: list[dict]) -> list[int]:
+    """
+    Analyze newly arrived products: if high-demand (especially AI plans like Gemini/ChatGPT/Claude)
+    and in stock, automatically promote them to Page 1 (slots 1..10), displacing out-of-stock
+    or low-demand products from Page 1. Returns list of promoted product IDs.
+    """
+    if not new_products:
+        return []
+    import json
+
+    all_prods = await db.get_all_products(enabled_only=True)
+    if not all_prods:
+        return []
+
+    prod_by_id = {p.id: p for p in all_prods}
+    candidates = []
+    for item in new_products:
+        pid = item.get("id")
+        p = prod_by_id.get(pid)
+        if not p:
+            continue
+        score = _score_product_for_page1(p)
+        if score >= 60:  # In-stock AI Plan (100) or popular flagship (60)
+            candidates.append((score, p))
+
+    if not candidates:
+        return []
+
+    candidates.sort(key=lambda x: (-x[0], x[1].our_price))
+    promoted_ids = [p.id for _, p in candidates]
+
+    # Build updated Page 1 ordering:
+    # Keep existing Page 1 (top 10) items that are in-stock & high-demand,
+    # displace stock==0 or low-demand items from Page 1, and insert new AI/popular products!
+    try:
+        raw_pins = await db.get_setting("catalog_custom_pins", "[]")
+        current_pins = [int(x) for x in (json.loads(raw_pins) if raw_pins else [])]
+    except Exception:
+        current_pins = []
+
+    current_page1 = all_prods[:10]
+    keep_page1 = [
+        p.id for p in current_page1
+        if p.id not in promoted_ids and _score_product_for_page1(p) >= 60
+    ]
+    new_page1 = (promoted_ids + keep_page1)[:10]
+
+    # Preserve any remaining pins that aren't already in new_page1 (and aren't stock==0)
+    tail_pins = [
+        pid for pid in current_pins
+        if pid not in new_page1 and pid in prod_by_id and prod_by_id[pid].stock > 0
+    ]
+    updated_pins = new_page1 + tail_pins
+
+    await db.set_setting("catalog_custom_pins", json.dumps(updated_pins))
+    db.clear_products_cache()
+    logger.info(
+        f"New Product Analyzer: promoted {len(promoted_ids)} high-demand/AI product(s) "
+        f"({promoted_ids}) to Page 1, displacing empty/low-interest slots."
+    )
+    return promoted_ids
+
+
 async def perform_multi_supplier_sync(
     db: Database,
     dc_client: Optional[DigitalCoreClient] = None,
@@ -227,7 +322,14 @@ async def perform_multi_supplier_sync(
         except Exception as e:
             logger.error(f"Error calling on_restock callback: {e}")
 
-    # 8. Trigger new products callback (e.g. broadcast new product arrivals to Channel)
+    # 8. Analyze newly arrived products & auto-promote AI / high-demand products to Page 1
+    if new_products:
+        try:
+            await analyze_and_promote_new_products(db, new_products)
+        except Exception as an_err:
+            logger.warning(f"Error analyzing/promoting new products to Page 1: {an_err}")
+
+    # 9. Trigger new products callback (e.g. broadcast new product arrivals to Channel)
     if new_products and on_new_products:
         try:
             enriched_new = []

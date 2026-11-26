@@ -975,6 +975,16 @@ class Dashboard:
                 stock_batch_manager.add_changes(changes)
                 await stock_batch_manager.dispatch_batch(force=True)
 
+        async def _on_new_products_web(new_products: list[dict]):
+            if new_products and (self.stock_bot or self.order_bot):
+                try:
+                    from core.channel_gate import broadcast_new_products_to_channel
+                    await broadcast_new_products_to_channel(
+                        self.db, new_products, order_bot=self.order_bot, stock_bot=self.stock_bot
+                    )
+                except Exception as np_err:
+                    logger.warning(f"Web sync new products broadcast error: {np_err}")
+
         stats = await perform_multi_supplier_sync(
             self.db,
             self.digitalcore_client,
@@ -982,6 +992,7 @@ class Dashboard:
             blaze_client=self.blaze_client,
             nexvora_client=getattr(self, "nexvora_client", None),
             on_stock_change=_on_stock_change_web,
+            on_new_products=_on_new_products_web,
         )
 
         # Fallback balances from DB if API balance returned 0
@@ -2397,10 +2408,10 @@ class Dashboard:
         if channel_input:
             await save_channel_gate_config(self.db, {"channel": channel_input})
 
-        cta_mode = (data.get("cta_mode") or "store").strip()
+        cta_mode = (data.get("cta_mode") or "none").strip()
         pin_message = bool(data.get("pin_message", False))
         preferred_bot = (data.get("preferred_bot") or "").strip()
-        wrap_header = bool(data.get("wrap_header", True))
+        wrap_header = bool(data.get("wrap_header", False))
         content_is_html = bool(data.get("is_html", False)) or ("<b>" in message_text or "<i>" in message_text or "<code>" in message_text)
 
         product_id = None

@@ -1502,6 +1502,76 @@ async def cmd_reset_capcut_user(message: Message):
         await message.answer(f"ℹ️ User ID <code>{target_id}</code> belum pernah mengklaim atau data tidak ditemukan.", parse_mode=ParseMode.HTML)
 
 
+@router.callback_query(F.data == "menu:favorites")
+async def cb_favorites(callback: CallbackQuery):
+    """Show curated Favorite & Best-Seller Products (AI Plans & top-ordered items)."""
+    await callback.answer()
+    lang = await get_lang(callback.from_user.id)
+    all_prods = await db.get_all_products(enabled_only=True)
+    in_stock = [p for p in all_prods if p.stock > 0]
+
+    # Combine real order popularity from DB with AI/flagship priority
+    pop_counts: dict[int, int] = {}
+    try:
+        cur = await db.db.execute(
+            "SELECT product_id, COUNT(*) as cnt FROM orders WHERE product_id > 0 GROUP BY product_id"
+        )
+        for r in await cur.fetchall():
+            pop_counts[int(r["product_id"])] = int(r["cnt"])
+    except Exception:
+        pass
+
+    ai_kw = ("gemini", "chatgpt", "gpt", "claude", "lovable", "cursor", "perplexity", "deepseek", "elevenlabs")
+    pop_kw = ("canva", "capcut", "spotify", "netflix", "youtube", "notion", "adobe", "duolingo")
+
+    def fav_score(p):
+        n = (p.name or "").lower()
+        c = (p.category or "").lower()
+        orders_score = pop_counts.get(p.id, 0) * 10
+        tier = 100 if (any(k in n for k in ai_kw) or c == "ai tools") else (60 if any(k in n for k in pop_kw) else 10)
+        return (-(orders_score + tier), p.our_price)
+
+    favs = sorted(in_stock, key=fav_score)[:8]
+
+    from core.currency import get_usd_to_idr_rate
+    usd_rate = await get_usd_to_idr_rate(db)
+
+    if lang == "en":
+        lines = [
+            "⭐ <b>FAVORITE &amp; BEST-SELLING PRODUCTS</b>",
+            "━━━━━━━━━━━━━━━━━━━━",
+            "<i>Most-requested AI Plans &amp; Premium Accounts ready for instant 24/7 delivery:</i>\n",
+        ]
+    else:
+        lines = [
+            "⭐ <b>PRODUK FAVORIT &amp; TERLARIS HEYALK STORE</b>",
+            "━━━━━━━━━━━━━━━━━━━━",
+            "<i>Pilihan Akun AI Plan &amp; Produk Premium paling laris dengan pengiriman instan 24/7:</i>\n",
+        ]
+
+    import math
+    rows = []
+    for p in favs:
+        price_idr = int(math.ceil(p.our_price * usd_rate / 1000.0) * 1000) if p.our_price > 0 else 0
+        idr_str = f"Rp {price_idr:,}".replace(",", ".")
+        emoji = p.emoji or "⭐"
+        dur = f" ({p.duration})" if p.duration else ""
+        lines.append(f"• {emoji} <b>{html.escape(p.name)}{html.escape(dur)}</b> — <b>{idr_str}</b> <i>(Stok: {p.stock})</i>")
+        btn_lbl = f"{emoji} {p.name[:24]} • {idr_str}"
+        rows.append([InlineKeyboardButton(text=btn_lbl, callback_data=f"prod:{p.id}:all")])
+
+    rows.append([
+        InlineKeyboardButton(text="🛍️ Semua Katalog" if lang == "id" else "🛍️ Full Catalog", callback_data="menu:browse"),
+        InlineKeyboardButton(text="🏠 Menu Utama" if lang == "id" else "🏠 Main Menu", callback_data="menu:main"),
+    ])
+
+    kb = InlineKeyboardMarkup(inline_keyboard=rows)
+    try:
+        await callback.message.edit_text("\n".join(lines), reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        await callback.message.answer("\n".join(lines), reply_markup=kb, parse_mode=ParseMode.HTML)
+
+
 @router.callback_query(F.data == "menu:browse")
 @router.callback_query(F.data.startswith("cat:"))
 async def cb_browse(callback: CallbackQuery):

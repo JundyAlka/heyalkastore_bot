@@ -217,35 +217,8 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
         "",
     ]
 
-    # Wholesale Pricing based on our selling price with ribuan bulat
-    wholesale_label = "📊 <b>PILIHAN HARGA GROSIR (HEMAT BANYAK):</b>" if lang == "id" else "📊 <b>WHOLESALE VOLUME PRICING:</b>"
+    # Wholesale pricing removed per store display preference (clean single retail price)
     wholesale_lines = []
-    base_supp = max(0.01, product.supplier_price)
-
-    unit_lbl = "unit" if lang == "id" else "units"
-    if product.wholesale_tiers and isinstance(product.wholesale_tiers, list) and len(product.wholesale_tiers) > 0:
-        for tier in product.wholesale_tiers:
-            min_q = tier.get("minQty", 1)
-            raw_tier_p = float(tier.get("price", product.supplier_price))
-            if min_q == 1:
-                tier_usd = product.our_price
-            else:
-                ratio = min(1.0, raw_tier_p / base_supp)
-                tier_usd = round(product.our_price * ratio, 2)
-
-            tier_idr = int(math.ceil(tier_usd * usd_rate / 1000.0) * 1000)
-            tier_idr_str = f"Rp {tier_idr:,}".replace(",", ".")
-            disc_pct = int(round((1.0 - (tier_usd / max(0.01, product.our_price))) * 100))
-            disc_tag = (f" <i>(Hemat {disc_pct}%)</i>" if lang == "id" else f" <i>(Save {disc_pct}%)</i>") if disc_pct > 0 else ""
-            wholesale_lines.append(f"• <b>{min_q}+ {unit_lbl}</b> ➜ <b>{tier_idr_str}</b> <code>(${tier_usd:.2f})</code>{disc_tag}")
-    elif product.our_price > 0 and not is_preorder_product(product):
-        discounts = [(5, 0.95, 5), (10, 0.92, 8), (25, 0.88, 12)]
-        for min_q, ratio, disc_pct in discounts:
-            tier_usd = round(product.our_price * ratio, 2)
-            tier_idr = int(math.ceil(tier_usd * usd_rate / 1000.0) * 1000)
-            tier_idr_str = f"Rp {tier_idr:,}".replace(",", ".")
-            save_tag = f" <i>(Hemat {disc_pct}%)</i>" if lang == "id" else f" <i>(Save {disc_pct}%)</i>"
-            wholesale_lines.append(f"• <b>{min_q}+ {unit_lbl}</b> ➜ <b>{tier_idr_str}</b> <code>(${tier_usd:.2f})</code>{save_tag}")
 
     # Column 1: Features Blockquote with Telegram native icons ala Supplier DS
     raw_feats = product.features or []

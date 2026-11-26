@@ -2392,13 +2392,13 @@
                                 <div>
                                     <label class="input-label">Tombol CTA Bawah Pesan (Ke @heyalkstore_bot)</label>
                                     <select id="broadcast-cta-mode" class="search-input" style="width:100%;" onchange="onBroadcastCtaModeChange()">
+                                        <option value="none" selected>Murni (Tanpa Tombol CTA)</option>
                                         <option value="all_promos">Promo Aktif + Katalog Bot Store</option>
                                         <option value="store_only">Katalog Bot Store Saja (Tanpa Promo)</option>
                                         <option value="store">Katalog Utama + Promo Aktif</option>
                                         <option value="product">Deep-Link Produk Spesifik</option>
                                         <option value="canva">Klaim Canva Pro Gratis</option>
                                         <option value="capcut">Klaim Promo 2 (CapCut / Kustom)</option>
-                                        <option value="none">Tanpa Tombol CTA</option>
                                     </select>
                                 </div>
                             </div>
@@ -2415,6 +2415,17 @@
                                 <textarea id="broadcast-message-input" class="search-input" rows="8" style="width: 100%; font-size: 13px; line-height: 1.5;"
                                           placeholder="Ketik teks promo, pengumuman restok, atau klik template di atas..."
                                           oninput="updateBroadcastPreview()"></textarea>
+                            </div>
+
+                            <div class="channel-switch-row" style="margin-bottom:10px;">
+                                <div>
+                                    <div style="font-weight:600; font-size:13px;">Tambahkan Header &amp; Footer Resmi Toko</div>
+                                    <div style="font-size:11.5px; color:var(--aurora-text-muted);">Nonaktifkan agar pesan terkirim 100% murni seperti yang Anda tulis (sama dengan Bot Utama).</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="broadcast-wrap-header-checkbox" onchange="updateBroadcastPreview()">
+                                    <span class="slider"></span>
+                                </label>
                             </div>
 
                             <div class="channel-switch-row" style="margin-bottom:12px;">
