@@ -104,15 +104,15 @@ def build_customer_order_file_text(order: Order, product: Optional[Product] = No
         f"Metode Bayar    : {order.payment_method.upper()}",
         f"Status          : 🟢 SELESAI / AKTIF",
         "==========================================================",
-        "DATA AKUN / KREDENSIAL ASLI (DARI SUPPLIER):",
+        "DATA AKUN / KREDENSIAL PESANAN:",
         "==========================================================\n",
         f"{clean_creds}\n",
         "==========================================================",
     ]
 
-    # Include authentic supplier specifications if present
+    # Include authentic product specifications if present
     if clean_desc and len(clean_desc) > 3 and clean_desc not in ("⚡", "⚡️"):
-        lines.append("CATATAN & PANDUAN PENGGUNAAN (DARI SUPPLIER):")
+        lines.append("CATATAN & PANDUAN PRODUK:")
         lines.append("----------------------------------------------------------")
         lines.append(clean_desc)
         lines.append("==========================================================")
@@ -281,7 +281,7 @@ async def deliver_manual_credentials(
             )
             caption = (
                 f"📁 <b>File Detail Pesanan (#ORD-{order.id:06d})</b>\n"
-                f"Berisi data akun / kredensial asli dari supplier."
+                f"Berisi data akun / kredensial pesanan Anda."
             )
 
         try:

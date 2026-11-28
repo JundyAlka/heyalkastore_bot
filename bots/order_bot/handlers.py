@@ -183,8 +183,7 @@ async def notify_admin_pending_order(
         ]
         reply_markup = InlineKeyboardMarkup(inline_keyboard=buttons)
 
-        sent = False
-        # 1. Kirim via stock_bot (Admin Bot @heyalk_bot)
+        # Kirim HANYA via stock_bot (Bot Utama @heyalk_bot), jangan pernah kirim notif admin ke Bot Store
         if stock_bot:
             try:
                 await stock_bot.send_message(
@@ -193,23 +192,9 @@ async def notify_admin_pending_order(
                     reply_markup=reply_markup,
                     parse_mode=ParseMode.HTML,
                 )
-                sent = True
-                logger.info(f"Notif pending order {order_label} berhasil dikirim ke admin via stock_bot")
+                logger.info(f"Notif pending order {order_label} berhasil dikirim ke admin via Bot Utama")
             except Exception as e:
-                logger.warning(f"Gagal kirim notif pending order via stock_bot: {e}")
-
-        # 2. Fallback via bot_fallback (order_bot @heyalkstore_bot) jika stock_bot tidak terjangkau
-        if not sent and bot_fallback:
-            try:
-                await bot_fallback.send_message(
-                    ADMIN_USER_ID,
-                    text,
-                    reply_markup=reply_markup,
-                    parse_mode=ParseMode.HTML,
-                )
-                logger.info(f"Notif pending order {order_label} berhasil dikirim ke admin via order_bot fallback")
-            except Exception as e:
-                logger.warning(f"Gagal kirim notif pending order via order_bot fallback: {e}")
+                logger.warning(f"Gagal kirim notif pending order via Bot Utama: {e}")
     except Exception as err:
         logger.error(f"Error pada notify_admin_pending_order: {err}", exc_info=True)
 
@@ -253,21 +238,8 @@ async def notify_admin_promo_claim(
         ]
         reply_markup = InlineKeyboardMarkup(inline_keyboard=buttons)
 
-        # 1. Kirim ke Bot Utama (order_bot @heyalkstore_bot)
-        if bot_main:
-            try:
-                await bot_main.send_message(
-                    ADMIN_USER_ID,
-                    text,
-                    reply_markup=reply_markup,
-                    parse_mode=ParseMode.HTML,
-                )
-                logger.info(f"Notif klaim promo {promo_name} terkirim via bot_main ke admin {ADMIN_USER_ID}")
-            except Exception as e:
-                logger.warning(f"Gagal kirim notif klaim promo via bot_main: {e}")
-
-        # 2. Kirim juga ke Admin Bot (stock_bot @HeyalkDropshipStock_bot)
-        if bot_stock and bot_stock != bot_main:
+        # Kirim HANYA ke Bot Utama (stock_bot @heyalk_bot) milik ADMIN_USER_ID — jangan kirim ke Bot Store!
+        if bot_stock:
             try:
                 await bot_stock.send_message(
                     ADMIN_USER_ID,
@@ -275,9 +247,9 @@ async def notify_admin_promo_claim(
                     reply_markup=reply_markup,
                     parse_mode=ParseMode.HTML,
                 )
-                logger.info(f"Notif klaim promo {promo_name} terkirim via bot_stock ke admin {ADMIN_USER_ID}")
+                logger.info(f"Notif klaim promo {promo_name} terkirim via Bot Utama ke admin {ADMIN_USER_ID}")
             except Exception as e:
-                logger.warning(f"Gagal kirim notif klaim promo via bot_stock: {e}")
+                logger.warning(f"Gagal kirim notif klaim promo via Bot Utama: {e}")
     except Exception as err:
         logger.error(f"Error pada notify_admin_promo_claim: {err}", exc_info=True)
 

@@ -418,24 +418,12 @@ class OrderEngine:
                                 if detailed_keys:
                                     delivered_keys = detailed_keys
 
-                    # Nicely format credentials for buyer
-                    formatted_lines = []
-                    if delivered_keys:
-                        for k in delivered_keys:
-                            k_str = str(k).strip()
-                            if "|" in k_str and not k_str.startswith("http"):
-                                parts = k_str.split("|", 1)
-                                formatted_lines.append(f"📧 Email    : {parts[0].strip()}\n🔑 Password : {parts[1].strip()}")
-                            elif ":" in k_str and not k_str.startswith("http") and not k_str.startswith("📧"):
-                                parts = k_str.split(":", 1)
-                                formatted_lines.append(f"📧 Email    : {parts[0].strip()}\n🔑 Password : {parts[1].strip()}")
-                            else:
-                                formatted_lines.append(f"🔑 Lisensi / Akun: {k_str}")
-
-                    if formatted_lines:
-                        delivery_key = "\n\n".join(formatted_lines)
+                    # Deliver exact raw keys/credentials from supplier without adding extra warranty/status text
+                    raw_keys = [str(k).strip() for k in (delivered_keys or []) if str(k).strip()]
+                    if raw_keys:
+                        delivery_key = "\n".join(raw_keys)
                     else:
-                        delivery_key = f"Order ID Supplier: #{p_order_id or 'N/A'}\nStatus: {order_data.get('status', 'Completed')}"
+                        delivery_key = f"Order ID: #{p_order_id or 'N/A'}\nStatus: {order_data.get('status', 'Completed')}"
 
                     await self.handle_supplier_delivery("prime_digital", delivery_data=delivery_key, order_id=order.id)
                     # Refresh balance after purchase
@@ -465,20 +453,8 @@ class OrderEngine:
                         else:
                             raw_lines.append(str(it))
                     
-                    # Format credentials cleanly
-                    formatted_lines = []
-                    for line in raw_lines:
-                        l_str = line.strip()
-                        if "|" in l_str and not l_str.startswith("http"):
-                            parts = l_str.split("|", 1)
-                            formatted_lines.append(f"📧 Email    : {parts[0].strip()}\n🔑 Password : {parts[1].strip()}")
-                        elif ":" in l_str and not l_str.startswith("http") and not l_str.startswith("📧"):
-                            parts = l_str.split(":", 1)
-                            formatted_lines.append(f"📧 Email    : {parts[0].strip()}\n🔑 Password : {parts[1].strip()}")
-                        else:
-                            formatted_lines.append(f"🔑 Lisensi / Akun: {l_str}")
-
-                    delivery_key = "\n\n".join(formatted_lines) if formatted_lines else f"Order ID Blaze: #{res.get('order_id', 'N/A')}\nStatus: Delivered"
+                    raw_clean = [line.strip() for line in raw_lines if line.strip()]
+                    delivery_key = "\n".join(raw_clean) if raw_clean else f"Order ID: #{res.get('order_id', 'N/A')}\nStatus: Delivered"
                     await self.handle_supplier_delivery("blaze_ott", delivery_data=delivery_key, order_id=order.id)
                     await self.check_supplier_balance("blaze_ott", 0)
                     return {"success": True, "reason": "delivered", "data": delivery_key}
@@ -498,16 +474,8 @@ class OrderEngine:
                 )
                 if res.get("success"):
                     delivered_keys = res.get("delivered_keys") or []
-                    formatted_lines = []
-                    for k in delivered_keys:
-                        k_str = str(k).strip()
-                        if ":" in k_str and not k_str.startswith("http"):
-                            parts = k_str.split(":", 1)
-                            formatted_lines.append(f"📧 Akun / User : {parts[0].strip()}\n🔑 Password / Key : {parts[1].strip()}")
-                        else:
-                            formatted_lines.append(f"🔑 Lisensi / Akun: {k_str}")
-
-                    delivery_key = "\n\n".join(formatted_lines) if formatted_lines else f"Order Nexvora: #{res.get('order_id', 'N/A')}\nStatus: Delivered"
+                    raw_keys = [str(k).strip() for k in delivered_keys if str(k).strip()]
+                    delivery_key = "\n".join(raw_keys) if raw_keys else f"Order ID: #{res.get('order_id', 'N/A')}\nStatus: Delivered"
                     await self.handle_supplier_delivery("nexvora", delivery_data=delivery_key, order_id=order.id)
                     await self.check_supplier_balance("nexvora", 0)
                     return {"success": True, "reason": "delivered", "data": delivery_key}
@@ -732,38 +700,9 @@ class OrderEngine:
         return {"success": ok, "reason": "delivered" if ok else "failed", "data": cred_text, "message": msg}
 
     def generate_sample_credentials(self, product: Product) -> str:
-        """Generate realistic mock credentials for test / sandbox mode."""
-        cat = (product.category or "").lower() if product else ""
-        pname = (product.name or "").lower() if product else ""
-
-        if "tube" in pname or "stream" in cat:
-            return (
-                "📧 Email: user.heyalk.premium@gmail.com\n"
-                "🔑 Password: HeyAlkStore#2026!\n"
-                "🔗 Invite Link: https://youtube.com/redeem/heyalk_official_gift\n"
-                "⏳ Garansi: Aktif 3 Bulan (Full Warranty 24/7)"
-            )
-        elif "gpt" in pname or "ai" in cat or "claude" in pname:
-            return (
-                "📧 Akun: heyalk.ai.plus@gmail.com\n"
-                "🔑 Password: AiPlusSecure#2026\n"
-                "📦 Paket: ChatGPT Plus / Claude Pro Official\n"
-                "⏳ Masa Aktif: 30 Hari Penuh (Akun Privat)"
-            )
-        elif "vpn" in cat or "express" in pname or "nord" in pname:
-            return (
-                "🔑 Activation Code: HEYALK-VPN-9921-X48A-2026\n"
-                "📡 Server Protocol: WireGuard / OpenVPN High-Speed\n"
-                "📱 Device Limit: 5 Devices Simultan\n"
-                "⏳ Masa Aktif: 1 Bulan"
-            )
-        else:
-            p_id = product.id if product else 99
-            return (
-                f"🔑 License Key: HEYALK-PRO-{p_id:04d}-2026-X89K\n"
-                f"📌 Status: Lisensi Resmi Aktif\n"
-                f"⚡ Garansi: Full Warranty Aktif 24/7"
-            )
+        """Generate sandbox test credentials ONLY when test_mode is enabled (never claims fake warranty)."""
+        p_id = product.id if product else 99
+        return f"TEST-SANDBOX-KEY-{p_id:04d}-2026"
 
     async def cancel_order(self, order_id: int, reason: str = "") -> bool:
         """Cancel an order (admin action)."""

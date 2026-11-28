@@ -1180,9 +1180,6 @@ async def broadcast_promo_claim_to_channel(
     stock_bot: Optional[Bot] = None,
 ) -> dict[str, Any]:
     """Send a clean masked promo claim social-proof notification to Channel Information."""
-    if (promo_slug or "").strip().lower() == "canva":
-        return {"success": False, "skipped": True, "reason": "canva_promo_store_only"}
-
     cfg = await get_channel_gate_config(db)
     if not cfg.get("is_configured"):
         return {"success": False, "error": "channel_not_configured"}
@@ -1198,7 +1195,7 @@ async def broadcast_promo_claim_to_channel(
         f"━━━━━━━━━━━━━━━━━━━━\n"
         f"📅 <i>{html.escape(now_str)}</i>"
     )
-    cta_mode = "capcut" if promo_slug == "capcut" else "canva"
+    cta_mode = "capcut" if promo_slug == "capcut" else "store_only"
     return await send_rich_channel_broadcast(
         db,
         text=text,

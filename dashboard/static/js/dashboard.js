@@ -4955,17 +4955,12 @@ function closeManualFulfillModal() {
 
 function autoGenerateFulfillCredentials() {
     const input = document.getElementById('fulfill-credentials-input');
-    const prodName = (currentFulfillProductName || '').toLowerCase();
-
-    if (prodName.includes('tube') || prodName.includes('stream')) {
-        input.value = `📧 Email: akun.heyalk.premium@gmail.com\n🔑 Password: HeyAlk2026!#\n🔗 Invite Link: https://youtube.com/redeem/heyalk_official_gift\n⏳ Garansi: Aktif 3 Bulan (Full Warranty 24/7)`;
-    } else if (prodName.includes('gpt') || prodName.includes('ai') || prodName.includes('claude')) {
-        input.value = `📧 Akun: heyalk.ai.plus@gmail.com\n🔑 Password: AiPlusSecure#2026\n📦 Paket: ChatGPT Plus / Claude Pro Official\n⏳ Masa Aktif: 30 Hari Penuh (Akun Privat)`;
-    } else if (prodName.includes('vpn') || prodName.includes('express') || prodName.includes('nord')) {
-        input.value = `🔑 Activation Code: HEYALK-VPN-9921-X48A-2026\n📡 Protocol: WireGuard / OpenVPN High-Speed\n📱 Limit: 5 Devices Simultan\n⏳ Masa Aktif: 1 Bulan`;
-    } else {
-        input.value = `🔑 License Key: HEYALK-PRO-${String(currentFulfillOrderId).padStart(4, '0')}-2026-X89K\n📌 Status: Lisensi Resmi Aktif\n⚡ Garansi: Full Warranty Aktif 24/7`;
+    if (input) {
+        input.value = '';
+        input.placeholder = 'Tempel data akun / license key asli di sini (tanpa tambahan teks palsu)...';
+        input.focus();
     }
+    showToast('ℹ️ Silakan tempel key/akun asli langsung di kolom input.');
 }
 
 async function submitManualFulfillment() {
