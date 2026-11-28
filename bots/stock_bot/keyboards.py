@@ -407,10 +407,12 @@ def admin_product_toggle_keyboard(
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def admin_sync_interval_keyboard(current_seconds: int = 300) -> InlineKeyboardMarkup:
-    """Keyboard for selecting auto-sync interval (5m, 10m, 15m, 30m, 1h, 2h)."""
+def admin_sync_interval_keyboard(current_seconds: int = 300, per_page: int = 5) -> InlineKeyboardMarkup:
+    """Keyboard for selecting auto-sync interval (5m, 10m, 15m, 30m, 1h, 2h) and Channel stock list size (5/10)."""
     def mark(sec: int, label: str) -> str:
         return f"✅ {label}" if current_seconds == sec else label
+
+    pp = 10 if int(per_page or 5) >= 10 else 5
 
     return InlineKeyboardMarkup(inline_keyboard=[
         [
@@ -424,6 +426,16 @@ def admin_sync_interval_keyboard(current_seconds: int = 300) -> InlineKeyboardMa
         [
             InlineKeyboardButton(text=mark(3600, "⏱️ 1 Jam (60m)"), callback_data="adm:set_sync_interval:3600"),
             InlineKeyboardButton(text=mark(7200, "⏱️ 2 Jam"), callback_data="adm:set_sync_interval:7200"),
+        ],
+        [
+            InlineKeyboardButton(
+                text="✅ 5️⃣ Notif Stok: 5 / Hal" if pp == 5 else "5️⃣ Notif Stok: 5 / Hal",
+                callback_data="adm:set_stock_per_page:5",
+            ),
+            InlineKeyboardButton(
+                text="✅ 🔟 Notif Stok: 10 / Hal" if pp == 10 else "🔟 Notif Stok: 10 / Hal",
+                callback_data="adm:set_stock_per_page:10",
+            ),
         ],
         [
             InlineKeyboardButton(text="🔄 Sync Multi-Supplier Sekarang", callback_data="adm:sync_now"),

@@ -2444,6 +2444,56 @@ async def cb_store_stock_page(callback: CallbackQuery):
             logger.debug(f"Store stock pagination edit notice: {e}")
 
 
+@router.callback_query(F.data.startswith("stk_ch:"))
+async def cb_order_channel_stock_page(callback: CallbackQuery):
+    """Fallback handler if Channel stock notification was posted by Order Bot."""
+    parts = callback.data.split(":")
+    if len(parts) < 3 or parts[1] == "noop":
+        await callback.answer("Sudah di batas halaman.", show_alert=False)
+        return
+
+    batch_id = parts[1]
+    try:
+        page = max(1, int(parts[2]))
+    except ValueError:
+        page = 1
+
+    from core.stock_batcher import stock_batch_manager
+    from core.channel_gate import build_stock_batch_channel_keyboard, resolve_store_bot_username
+    from core.currency import get_usd_to_idr_rate
+
+    batch_data = await stock_batch_manager.get_batch(batch_id)
+    if not batch_data:
+        await callback.answer("⚠️ Data update stok ini sudah kadaluarsa.", show_alert=False)
+        return
+
+    usd_rate = await get_usd_to_idr_rate(db)
+    per_page = int(batch_data.get("per_page") or 5)
+    store_uname = await resolve_store_bot_username(db, order_bot=callback.bot, stock_bot=stock_bot)
+    store_text, _ = stock_batch_manager.format_store_page(
+        batch_data, page=page, per_page=per_page, usd_rate=usd_rate
+    )
+    ch_kb = build_stock_batch_channel_keyboard(
+        batch_id=batch_id,
+        items=batch_data.get("items", []),
+        store_bot_username=store_uname,
+        expanded=True,
+        page=page,
+        per_page=per_page,
+    )
+    try:
+        await callback.message.edit_text(
+            store_text,
+            reply_markup=ch_kb,
+            parse_mode=ParseMode.HTML,
+            disable_web_page_preview=True,
+        )
+    except Exception as e:
+        if "message is not modified" not in str(e).lower():
+            logger.debug(f"Order bot channel stock page edit notice: {e}")
+    await callback.answer()
+
+
 @router.callback_query(F.data.startswith("notify:"))
 async def cb_notify_restock(callback: CallbackQuery):
     """Handle customer clicking Notify Me when product is out of stock."""

@@ -3928,28 +3928,30 @@ async def cb_sync_interval_menu(callback: CallbackQuery):
     last_sync_str = await get_or_load_last_sync_str(db)
     sync_interval_sec = int(await db.get_setting("auto_sync_interval", "300"))
     sync_interval_min = max(1, sync_interval_sec // 60)
+    per_page = 10 if (await db.get_setting("channel_stock_per_page", "5")) == "10" else 5
 
     text = (
-        "⏱️ <b>PENGATURAN INTERVAL SINKRONISASI STOK</b>\n"
+        "⏱️ <b>PENGATURAN INTERVAL &amp; NOTIF STOK</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
         "✨ <b>Status Auto-Sync Background:</b>\n"
         f"• Status Saat Ini: 🟢 <b>Aktif Tiap {sync_interval_min} Menit</b>\n"
-        "• Supplier Terhubung: 🏢 DigitalCore &amp; 💎 Prime Digital AI\n"
+        f"• Tampilan Notif Stok Channel: 📊 <b>{per_page} produk / halaman</b>\n"
+        "• Supplier Terhubung: 🏢 Multi-Supplier Aktif\n"
         f"• Terakhir Sync: <code>{last_sync_str}</code>\n\n"
-        "Pilih interval pengecekan &amp; sinkronisasi otomatis stok katalog di latar belakang:\n"
-        "💡 <i>Disarankan: 15 Menit untuk menghemat resource server &amp; tetap cepat saat restock.</i>\n"
+        "Pilih interval sinkronisasi atau jumlah list notif stok (<b>5</b> / <b>10</b> per halaman):\n"
+        "💡 <i>Produk notif stok otomatis urut sesuai posisi Bot Store dari Halaman 1!</i>\n"
         "━━━━━━━━━━━━━━━━━━━━"
     )
     try:
         await callback.message.edit_text(
             text,
-            reply_markup=admin_sync_interval_keyboard(sync_interval_sec),
+            reply_markup=admin_sync_interval_keyboard(sync_interval_sec, per_page=per_page),
             parse_mode=ParseMode.HTML,
         )
     except Exception:
         await callback.message.answer(
             text,
-            reply_markup=admin_sync_interval_keyboard(sync_interval_sec),
+            reply_markup=admin_sync_interval_keyboard(sync_interval_sec, per_page=per_page),
             parse_mode=ParseMode.HTML,
         )
 
@@ -3976,25 +3978,42 @@ async def cb_set_sync_interval(callback: CallbackQuery):
     await callback.answer(f"✅ Interval auto-sync diatur ke {min_val} Menit!", show_alert=True)
 
     last_sync_str = await get_or_load_last_sync_str(db)
+    per_page = 10 if (await db.get_setting("channel_stock_per_page", "5")) == "10" else 5
     text = (
-        "⏱️ <b>PENGATURAN INTERVAL SINKRONISASI STOK</b>\n"
+        "⏱️ <b>PENGATURAN INTERVAL &amp; NOTIF STOK</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
         "✨ <b>Status Auto-Sync Background:</b>\n"
         f"• Status Saat Ini: 🟢 <b>Aktif Tiap {min_val} Menit</b>\n"
-        "• Supplier Terhubung: 🏢 DigitalCore &amp; 💎 Prime Digital AI\n"
+        f"• Tampilan Notif Stok Channel: 📊 <b>{per_page} produk / halaman</b>\n"
+        "• Supplier Terhubung: 🏢 Multi-Supplier Aktif\n"
         f"• Terakhir Sync: <code>{last_sync_str}</code>\n\n"
-        "Pilih interval pengecekan &amp; sinkronisasi otomatis stok katalog di latar belakang:\n"
-        "💡 <i>Disarankan: 15 Menit untuk menghemat resource server &amp; tetap cepat saat restock.</i>\n"
+        "Pilih interval sinkronisasi atau jumlah list notif stok (<b>5</b> / <b>10</b> per halaman):\n"
+        "💡 <i>Produk notif stok otomatis urut sesuai posisi Bot Store dari Halaman 1!</i>\n"
         "━━━━━━━━━━━━━━━━━━━━"
     )
     try:
         await callback.message.edit_text(
             text,
-            reply_markup=admin_sync_interval_keyboard(sec),
+            reply_markup=admin_sync_interval_keyboard(sec, per_page=per_page),
             parse_mode=ParseMode.HTML,
         )
     except Exception:
         pass
+
+
+@router.callback_query(F.data.startswith("adm:set_stock_per_page:"))
+async def cb_set_stock_per_page(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    try:
+        pp = 10 if int(callback.data.split(":")[2]) >= 10 else 5
+    except (IndexError, ValueError):
+        pp = 5
+
+    await db.set_setting("channel_stock_per_page", str(pp))
+    await callback.answer(f"✅ Tampilan notif stok Channel diatur ke {pp} produk / halaman!", show_alert=True)
+    await cb_sync_interval_menu(callback)
 
 
 @router.callback_query(F.data.startswith("adm:reorder_menu"))
@@ -4499,6 +4518,8 @@ async def _build_channel_hub_screen(stock_bot_inst: Bot) -> tuple[str, InlineKey
     fjoin_btn = f"🔒 Wajib Join: {'ON 🟢' if cfg.get('enabled') else 'OFF ⚪'}"
     bonus_btn = f"🎁 Promo Verify: {'ON 🟢' if cfg.get('welcome_bonus') else 'OFF ⚪'}"
     pref_btn = f"🤖 Pengirim: {'Bot Utama' if cfg.get('preferred_bot') == 'stock_bot' else 'Bot Store'}"
+    per_page = 10 if (await db.get_setting("channel_stock_per_page", "5")) == "10" else 5
+    pp_btn = f"📊 Notif Stok: {per_page} / Hal"
 
     buttons = [
         [
@@ -4520,6 +4541,10 @@ async def _build_channel_hub_screen(stock_bot_inst: Bot) -> tuple[str, InlineKey
         [
             InlineKeyboardButton(text="🏷️ Ubah Nama Channel", callback_data="bc:set_field:store_channel_title"),
             InlineKeyboardButton(text=pref_btn, callback_data="bc:toggle_pref_bot"),
+        ],
+        [
+            InlineKeyboardButton(text=pp_btn, callback_data="bc:toggle_stock_per_page"),
+            InlineKeyboardButton(text="⏱️ Interval Sync", callback_data="adm:sync_interval_menu"),
         ],
         [
             InlineKeyboardButton(text="🔗 +Admin Bot Utama (1-Klik)", url=build_admin_deep_link(stock_uname)),
@@ -4642,6 +4667,22 @@ async def cb_broadcast_prompt(callback: CallbackQuery):
     except Exception:
         await callback.message.answer(text, reply_markup=kb, parse_mode=ParseMode.HTML)
     await callback.answer()
+
+
+@router.callback_query(F.data == "bc:toggle_stock_per_page")
+async def cb_bc_toggle_stock_per_page(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("⛔ Akses khusus Administrator.", show_alert=True)
+        return
+    cur = await db.get_setting("channel_stock_per_page", "5")
+    new_pp = "10" if cur != "10" else "5"
+    await db.set_setting("channel_stock_per_page", new_pp)
+    text, kb = await _build_channel_hub_screen(callback.bot)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode=ParseMode.HTML)
+    except Exception:
+        pass
+    await callback.answer(f"📊 Notif stok Channel diatur ke {new_pp} produk / halaman!", show_alert=True)
 
 
 @router.callback_query(F.data == "bc:toggle_fjoin")
@@ -4769,7 +4810,7 @@ async def cb_bc_check_health(callback: CallbackQuery):
 async def cb_bc_auto_stock_post(callback: CallbackQuery):
     await callback.answer("📦 Menyusun & mengirim daftar stok ready ke channel...", show_alert=False)
     store_uname = await resolve_store_bot_username(db, order_bot=order_bot, stock_bot=callback.bot)
-    post_text, _ = await build_auto_stock_promo_broadcast(db, store_bot_username=store_uname)
+    post_text, post_kb = await build_auto_stock_promo_broadcast(db, store_bot_username=store_uname)
     res = await send_rich_channel_broadcast(
         db,
         text=post_text,
@@ -4779,6 +4820,7 @@ async def cb_bc_auto_stock_post(callback: CallbackQuery):
         pin_message=False,
         wrap_header=False,
         content_is_html=True,
+        reply_markup_override=post_kb,
     )
     if res.get("success"):
         await callback.message.answer(
@@ -5593,6 +5635,56 @@ async def cb_channel_quick_order_toggle(callback: CallbackQuery):
     except Exception as e:
         logger.debug(f"Channel quick order markup toggle failed: {e}")
     await callback.answer("Pilih nomor 1–5 untuk langsung membuka produk di Bot Store!" if expanded else "")
+
+
+@router.callback_query(F.data.startswith("stk_ch:"))
+async def cb_channel_stock_page(callback: CallbackQuery):
+    """Handle ◀️ / ▶️ pagination on Channel Information stock notification posts."""
+    parts = callback.data.split(":")
+    if len(parts) < 3 or parts[1] == "noop":
+        await callback.answer("Sudah di batas halaman.", show_alert=False)
+        return
+
+    batch_id = parts[1]
+    try:
+        page = max(1, int(parts[2]))
+    except ValueError:
+        page = 1
+
+    from core.stock_batcher import stock_batch_manager
+    from core.channel_gate import build_stock_batch_channel_keyboard, resolve_store_bot_username
+    from core.currency import get_usd_to_idr_rate
+
+    batch_data = await stock_batch_manager.get_batch(batch_id)
+    if not batch_data:
+        await callback.answer("⚠️ Data update stok ini sudah kadaluarsa.", show_alert=False)
+        return
+
+    usd_rate = await get_usd_to_idr_rate(db)
+    per_page = int(batch_data.get("per_page") or 5)
+    store_uname = await resolve_store_bot_username(db, order_bot=order_bot, stock_bot=callback.bot)
+    store_text, _ = stock_batch_manager.format_store_page(
+        batch_data, page=page, per_page=per_page, usd_rate=usd_rate
+    )
+    ch_kb = build_stock_batch_channel_keyboard(
+        batch_id=batch_id,
+        items=batch_data.get("items", []),
+        store_bot_username=store_uname,
+        expanded=True,
+        page=page,
+        per_page=per_page,
+    )
+    try:
+        await callback.message.edit_text(
+            store_text,
+            reply_markup=ch_kb,
+            parse_mode=ParseMode.HTML,
+            disable_web_page_preview=True,
+        )
+    except Exception as e:
+        if "message is not modified" not in str(e).lower():
+            logger.debug(f"Channel stock page edit notice: {e}")
+    await callback.answer()
 
 
 @router.callback_query(F.data.startswith("stk_pg:"))

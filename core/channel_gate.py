@@ -965,31 +965,48 @@ def build_stock_batch_channel_keyboard(
     store_bot_username: str = DEFAULT_ORDER_BOT_USERNAME,
     canva_enabled: bool = True,
     expanded: bool = True,
+    page: int = 1,
+    per_page: int = 5,
 ) -> InlineKeyboardMarkup:
     """
-    Build 1-click channel keyboard for 5-product stock notifications:
-    - Row 1: [ 1 ] [ 2 ] [ 3 ] [ 4 ] [ 5 ] (direct deep links opening each product in Bot Store)
-    - Row 2: [ 🛍️ Buka Katalog Lengkap ]
-    No repeated Canva promo clutter on stock notifications.
+    Build 1-click channel keyboard for 5- or 10-product paginated stock notifications:
+    - Number rows: [ 1 ]..[ 5 ] (or 2 rows of 5 when per_page=10)
+    - Bottom nav row: [ ◀️ ] [ 🛍️ Buka Katalog (page/total) ] [ ▶️ ]
     """
+    import math
+
     uname = (store_bot_username or DEFAULT_ORDER_BOT_USERNAME).lstrip("@").strip()
     if uname.lower() == DEFAULT_STOCK_BOT_USERNAME.lower():
         uname = DEFAULT_ORDER_BOT_USERNAME
     base_url = f"https://t.me/{uname}"
 
+    per_page = 10 if int(per_page or 5) >= 10 else 5
+    total_pages = max(1, math.ceil(len(items) / per_page)) if items else 1
+    page = max(1, min(int(page or 1), total_pages))
+    start_idx = (page - 1) * per_page
+    page_items = items[start_idx:start_idx + per_page] if items else []
+
     rows: list[list[InlineKeyboardButton]] = []
-    if items:
-        num_row: list[InlineKeyboardButton] = []
-        for idx, it in enumerate(items[:5], start=1):
+    if page_items:
+        num_btns: list[InlineKeyboardButton] = []
+        for idx, it in enumerate(page_items, start=1):
             pid = it.get("product_id") or it.get("id")
             if pid:
-                num_row.append(
+                num_btns.append(
                     InlineKeyboardButton(text=str(idx), url=f"{base_url}?start=prod_{int(pid)}")
                 )
-        if num_row:
-            rows.append(num_row)
+        for i in range(0, len(num_btns), 5):
+            rows.append(num_btns[i:i + 5])
 
-    rows.append([InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)])
+    prev_cb = f"stk_ch:{batch_id}:{page - 1}" if page > 1 else "stk_ch:noop:0"
+    next_cb = f"stk_ch:{batch_id}:{page + 1}" if page < total_pages else "stk_ch:noop:0"
+    cat_label = f"🛍️ Buka Katalog ({page}/{total_pages})" if total_pages > 1 else "🛍️ Buka Katalog Lengkap"
+
+    rows.append([
+        InlineKeyboardButton(text="◀️", callback_data=prev_cb),
+        InlineKeyboardButton(text=cat_label, url=base_url),
+        InlineKeyboardButton(text="▶️", callback_data=next_cb),
+    ])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -1060,13 +1077,17 @@ async def build_auto_stock_promo_broadcast(
     canva_on = canva_cfg.get("enabled", "1") == "1"
     capcut_on = capcut_cfg.get("enabled", "1") == "1"
 
+    per_page = 10 if (await db.get_setting("channel_stock_per_page", "5")) == "10" else 5
     now_str = get_wib_now().strftime("%d/%m/%Y • %H:%M WIB")
+    import math
+    total_pages = max(1, math.ceil(len(ready_prods) / per_page)) if ready_prods else 1
+    hdr_suffix = f" (Hal 1/{total_pages})" if total_pages > 1 else ""
     lines = [
-        "📦 <b>UPDATE STOK READY HEYALK STORE</b>",
+        f"📦 <b>UPDATE STOK READY HEYALK STORE{hdr_suffix}</b>",
         "",
     ]
 
-    top_prods = ready_prods[:5]
+    top_prods = ready_prods[:per_page]
     if top_prods:
         item_blocks = []
         for idx, p in enumerate(top_prods, start=1):
@@ -1087,16 +1108,31 @@ async def build_auto_stock_promo_broadcast(
     capcut_on = promo_flags["capcut_enabled"]
 
     lines.append("")
-    lines.append(f"👇 <i>Klik angka 1–{len(top_prods) or 5} di bawah untuk order cepat • {html.escape(now_str)}</i>")
+    lines.append(f"👇 <i>Klik angka 1–{len(top_prods) or per_page} di bawah untuk order cepat • {html.escape(now_str)}</i>")
 
-    batch_items = [{"product_id": p.id, "name": p.name} for p in top_prods]
+    batch_items = [
+        {
+            "product_id": p.id,
+            "name": p.name,
+            "our_price": float(p.our_price or 0.0),
+            "initial_stock": int(p.stock),
+            "current_stock": int(p.stock),
+            "diff": 0,
+        }
+        for p in ready_prods
+    ]
     if batch_items:
         import json
         batch_id = f"auto_{int(get_wib_now().timestamp())}"
         try:
             await db.set_setting(
                 f"stk_batch_{batch_id}",
-                json.dumps({"batch_id": batch_id, "items": batch_items}),
+                json.dumps({
+                    "batch_id": batch_id,
+                    "per_page": per_page,
+                    "end_time": now_str,
+                    "items": batch_items,
+                }),
             )
         except Exception:
             pass
@@ -1106,6 +1142,8 @@ async def build_auto_stock_promo_broadcast(
             store_bot_username=store_bot_username,
             canva_enabled=canva_on,
             expanded=True,
+            page=1,
+            per_page=per_page,
         )
     else:
         kb = build_broadcast_cta_keyboard(
@@ -1291,6 +1329,7 @@ async def send_rich_channel_broadcast(
     preferred_bot: str = "",
     wrap_header: bool = True,
     content_is_html: bool = False,
+    reply_markup_override: Optional[InlineKeyboardMarkup] = None,
 ) -> dict[str, Any]:
     """
     Send a formatted announcement (text or photo + caption + CTA buttons + optional pin)
@@ -1334,7 +1373,7 @@ async def send_rich_channel_broadcast(
 
     store_username = await resolve_store_bot_username(db, order_bot=order_bot, stock_bot=stock_bot)
     promo_flags = await get_promo_cta_flags(db)
-    kb = build_broadcast_cta_keyboard(
+    kb = reply_markup_override or build_broadcast_cta_keyboard(
         cta_mode,
         store_bot_username=store_username,
         product_id=product_id,

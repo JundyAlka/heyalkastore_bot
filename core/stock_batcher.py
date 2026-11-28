@@ -224,8 +224,16 @@ class StockBatchManager:
             self.pending_items.clear()
             return None
 
-        # Cap each notification to maximum 5 products (top 5 updated starting from Page 1)
-        batch_items = active_items[:5]
+        per_page = 5
+        if self.db:
+            try:
+                pp_val = await self.db.get_setting("channel_stock_per_page", "5")
+                per_page = 10 if pp_val == "10" else 5
+            except Exception:
+                per_page = 5
+
+        # Keep ALL sorted updated items in batch_data so channel pagination (◀️ / ▶️) can browse every page
+        batch_items = active_items
 
         interval_min = max(1, self.interval_seconds // 60)
         elapsed_sec = (end_time - start_time).total_seconds()
@@ -243,6 +251,7 @@ class StockBatchManager:
             "start_time": start_time_str,
             "end_time": end_time_str,
             "interval_minutes": interval_min,
+            "per_page": per_page,
             "items": [asdict(item) for item in batch_items],
             "total_items": len(batch_items),
             "total_plus": sum(item.diff for item in batch_items if item.diff > 0),
@@ -344,6 +353,8 @@ class StockBatchManager:
                         store_bot_username=store_uname,
                         canva_enabled=promo_flags.get("canva_enabled", True),
                         expanded=True,
+                        page=1,
+                        per_page=per_page,
                     )
                     target_ch = gate_cfg["channel_target"]
                     pref = gate_cfg.get("preferred_bot", "stock_bot")
@@ -472,16 +483,22 @@ class StockBatchManager:
 
         return "\n".join(lines), InlineKeyboardMarkup(inline_keyboard=buttons)
 
-    def format_store_page(self, batch_data: dict, page: int = 1, per_page: int = 5, usd_rate: float = 18082.0) -> Tuple[str, InlineKeyboardMarkup]:
+    def format_store_page(self, batch_data: dict, page: int = 1, per_page: Optional[int] = None, usd_rate: float = 18082.0) -> Tuple[str, InlineKeyboardMarkup]:
         """
-        Clean, minimal-icon HTML stock update (max 5 products) for Channel Stok & Promo Informasi.
+        Clean, minimal-icon HTML stock update (5 or 10 products per page) for Channel Stok & Promo Informasi.
         Truncates long product names cleanly and displays crisp aligned Stok & Harga.
         """
-        items = batch_data.get("items", [])[:5]
+        all_items = batch_data.get("items", [])
+        per_page = 10 if int(per_page or batch_data.get("per_page") or 5) >= 10 else 5
+        total_pages = max(1, math.ceil(len(all_items) / per_page)) if all_items else 1
+        page = max(1, min(int(page or 1), total_pages))
+        start_idx = (page - 1) * per_page
+        items = all_items[start_idx:start_idx + per_page]
         end_time_str = batch_data.get("end_time", "-")
 
+        hdr_suffix = f" (Hal {page}/{total_pages})" if total_pages > 1 else ""
         lines = [
-            "📦 <b>UPDATE STOK HEYALK STORE</b>",
+            f"📦 <b>UPDATE STOK HEYALK STORE{hdr_suffix}</b>",
             "",
         ]
 
@@ -507,8 +524,10 @@ class StockBatchManager:
                 diff_label = f"+{diff}"
             elif new_stk == 0:
                 diff_label = "Habis"
-            else:
+            elif diff < 0:
                 diff_label = f"{diff}"
+            else:
+                diff_label = "Ready"
 
             item_blocks.append(
                 f"<b>{idx}. {p_name}</b>\n"
@@ -521,7 +540,7 @@ class StockBatchManager:
             lines.append("<i>Belum ada perubahan stok terbaru.</i>")
 
         lines.append("")
-        lines.append(f"👇 <i>Klik angka 1–{len(items) or 5} di bawah untuk order cepat • {html.escape(end_time_str)}</i>")
+        lines.append(f"👇 <i>Klik angka 1–{len(items) or per_page} di bawah untuk order cepat • {html.escape(end_time_str)}</i>")
 
         buttons = [[
             InlineKeyboardButton(text="🛍️ Buka Katalog", callback_data="menu:browse"),

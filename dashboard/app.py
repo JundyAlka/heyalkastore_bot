@@ -2354,7 +2354,7 @@ class Dashboard:
         pin_message = bool(data.get("pin_message", False))
         preferred_bot = (data.get("preferred_bot") or "").strip()
         store_uname = await resolve_store_bot_username(self.db, order_bot=self.order_bot, stock_bot=self.stock_bot)
-        stock_text, _ = await build_auto_stock_promo_broadcast(self.db, store_bot_username=store_uname)
+        stock_text, stock_kb = await build_auto_stock_promo_broadcast(self.db, store_bot_username=store_uname)
         res = await send_rich_channel_broadcast(
             self.db,
             text=stock_text,
@@ -2366,6 +2366,7 @@ class Dashboard:
             preferred_bot=preferred_bot,
             wrap_header=False,
             content_is_html=True,
+            reply_markup_override=stock_kb,
         )
         if not res.get("success"):
             return web.json_response({"error": res.get("error", "Gagal broadcast")}, status=400)
