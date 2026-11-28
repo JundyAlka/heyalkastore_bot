@@ -3740,11 +3740,11 @@ async def cb_payment_confirm(callback: CallbackQuery):
         await callback.answer("Pesanan ini sudah selesai / ditutup.", show_alert=True)
         return
 
-    from core.menu_icons import get_test_mode, get_auto_confirm_payment
+    from core.menu_icons import get_test_mode
     product = await db.get_product(order.product_id)
 
-    # 1. Mode Uji Coba (Sandbox Test Mode)
-    if get_test_mode():
+    # 1. Mode Uji Coba (Sandbox Test Mode) — STRICTLY restricted to ADMIN_USER_ID only!
+    if get_test_mode() and callback.from_user.id == ADMIN_USER_ID:
         if engine:
             sample_creds = engine.generate_sample_credentials(product)
             await engine.fulfill_order_manually(order.id, sample_creds)
@@ -3752,27 +3752,11 @@ async def cb_payment_confirm(callback: CallbackQuery):
                 await callback.message.delete()
             except Exception:
                 pass
-            await callback.answer("🧪 [Test Mode] Pesanan berhasil diverifikasi & kredensial telah dikirim!", show_alert=True)
+            await callback.answer("🧪 [Test Mode Admin] Pesanan sandbox selesai!", show_alert=True)
             return
 
-    # 2. Otomatis Verifikasi (Auto Confirm)
-    if get_auto_confirm_payment():
-        if engine:
-            res = await engine.process_verified_order(order.id)
-            if res.get("success"):
-                try:
-                    await callback.message.delete()
-                except Exception:
-                    pass
-                alert_msg = (
-                    "⏳ Pembayaran diterima! Pesanan Pre-Order diproses Admin (est. 1–3 hari)."
-                    if res.get("reason") == "awaiting_manual_dispatch"
-                    else "⚡ Pembayaran diverifikasi otomatis & pesanan telah dikirim!"
-                )
-                await callback.answer(alert_msg, show_alert=True)
-                return
-
-    # Update order status to AWAITING_VERIFICATION
+    # NEVER auto-deliver or auto-credit on a buyer's self-reported "Saya Sudah Bayar" click!
+    # Every manual payment confirmation MUST wait for Admin mutasi check or verified gateway callback.
     await db.update_order_status(order_id, OrderStatus.AWAITING_VERIFICATION)
     order.status = OrderStatus.AWAITING_VERIFICATION
 
