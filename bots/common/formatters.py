@@ -562,6 +562,46 @@ def format_restock_broadcast_message(product: Product, diff: int, new_stock: int
     )
 
 
+def format_restock_batch_broadcast_message(
+    items: list[dict],
+    usd_rate: float = 16200.0,
+    page: int = 1,
+    total_pages: int = 1,
+) -> str:
+    """
+    Format up to 5 restocked products into a single channel broadcast page.
+    NO SUPPLIER INFO is displayed to maintain store confidentiality.
+    """
+    import math
+
+    page_suffix = f" ({page}/{total_pages})" if total_pages > 1 else ""
+    lines = [
+        f"📦 <b>UPDATE STOK HEYALK STORE{page_suffix}</b>",
+        "",
+    ]
+
+    blocks = []
+    start_idx = (page - 1) * 5 + 1
+    for idx, item in enumerate(items, start=start_idx):
+        prod = item["product"]
+        diff = int(item.get("diff", 0))
+        new_stock = int(item.get("new_stock", getattr(prod, "stock", 0)))
+        emoji = prod.emoji or "✨"
+        dur = f" • {html.escape(prod.duration)}" if prod.duration else ""
+        prod_name = html.escape(prod.name)
+        price_idr = int(math.ceil(prod.our_price * usd_rate / 1000.0) * 1000) if prod.our_price > 0 else 0
+        idr_str = f"Rp {price_idr:,}".replace(",", ".") if price_idr > 0 else "-"
+        diff_str = f"➕ +{diff} stok" if diff > 0 else "⚡ Update stok"
+
+        blocks.append(
+            f"<b>{idx}. {emoji} {prod_name}{dur}</b>\n"
+            f"{diff_str}  •  📦 Stok: <b>{new_stock}</b>  •  💰 <b>{idr_str}</b>"
+        )
+
+    lines.append("<blockquote>" + "\n\n".join(blocks) + "</blockquote>")
+    return "\n".join(lines)
+
+
 
 def format_order_history_header(total_count: int, lang: str = "en") -> str:
     """Header for order history list matching Screenshot 5."""

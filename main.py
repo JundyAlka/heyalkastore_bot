@@ -729,7 +729,11 @@ async def main():
 
     # ── Auto-Sync Timer with Channel Restock Broadcast ──────
     from core.sync import AutoSyncTimer
-    from bots.common.formatters import format_restock_broadcast_message, normalize_telegram_channel
+    from bots.common.formatters import (
+        format_restock_broadcast_message,
+        format_restock_batch_broadcast_message,
+        normalize_telegram_channel,
+    )
     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
     from core.stock_batcher import stock_batch_manager
 
@@ -764,32 +768,47 @@ async def main():
         channel_active = bool(gate_cfg.get("is_configured"))
         rate = float(settings.get("payment_usd_to_idr", "16200"))
 
-        for item in restocked_items:
-            prod = item["product"]
-            diff = item["diff"]
-            new_stock = item["new_stock"]
-            text = format_restock_broadcast_message(prod, diff, new_stock, usd_rate=rate)
-
-            # 1. Broadcast to Store Channel via preferred admin/store bot (if channel is configured)
-            if channel_active and (stock_bot or order_bot):
+        # 1. Broadcast to Store Channel in pages of 5 items per message
+        if channel_active and (stock_bot or order_bot) and restocked_items:
+            page_size = 5
+            total_pages = (len(restocked_items) + page_size - 1) // page_size
+            for page_idx in range(total_pages):
+                chunk = restocked_items[page_idx * page_size : (page_idx + 1) * page_size]
+                batch_text = format_restock_batch_broadcast_message(
+                    chunk,
+                    usd_rate=rate,
+                    page=page_idx + 1,
+                    total_pages=total_pages,
+                )
+                cta = "product" if (len(restocked_items) == 1 and chunk[0]["product"].id) else "store_only"
+                pid = chunk[0]["product"].id if cta == "product" else None
                 try:
                     bc_res = await send_rich_channel_broadcast(
                         db,
-                        text=text,
+                        text=batch_text,
                         order_bot=order_bot,
                         stock_bot=stock_bot,
-                        cta_mode="product",
-                        product_id=prod.id,
+                        cta_mode=cta,
+                        product_id=pid,
                         pin_message=False,
                         wrap_header=False,
                         content_is_html=True,
                     )
                     if bc_res.get("success"):
-                        logger.info(f"Restock broadcast sent to {bc_res.get('channel')} for {prod.name} (+{diff})")
+                        logger.info(
+                            f"Restock batch broadcast sent to {bc_res.get('channel')} "
+                            f"(page {page_idx + 1}/{total_pages}, {len(chunk)} items)"
+                        )
                     else:
-                        logger.warning(f"Could not broadcast restock for {prod.name}: {bc_res.get('error')}")
+                        logger.warning(f"Could not broadcast restock batch: {bc_res.get('error')}")
                 except Exception as e:
-                    logger.warning(f"Error preparing broadcast for {prod.name}: {e}")
+                    logger.warning(f"Error preparing batch broadcast: {e}")
+
+        for item in restocked_items:
+            prod = item["product"]
+            diff = item["diff"]
+            new_stock = item["new_stock"]
+            text = format_restock_broadcast_message(prod, diff, new_stock, usd_rate=rate)
 
             # 2. Notify subscribers in Bot Store only if stock_notify_bot_store is explicitly enabled (disabled by default)
             send_to_bot_store = (await db.get_setting("stock_notify_bot_store", "0")) == "1"

@@ -4805,17 +4805,16 @@ function renderOrdersTable(orders) {
 
         let actionHtml = '';
         if (canVerify) {
-            actionHtml = `<div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                 <button class="btn btn-sm btn-accent" style="padding: 3px 8px; font-size: 11px;" onclick="verifyOrder(${o.id})" title="Auto-beli dari supplier">⚡ Auto-Beli</button>
-                 <button class="btn btn-sm" style="padding: 3px 8px; font-size: 11px; background: #2563eb; color: white;" onclick="openManualFulfillModal(${o.id}, '${escapeAttr(o.product_name)}')" title="Kirim kredensial akun manual">🔑 Kirim Manual</button>
-                 <button class="btn btn-sm" style="padding: 3px 8px; font-size: 11px; background: #7c3aed; color: white;" onclick="fulfillTestOrder(${o.id})" title="Selesaikan instan dengan kredensial uji coba (Test Demo)">🧪 Test Fulfill</button>
-                 <button class="btn btn-sm btn-secondary" style="padding: 3px 8px; font-size: 11px;" onclick="rejectOrder(${o.id})" title="Tolak / batalkan pesanan">❌ Tolak</button>
+            actionHtml = `<div style="display: grid; grid-template-columns: repeat(2, max-content); gap: 6px; align-items: center;">
+                 <button class="btn btn-sm btn-accent" style="padding: 4px 10px; font-size: 11px; white-space: nowrap;" onclick="verifyOrder(${o.id})" title="Auto-beli dari supplier">⚡ Auto-Beli</button>
+                 <button class="btn btn-sm" style="padding: 4px 10px; font-size: 11px; background: #2563eb; color: white; white-space: nowrap;" onclick="openManualFulfillModal(${o.id}, '${escapeAttr(o.product_name)}')" title="Kirim kredensial akun manual">🔑 Kirim Manual</button>
+                 <button class="btn btn-sm" style="padding: 4px 10px; font-size: 11px; background: #7c3aed; color: white; white-space: nowrap;" onclick="fulfillTestOrder(${o.id})" title="Selesaikan instan dengan kredensial uji coba (Test Demo)">🧪 Test Fulfill</button>
+                 <button class="btn btn-sm btn-secondary" style="padding: 4px 10px; font-size: 11px; white-space: nowrap;" onclick="rejectOrder(${o.id})" title="Tolak / batalkan pesanan">❌ Tolak</button>
                </div>`;
         } else if (o.status === 'delivered') {
-            actionHtml = `<div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                 <span style="color: #10b981; font-size: 11px; font-weight: 700;">🟢 Selesai</span>
-                 <button class="btn btn-sm btn-delivered-file" style="padding: 3px 8px; font-size: 11px; background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); font-weight: 600; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" onclick="openOrderFileModal(${o.id})" title="Lihat detail pesanan & file .txt yang terkirim secara real ke pembeli">📄 File Terkirim</button>
-                 <button class="btn btn-sm" style="padding: 3px 8px; font-size: 11px; background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.4); font-weight: 600; border-radius: 6px; cursor: pointer;" onclick="openManualFulfillModal(${o.id}, '${escapeAttr(o.product_name)}', true)" title="Ganti akun / kirim kredensial baru (klaim garansi)">🔄 Ganti Akun</button>
+            actionHtml = `<div style="display: flex; gap: 6px; align-items: center; flex-wrap: nowrap;">
+                 <button class="btn btn-sm btn-delivered-file" style="padding: 4px 10px; font-size: 11px; background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); font-weight: 600; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;" onclick="openOrderFileModal(${o.id})" title="Lihat detail pesanan & file .txt yang terkirim secara real ke pembeli">📄 File Terkirim</button>
+                 <button class="btn btn-sm" style="padding: 4px 10px; font-size: 11px; background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.4); font-weight: 600; border-radius: 6px; cursor: pointer; white-space: nowrap;" onclick="openManualFulfillModal(${o.id}, '${escapeAttr(o.product_name)}', true)" title="Ganti akun / kirim kredensial baru (klaim garansi)">🔄 Ganti Akun</button>
                </div>`;
         } else {
             actionHtml = `<span style="color: var(--text-muted); font-size: 11px;">—</span>`;
@@ -4848,8 +4847,8 @@ function renderOrdersTable(orders) {
                 <div style="font-weight: 600;">${profitSign}$${(o.profit || 0).toFixed(2)}</div>
                 <div style="font-size: 10.5px; opacity: 0.85;">${profitSign}Rp ${profitIdr.toLocaleString('id-ID')}</div>
             </td>
-            <td><span class="badge ${st.badge}" style="color: ${st.color}; font-weight: 600;">${st.text}</span></td>
-            <td style="font-size: 11px; color: var(--text-secondary);">${o.created_at || 'N/A'}</td>
+            <td><span class="badge ${st.badge}" style="color: ${st.color}; font-weight: 600; white-space: nowrap;">${st.text}</span></td>
+            <td style="font-size: 11px; color: var(--text-secondary); white-space: nowrap;">${o.created_at || 'N/A'}</td>
             <td>${actionHtml}</td>
         </tr>
         `;
