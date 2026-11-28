@@ -139,11 +139,12 @@ class StockBatchManager:
 
         active_count = sum(1 for it in self.pending_items.values() if it.diff != 0)
         logger.info(
-            f"StockBatchManager: buffer updated, {active_count} changed item(s) buffered (threshold=5)."
+            f"StockBatchManager: buffer updated, {active_count} changed item(s) buffered (interval={self.interval_seconds}s)."
         )
 
-        # Trigger debounced dispatch ONLY when at least 5 distinct products have changed
-        if active_count >= 5:
+        # For short default intervals (<=5m), dispatch promptly once 5 items accumulate.
+        # For longer scheduled windows (e.g. 15m, 30m, 1h), wait for _batch_loop so all window updates are sorted together.
+        if self.interval_seconds <= 300 and active_count >= 5:
             try:
                 if self._debounce_task and not self._debounce_task.done():
                     self._debounce_task.cancel()
@@ -163,24 +164,26 @@ class StockBatchManager:
             logger.error(f"Error in debounced dispatch: {e}")
 
     async def _batch_loop(self):
-        """Periodic background task that fires every interval_seconds (15 mins)."""
+        """Periodic background task that fires every interval_seconds."""
         while self._is_running:
             try:
                 await asyncio.sleep(self.interval_seconds)
-                await self.dispatch_batch()
+                await self.dispatch_batch(scheduled=True)
             except asyncio.CancelledError:
                 break
             except Exception as e:
                 logger.error(f"Error in StockBatchManager loop: {e}", exc_info=True)
 
-    async def dispatch_batch(self, force: bool = False) -> Optional[str]:
+    async def dispatch_batch(self, force: bool = False, scheduled: bool = False) -> Optional[str]:
         """
-        Compile accumulated items and send a single paginated summary to admin.
+        Compile accumulated stock-changed items, order them strictly by Bot Store
+        catalog position (Page 1 first), exclude unchanged/disabled products,
+        and send up to 5 items to Channel Information.
         """
         end_time = get_wib_now()
         start_time = self.window_start_time
 
-        # Filter items where net diff != 0
+        # Filter ONLY items whose stock actually changed
         active_items = [item for item in self.pending_items.values() if item.diff != 0]
 
         if not active_items:
@@ -188,19 +191,41 @@ class StockBatchManager:
             self.pending_items.clear()
             return None
 
-        # Unless forced (manual sync), wait until at least 5 changed products have accumulated
-        if not force and len(active_items) < 5:
+        # Hold only during non-scheduled/non-forced sub-5m debounces
+        if not force and not scheduled and len(active_items) < 5:
             logger.info(
-                f"StockBatchManager: holding {len(active_items)} changed item(s) in buffer until threshold (5) is reached."
+                f"StockBatchManager: holding {len(active_items)} changed item(s) in buffer until threshold (5) or timer."
             )
             return None
 
-        # Sort: Restocks (diff > 0) descending first, then reductions (diff < 0) ascending
-        active_items.sort(key=lambda x: (-1 if x.diff > 0 else 1, -abs(x.diff)))
+        # Sort strictly by Bot Store catalog order (Page 1 Slot #1 upward) and exclude disabled products
+        if self.db:
+            try:
+                enabled_prods = await self.db.get_all_products(enabled_only=True)
+                catalog_rank = {p.id: idx for idx, p in enumerate(enabled_prods)}
+                prod_map = {p.id: p for p in enabled_prods}
+                filtered_items: List[AggregatedStockItem] = []
+                for item in active_items:
+                    if item.product_id not in catalog_rank:
+                        continue
+                    p_live = prod_map[item.product_id]
+                    item.name = p_live.name
+                    item.emoji = p_live.emoji or "📦"
+                    item.duration = p_live.duration or ""
+                    item.our_price = float(p_live.our_price or item.our_price or 0.0)
+                    filtered_items.append(item)
+                filtered_items.sort(key=lambda x: catalog_rank[x.product_id])
+                active_items = filtered_items
+            except Exception as rank_err:
+                logger.warning(f"StockBatchManager: could not load Bot Store catalog order: {rank_err}")
 
-        # Cap each notification to maximum 5 products; keep overflow in buffer for the next 5-product batch
+        if not active_items:
+            self.window_start_time = end_time
+            self.pending_items.clear()
+            return None
+
+        # Cap each notification to maximum 5 products (top 5 updated starting from Page 1)
         batch_items = active_items[:5]
-        overflow_items = active_items[5:]
 
         interval_min = max(1, self.interval_seconds // 60)
         elapsed_sec = (end_time - start_time).total_seconds()
@@ -238,10 +263,8 @@ class StockBatchManager:
             except Exception as e:
                 logger.debug(f"Could not persist batch to db: {e}")
 
-        # Reset window and retain only overflow items (if any >= 5 remain, next sync/check picks them up)
+        # Clear window buffer so next interval only reports fresh updates in that window
         self.pending_items.clear()
-        for ov in overflow_items:
-            self.pending_items[ov.product_id] = ov
         self.window_start_time = end_time
 
         # 1. Dispatch Page 1 to admin bot (bot utama)
