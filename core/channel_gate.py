@@ -998,14 +998,17 @@ def build_stock_batch_channel_keyboard(
         for i in range(0, len(num_btns), 5):
             rows.append(num_btns[i:i + 5])
 
-    prev_cb = f"stk_ch:{batch_id}:{page - 1}" if page > 1 else "stk_ch:noop:0"
-    next_cb = f"stk_ch:{batch_id}:{page + 1}" if page < total_pages else "stk_ch:noop:0"
-    cat_label = f"🛍️ Buka Katalog ({page}/{total_pages})" if total_pages > 1 else "🛍️ Buka Katalog Lengkap"
+    if total_pages > 1:
+        prev_cb = f"stk_ch:{batch_id}:{page - 1}" if page > 1 else "stk_ch:noop:0"
+        next_cb = f"stk_ch:{batch_id}:{page + 1}" if page < total_pages else "stk_ch:noop:0"
+        rows.append([
+            InlineKeyboardButton(text="◀️", callback_data=prev_cb),
+            InlineKeyboardButton(text=f"📄 {page} / {total_pages}", callback_data="stk_ch:noop:0"),
+            InlineKeyboardButton(text="▶️", callback_data=next_cb),
+        ])
 
     rows.append([
-        InlineKeyboardButton(text="◀️", callback_data=prev_cb),
-        InlineKeyboardButton(text=cat_label, url=base_url),
-        InlineKeyboardButton(text="▶️", callback_data=next_cb),
+        InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url),
     ])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
