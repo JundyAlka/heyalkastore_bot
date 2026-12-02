@@ -44,7 +44,7 @@ from bots.order_bot.keyboards import (
     topup_methods_keyboard, canva_promo_claim_keyboard, capcut_promo_claim_keyboard,
 )
 from bots.common.formatters import (
-    format_welcome_message, format_product_detail,
+    format_welcome_message, format_product_detail, format_product_button,
     format_order_history_header, format_order_item_card,
     format_order_detail_view, format_admin_order_notification,
     format_payment_selection_message, format_payment_details_instruction,
@@ -1490,13 +1490,13 @@ async def cmd_reset_capcut_user(message: Message):
 
 @router.callback_query(F.data == "menu:favorites")
 async def cb_favorites(callback: CallbackQuery):
-    """Show curated Favorite & Best-Seller Products (AI Plans & top-ordered items)."""
+    """Show Top 10 Favorite & Best-Seller Products ranked by real orders + product clicks/views."""
     await callback.answer()
     lang = await get_lang(callback.from_user.id)
     all_prods = await db.get_all_products(enabled_only=True)
     in_stock = [p for p in all_prods if p.stock > 0]
 
-    # Combine real order popularity from DB with AI/flagship priority
+    # 1. Real order popularity from DB (orders.customer_id)
     sales_qty: dict[int, int] = {}
     sales_orders: dict[int, int] = {}
     try:
@@ -1504,7 +1504,7 @@ async def cb_favorites(callback: CallbackQuery):
             cur = await db.db.execute(
                 "SELECT product_id, SUM(COALESCE(quantity, 1)) AS total_qty, COUNT(*) AS cnt "
                 "FROM orders WHERE product_id > 0 AND status IN ('delivered', 'paid', 'processing') "
-                "AND user_id != ? GROUP BY product_id",
+                "AND customer_id != ? GROUP BY product_id",
                 (ADMIN_USER_ID,),
             )
         else:
@@ -1520,6 +1520,32 @@ async def cb_favorites(callback: CallbackQuery):
     except Exception:
         pass
 
+    # 2. Real product clicks / views from user_interactions
+    click_counts: dict[int, int] = {}
+    try:
+        if ADMIN_USER_ID:
+            cur_clicks = await db.db.execute(
+                "SELECT CAST(target AS INTEGER) AS pid, COUNT(*) AS cnt "
+                "FROM user_interactions "
+                "WHERE action_key = 'prod' AND target GLOB '[0-9]*' "
+                "AND COALESCE(is_admin, 0) = 0 AND user_id != ? "
+                "GROUP BY pid",
+                (ADMIN_USER_ID,),
+            )
+        else:
+            cur_clicks = await db.db.execute(
+                "SELECT CAST(target AS INTEGER) AS pid, COUNT(*) AS cnt "
+                "FROM user_interactions "
+                "WHERE action_key = 'prod' AND target GLOB '[0-9]*' "
+                "AND COALESCE(is_admin, 0) = 0 "
+                "GROUP BY pid"
+            )
+        for r in await cur_clicks.fetchall():
+            pid = int(r["pid"])
+            click_counts[pid] = int(r["cnt"] or 0)
+    except Exception:
+        pass
+
     ai_kw = ("gemini", "chatgpt", "gpt", "claude", "lovable", "grok", "cursor", "perplexity", "deepseek", "elevenlabs")
     pop_kw = ("canva", "capcut", "spotify", "netflix", "youtube", "notion", "adobe", "duolingo")
 
@@ -1528,30 +1554,22 @@ async def cb_favorites(callback: CallbackQuery):
         c = (p.category or "").lower()
         qty_sold = sales_qty.get(p.id, 0)
         ord_cnt = sales_orders.get(p.id, 0)
-        has_sale = 1 if qty_sold > 0 else 0
-        sales_rank = qty_sold + (ord_cnt * 0.5)
+        clicks = click_counts.get(p.id, 0)
+        has_activity = 1 if (qty_sold > 0 or clicks > 0) else 0
+        popularity = (qty_sold * 10.0) + (ord_cnt * 5.0) + float(clicks)
         tier = 100 if (any(k in n for k in ai_kw) or c == "ai tools") else (60 if any(k in n for k in pop_kw) else 10)
-        return (-has_sale, -sales_rank, -tier, p.our_price)
+        return (-has_activity, -popularity, -tier, p.our_price)
 
-    sold_active_count = sum(1 for p in in_stock if sales_qty.get(p.id, 0) > 0)
-    if sold_active_count == 0:
-        fav_limit = 5
-    elif sold_active_count <= 2:
-        fav_limit = 6
-    elif sold_active_count <= 5:
-        fav_limit = 7
-    else:
-        fav_limit = 10
-
-    favs = sorted(in_stock, key=fav_score)[:fav_limit]
+    favs = sorted(in_stock, key=fav_score)[:10]
 
     from core.currency import get_usd_to_idr_rate
     usd_rate = await get_usd_to_idr_rate(db)
 
+    active_ranked_count = sum(1 for p in favs if sales_qty.get(p.id, 0) > 0 or click_counts.get(p.id, 0) > 0)
     if lang == "en":
         subtitle = (
-            f"Top {len(favs)} best-sellers ranked by real customer orders:"
-            if sold_active_count > 0
+            f"Top {len(favs)} most-purchased &amp; most-viewed products:"
+            if active_ranked_count > 0
             else f"Top {len(favs)} featured products ready for instant 24/7 delivery:"
         )
         lines = [
@@ -1561,9 +1579,9 @@ async def cb_favorites(callback: CallbackQuery):
         ]
     else:
         subtitle = (
-            f"Top {len(favs)} peringkat terlaris otomatis dari rata-rata penjualan:"
-            if sold_active_count > 0
-            else f"Top {len(favs)} pilihan unggulan saat ini (otomatis bertambah &amp; urut dari orderan asli):"
+            f"Top {len(favs)} produk otomatis berdasarkan pembelian &amp; paling sering dilihat:"
+            if active_ranked_count > 0
+            else f"Top {len(favs)} pilihan unggulan saat ini (otomatis urut dari pembelian &amp; klik):"
         )
         lines = [
             "⭐ <b>PRODUK FAVORIT &amp; TERLARIS HEYALK STORE</b>",
@@ -1578,8 +1596,13 @@ async def cb_favorites(callback: CallbackQuery):
         idr_str = f"Rp {price_idr:,}".replace(",", ".")
         emoji = p.emoji or "⭐"
         dur = f" ({p.duration})" if p.duration else ""
-        sold_info = f" • {sales_qty[p.id]} terjual" if sales_qty.get(p.id, 0) > 0 else ""
-        lines.append(f"<b>{idx}.</b> {emoji} <b>{html.escape(p.name)}{html.escape(dur)}</b> — <b>{idr_str}</b> <i>(Stok: {p.stock}{sold_info})</i>")
+        stat_parts = [f"Stok: {p.stock}"]
+        if sales_qty.get(p.id, 0) > 0:
+            stat_parts.append(f"{sales_qty[p.id]} terjual")
+        if click_counts.get(p.id, 0) > 0:
+            stat_parts.append(f"{click_counts[p.id]}x dilihat")
+        stats_str = " • ".join(stat_parts)
+        lines.append(f"<b>{idx}.</b> {emoji} <b>{html.escape(p.name)}{html.escape(dur)}</b> — <b>{idr_str}</b> <i>({stats_str})</i>")
         btn_lbl = format_product_button(p, lang=lang, usd_rate=usd_rate)
         rows.append([InlineKeyboardButton(text=btn_lbl, callback_data=f"prod:{p.id}:all", style="success" if p.stock > 0 else "danger")])
 
@@ -1589,10 +1612,13 @@ async def cb_favorites(callback: CallbackQuery):
     ])
 
     kb = InlineKeyboardMarkup(inline_keyboard=rows)
-    try:
-        await callback.message.edit_text("\n".join(lines), reply_markup=kb, parse_mode=ParseMode.HTML)
-    except Exception:
+    if getattr(callback.message, "photo", None):
         await callback.message.answer("\n".join(lines), reply_markup=kb, parse_mode=ParseMode.HTML)
+    else:
+        try:
+            await callback.message.edit_text("\n".join(lines), reply_markup=kb, parse_mode=ParseMode.HTML)
+        except Exception:
+            await callback.message.answer("\n".join(lines), reply_markup=kb, parse_mode=ParseMode.HTML)
 
 
 async def _get_catalog_products_for_category(cat_key: str) -> list[Product]:
