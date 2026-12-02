@@ -67,25 +67,25 @@ def main_menu_keyboard(
     if canva_enabled and not has_claimed_canva and not has_ignored_canva:
         default_txt = "🎁 Claim Promo Canva Pro" if lang == "id" else "🎁 Claim Free Canva Pro"
         claim_text = custom_btn_text.strip() if custom_btn_text and custom_btn_text.strip() else default_txt
-        keyboard_rows.append([InlineKeyboardButton(text=claim_text, callback_data="promo:claim_canva")])
+        keyboard_rows.append([InlineKeyboardButton(text=claim_text, callback_data="promo:claim_canva", style="success")])
 
     # 2. Promo CapCut Pro / Slot 2 Free Claim Banner Button (hanya muncul bagi member yang belum klaim)
     if capcut_enabled and not has_claimed_capcut and not has_ignored_capcut:
         default_cc_txt = "🎁 Claim Promo CapCut Pro" if lang == "id" else "🎁 Claim Free CapCut Pro"
         claim_cc_text = custom_btn_text_capcut.strip() if custom_btn_text_capcut and custom_btn_text_capcut.strip() else default_cc_txt
-        keyboard_rows.append([InlineKeyboardButton(text=claim_cc_text, callback_data="promo:claim_capcut")])
+        keyboard_rows.append([InlineKeyboardButton(text=claim_cc_text, callback_data="promo:claim_capcut", style="success")])
 
     fav_btn = "⭐ Produk Favorit" if lang == "id" else "⭐ Favorite Products"
     keyboard_rows.extend([
         [
-            InlineKeyboardButton(text=store_btn, callback_data="menu:browse"),
+            InlineKeyboardButton(text=store_btn, callback_data="menu:browse", style="primary"),
         ],
         [
             InlineKeyboardButton(text=fav_btn, callback_data="menu:favorites"),
         ],
         [
             InlineKeyboardButton(text=orders_btn, callback_data="menu:orders"),
-            InlineKeyboardButton(text=balance_btn, callback_data="menu:balance"),
+            InlineKeyboardButton(text=balance_btn, callback_data="menu:balance", style="success"),
         ],
         [
             InlineKeyboardButton(text=language_btn, callback_data="menu:lang"),
@@ -105,13 +105,13 @@ def canva_promo_claim_keyboard(invite_url: str, already_claimed: bool = False, l
 
     rows = []
     if invite_url and invite_url.startswith("http"):
-        rows.append([InlineKeyboardButton(text=btn_link, url=invite_url)])
+        rows.append([InlineKeyboardButton(text=btn_link, url=invite_url, style="success")])
     rows.append([
-        InlineKeyboardButton(text=btn_catalog, callback_data="menu:browse"),
+        InlineKeyboardButton(text=btn_catalog, callback_data="menu:browse", style="primary"),
         InlineKeyboardButton(text=btn_home, callback_data="menu:main"),
     ])
     if not already_claimed:
-        rows.append([InlineKeyboardButton(text=btn_ignore, callback_data="promo:ignore_canva")])
+        rows.append([InlineKeyboardButton(text=btn_ignore, callback_data="promo:ignore_canva", style="danger")])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -131,10 +131,10 @@ def capcut_promo_claim_keyboard(
 
     target_url = invite_url if invite_url and invite_url.startswith("http") else "https://www.capcut.com/"
     rows = [
-        [InlineKeyboardButton(text=btn_link, url=target_url)],
-        [InlineKeyboardButton(text=btn_catalog, callback_data="menu:browse")],
+        [InlineKeyboardButton(text=btn_link, url=target_url, style="success")],
+        [InlineKeyboardButton(text=btn_catalog, callback_data="menu:browse", style="primary")],
         [InlineKeyboardButton(text=btn_home, callback_data="menu:main")],
-        [InlineKeyboardButton(text=btn_ignore, callback_data="promo:ignore_capcut")],
+        [InlineKeyboardButton(text=btn_ignore, callback_data="promo:ignore_capcut", style="danger")],
     ]
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -153,32 +153,21 @@ def products_keyboard(products: list[Product], page: int = 0,
 
     buttons = []
 
-    # Category Quick Filters at top with active indicator
-    ic_all = get_button_icon("icon_cat_all")
-    ic_ai = get_button_icon("icon_cat_ai")
+    # Category Quick Filters at top (6 core categories requested: ChatGPT, Gemini, Spotify, CapCut, VPN, API Token)
     ic_api = get_button_icon("icon_cat_api")
-    ic_stream = get_button_icon("icon_cat_stream")
     ic_vpn = get_button_icon("icon_cat_vpn")
-    ic_prod = get_button_icon("icon_cat_prod")
     ic_refresh = get_button_icon("icon_menu_refresh")
     ic_home = get_button_icon("icon_menu_home")
 
-    cat_all_text = "Semua" if lang == "id" else "All"
-    cat_ai_text = "Akun AI" if lang == "id" else "AI Accounts"
-    cat_api_text = "API Token" if lang == "id" else "API Tokens"
-    cat_stream_text = "Streaming"
-    cat_vpn_text = "VPN"
-    cat_prod_text = "Kantor" if lang == "id" else "Office"
-
     cat_row1 = [
-        InlineKeyboardButton(text=f"🌟 {cat_all_text}" if active_cat == "all" else f"{ic_all} {cat_all_text}", callback_data="cat:all"),
-        InlineKeyboardButton(text=f"🌟 {cat_ai_text}" if active_cat == "ai" else f"{ic_ai} {cat_ai_text}", callback_data="cat:ai"),
-        InlineKeyboardButton(text=f"🌟 {cat_api_text}" if active_cat == "api" else f"{ic_api} {cat_api_text}", callback_data="cat:api"),
+        InlineKeyboardButton(text="🌟 ChatGPT" if active_cat == "chatgpt" else "🤖 ChatGPT", callback_data="cat:chatgpt", style="primary" if active_cat == "chatgpt" else None),
+        InlineKeyboardButton(text="🌟 Gemini" if active_cat == "gemini" else "✨ Gemini", callback_data="cat:gemini", style="primary" if active_cat == "gemini" else None),
+        InlineKeyboardButton(text="🌟 Spotify" if active_cat == "spotify" else "🎵 Spotify", callback_data="cat:spotify", style="primary" if active_cat == "spotify" else None),
     ]
     cat_row2 = [
-        InlineKeyboardButton(text=f"🌟 {cat_stream_text}" if active_cat == "stream" else f"{ic_stream} {cat_stream_text}", callback_data="cat:stream"),
-        InlineKeyboardButton(text=f"🌟 {cat_vpn_text}" if active_cat == "vpn" else f"{ic_vpn} {cat_vpn_text}", callback_data="cat:vpn"),
-        InlineKeyboardButton(text=f"🌟 {cat_prod_text}" if active_cat == "prod" else f"{ic_prod} {cat_prod_text}", callback_data="cat:prod"),
+        InlineKeyboardButton(text="🌟 CapCut" if active_cat == "capcut" else "🎬 CapCut", callback_data="cat:capcut", style="primary" if active_cat == "capcut" else None),
+        InlineKeyboardButton(text="🌟 VPN" if active_cat == "vpn" else f"{ic_vpn} VPN", callback_data="cat:vpn", style="primary" if active_cat == "vpn" else None),
+        InlineKeyboardButton(text="🌟 API Token" if active_cat == "api" else f"{ic_api} API Token", callback_data="cat:api", style="primary" if active_cat == "api" else None),
     ]
     buttons.append(cat_row1)
     buttons.append(cat_row2)
@@ -208,6 +197,11 @@ def products_keyboard(products: list[Product], page: int = 0,
             ),
         ]
         buttons.append(nav)
+
+    # When viewing a filtered category, show quick button to return to full catalog
+    if active_cat != "all":
+        all_lbl = "🌟 Semua Katalog" if lang == "id" else "🌟 All Catalog"
+        buttons.append([InlineKeyboardButton(text=all_lbl, callback_data="cat:all", style="primary")])
 
     # Bottom action buttons: [ 🔄 Refresh ] [ 🏠 Main Menu ]
     refresh_lbl = f"{ic_refresh} " + ("Segarkan" if lang == "id" else "Refresh")
@@ -253,13 +247,13 @@ def product_detail_keyboard(product: Product, lang: str = "en", usd_rate: float 
             buy_now_text = f"⚡ Beli Sekarang (x{qty} • {total_str})" if lang == "id" else f"⚡ Buy Now (x{qty} • {total_str})"
         else:
             buy_now_text = f"⚡ Beli Sekarang ({total_str})" if lang == "id" else f"⚡ Buy Now ({total_str})"
-        buttons.append([InlineKeyboardButton(text=buy_now_text, callback_data=f"buy:{product.id}:{qty}")])
+        buttons.append([InlineKeyboardButton(text=buy_now_text, callback_data=f"buy:{product.id}:{qty}", style="success")])
     else:
         notify_text = "🔔 Beritahu Saat Ready" if lang == "id" else "🔔 Notify Me"
-        buttons.append([InlineKeyboardButton(text=notify_text, callback_data=f"notify:{product.id}")])
+        buttons.append([InlineKeyboardButton(text=notify_text, callback_data=f"notify:{product.id}", style="primary")])
 
     topup_text = "💳 Top Up Saldo" if lang == "id" else "💳 Top Up Balance"
-    buttons.append([InlineKeyboardButton(text=topup_text, callback_data="topup:start")])
+    buttons.append([InlineKeyboardButton(text=topup_text, callback_data="topup:start", style="primary")])
 
     ic_back = get_button_icon("icon_menu_back")
     back_lbl = f"{ic_back} " + ("Kembali ke Katalog" if lang == "id" else "Back to Catalog")
@@ -330,25 +324,28 @@ def single_order_keyboard(order_id: int, lang: str = "en", order: Order = None) 
                 buttons.append([
                     InlineKeyboardButton(
                         text="💳 Cek Saldo Dompet" if lang == "id" else "💳 View Wallet Balance",
-                        callback_data="menu:balance"
+                        callback_data="menu:balance",
+                        style="primary",
                     ),
                     InlineKeyboardButton(
                         text="➕ Top-Up Lagi" if lang == "id" else "➕ Top-Up Again",
-                        callback_data="topup:start"
+                        callback_data="topup:start",
+                        style="success",
                     ),
                 ])
             elif order.status in (OrderStatus.PENDING, OrderStatus.AWAITING_VERIFICATION):
                 pay_txt = "💳 Lanjutkan Pembayaran" if lang == "id" else "💳 Continue Payment"
                 cancel_txt = "❌ Batalkan Pesanan" if lang == "id" else "❌ Cancel Order"
                 buttons.append([
-                    InlineKeyboardButton(text=pay_txt, callback_data=f"pay_retry:{order.id}"),
-                    InlineKeyboardButton(text=cancel_txt, callback_data=f"order_cancel:{order.id}"),
+                    InlineKeyboardButton(text=pay_txt, callback_data=f"pay_retry:{order.id}", style="success"),
+                    InlineKeyboardButton(text=cancel_txt, callback_data=f"order_cancel:{order.id}", style="danger"),
                 ])
             else:
                 buttons.append([
                     InlineKeyboardButton(
                         text="➕ Top-Up Saldo Baru" if lang == "id" else "➕ New Top-Up",
-                        callback_data="topup:start"
+                        callback_data="topup:start",
+                        style="success",
                     ),
                 ])
         else:
@@ -356,23 +353,23 @@ def single_order_keyboard(order_id: int, lang: str = "en", order: Order = None) 
                 pay_txt = "💳 Lanjutkan Pembayaran" if lang == "id" else "💳 Continue Payment"
                 cancel_txt = "❌ Batalkan Pesanan" if lang == "id" else "❌ Cancel Order"
                 buttons.append([
-                    InlineKeyboardButton(text=pay_txt, callback_data=f"pay_retry:{order.id}"),
-                    InlineKeyboardButton(text=cancel_txt, callback_data=f"order_cancel:{order.id}"),
+                    InlineKeyboardButton(text=pay_txt, callback_data=f"pay_retry:{order.id}", style="success"),
+                    InlineKeyboardButton(text=cancel_txt, callback_data=f"order_cancel:{order.id}", style="danger"),
                 ])
             elif order.status == OrderStatus.AWAITING_VERIFICATION:
                 cs_txt = "💬 Hubungi Admin untuk Konfirmasi" if lang == "id" else "💬 Contact Support for Confirmation"
                 buttons.append([
-                    InlineKeyboardButton(text=cs_txt, url="https://t.me/heyalkaaaa"),
+                    InlineKeyboardButton(text=cs_txt, url="https://t.me/heyalkaaaa", style="primary"),
                 ])
             elif order.status == OrderStatus.DELIVERED:
                 reorder_txt = "🛍️ Beli Produk Ini Lagi" if lang == "id" else "🛍️ Buy This Item Again"
                 buttons.append([
-                    InlineKeyboardButton(text=reorder_txt, callback_data=f"prod:{order.product_id}:all"),
+                    InlineKeyboardButton(text=reorder_txt, callback_data=f"prod:{order.product_id}:all", style="success"),
                 ])
             elif order.status in (OrderStatus.CANCELLED, OrderStatus.REFUNDED, OrderStatus.FAILED):
                 reorder_txt = "🛍️ Pesan Ulang Produk" if lang == "id" else "🛍️ Reorder Product"
                 buttons.append([
-                    InlineKeyboardButton(text=reorder_txt, callback_data=f"prod:{order.product_id}:all"),
+                    InlineKeyboardButton(text=reorder_txt, callback_data=f"prod:{order.product_id}:all", style="primary"),
                 ])
 
     buttons.append([
@@ -396,7 +393,7 @@ def reseller_api_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa") 
     contact_text = f"💬 Hubungi Admin @{admin_username}" if lang == "id" else f"💬 Contact Admin @{admin_username}"
     home_text = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=contact_text, url=f"https://t.me/{admin_username}")],
+        [InlineKeyboardButton(text=contact_text, url=f"https://t.me/{admin_username}", style="primary")],
         [InlineKeyboardButton(text=home_text, callback_data="menu:main")],
     ])
 
@@ -410,8 +407,8 @@ def balance_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa", balan
 
     if balance > 0:
         rows = [
-            [InlineKeyboardButton(text=shop_text, callback_data="menu:browse")],
-            [InlineKeyboardButton(text=topup_text, callback_data="topup:start")],
+            [InlineKeyboardButton(text=shop_text, callback_data="menu:browse", style="primary")],
+            [InlineKeyboardButton(text=topup_text, callback_data="topup:start", style="success")],
             [
                 InlineKeyboardButton(text=home_text, callback_data="menu:main"),
                 InlineKeyboardButton(text=admin_text, url=f"https://t.me/{admin_username}"),
@@ -419,8 +416,8 @@ def balance_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa", balan
         ]
     else:
         rows = [
-            [InlineKeyboardButton(text=topup_text, callback_data="topup:start")],
-            [InlineKeyboardButton(text=shop_text, callback_data="menu:browse")],
+            [InlineKeyboardButton(text=topup_text, callback_data="topup:start", style="success")],
+            [InlineKeyboardButton(text=shop_text, callback_data="menu:browse", style="primary")],
             [
                 InlineKeyboardButton(text=home_text, callback_data="menu:main"),
                 InlineKeyboardButton(text=admin_text, url=f"https://t.me/{admin_username}"),
@@ -445,7 +442,7 @@ def topup_nominal_keyboard(lang: str = "en") -> InlineKeyboardMarkup:
         ],
         [
             InlineKeyboardButton(text="💵 Rp 500.000", callback_data="topup_amt:500000"),
-            InlineKeyboardButton(text=custom_amt, callback_data="topup_amt:custom"),
+            InlineKeyboardButton(text=custom_amt, callback_data="topup_amt:custom", style="primary"),
         ],
         [
             InlineKeyboardButton(text=back_wallet, callback_data="menu:balance"),
@@ -461,20 +458,21 @@ def topup_methods_keyboard(order_id: int, settings: dict, lang: str = "en") -> I
         buttons.append([
             InlineKeyboardButton(
                 text="⚡ QRIS (⚡ Instan & Otomatis)" if lang == "id" else "⚡ QRIS (⚡ Instant & Automated)",
-                callback_data=f"pay_method:{order_id}:qris"
+                callback_data=f"pay_method:{order_id}:qris",
+                style="success",
             )
         ])
     row2 = []
     if settings.get("payment_dana_active", "1") == "1":
-        row2.append(InlineKeyboardButton(text="💙 DANA", callback_data=f"pay_method:{order_id}:dana"))
+        row2.append(InlineKeyboardButton(text="💙 DANA", callback_data=f"pay_method:{order_id}:dana", style="primary"))
     if settings.get("payment_bank_active", "1") == "1":
         bank_name = settings.get("payment_bank_name", "Transfer Bank").strip()
-        row2.append(InlineKeyboardButton(text=f"🏦 {bank_name}", callback_data=f"pay_method:{order_id}:bank"))
+        row2.append(InlineKeyboardButton(text=f"🏦 {bank_name}", callback_data=f"pay_method:{order_id}:bank", style="primary"))
     if row2:
         buttons.append(row2)
     cancel_text = "❌ Batalkan Top-Up" if lang == "id" else "❌ Cancel Top-Up"
     buttons.append([
-        InlineKeyboardButton(text=cancel_text, callback_data=f"cancel:{order_id}")
+        InlineKeyboardButton(text=cancel_text, callback_data=f"cancel:{order_id}", style="danger")
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -485,11 +483,13 @@ def support_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa") -> In
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(
             text=f"💬 Chat Admin @{admin_username}" if lang == "id" else f"💬 Chat Admin @{admin_username}",
-            url=f"https://t.me/{admin_username}"
+            url=f"https://t.me/{admin_username}",
+            style="primary",
         )],
         [InlineKeyboardButton(
             text="📢 Channel Info Stok & Promo" if lang == "id" else "📢 Stock Channel & Promo",
-            url="https://t.me/heyalk_store"
+            url="https://t.me/heyalk_store",
+            style="success",
         )],
         [InlineKeyboardButton(text=home_text, callback_data="menu:main")],
     ])
@@ -502,23 +502,27 @@ def notifications_keyboard(lang: str = "en", restock_enabled: bool = True, sound
     # Restock toggle button
     if restock_enabled:
         btn_restock = "🔕 Nonaktifkan Notif Restok" if lang == "id" else "🔕 Disable Restock Alerts"
+        restock_style = "danger"
     else:
         btn_restock = "🔔 Nyalakan Notif Restok" if lang == "id" else "🔔 Enable Restock Alerts"
+        restock_style = "success"
 
     # Loud/Sound toggle button
     if sound_enabled:
         btn_sound = "🔊 Suara Notif HP: Berdering" if lang == "id" else "🔊 Phone Alert: Loud"
+        sound_style = "success"
     else:
         btn_sound = "🔕 Suara Notif HP: Senyap" if lang == "id" else "🔕 Phone Alert: Muted"
+        sound_style = None
 
     btn_guide = "📱 Cara Agar Notif Bunyi di HP" if lang == "id" else "📱 How to Unmute Alerts on Phone"
     btn_channel = "📢 Gabung Channel Resmi Toko" if lang == "id" else "📢 Join Official Store Channel"
 
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=btn_restock, callback_data="notif:toggle_restock")],
-        [InlineKeyboardButton(text=btn_sound, callback_data="notif:toggle_sound")],
+        [InlineKeyboardButton(text=btn_restock, callback_data="notif:toggle_restock", style=restock_style)],
+        [InlineKeyboardButton(text=btn_sound, callback_data="notif:toggle_sound", style=sound_style)],
         [InlineKeyboardButton(text=btn_guide, callback_data="notif:guide_device")],
-        [InlineKeyboardButton(text=btn_channel, url="https://t.me/heyalk_store")],
+        [InlineKeyboardButton(text=btn_channel, url="https://t.me/heyalk_store", style="primary")],
         [InlineKeyboardButton(text=home_text, callback_data="menu:main")],
     ])
 
@@ -528,7 +532,7 @@ def notification_guide_keyboard(lang: str = "en") -> InlineKeyboardMarkup:
     back_text = "↩️ Kembali ke Pengaturan Notifikasi" if lang == "id" else "↩️ Back to Notifications"
     home_text = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=back_text, callback_data="menu:notifications")],
+        [InlineKeyboardButton(text=back_text, callback_data="menu:notifications", style="primary")],
         [InlineKeyboardButton(text=home_text, callback_data="menu:main")],
     ])
 
@@ -538,11 +542,13 @@ def payment_keyboard(order_id: int, lang: str = "en") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(
             text=t("btn_pay_confirm", lang),
-            callback_data=f"paid:{order_id}"
+            callback_data=f"paid:{order_id}",
+            style="success",
         )],
         [InlineKeyboardButton(
             text=t("btn_cancel", lang),
-            callback_data=f"cancel:{order_id}"
+            callback_data=f"cancel:{order_id}",
+            style="danger",
         )],
     ])
 
@@ -564,7 +570,8 @@ def payment_methods_keyboard(
         buttons.append([
             InlineKeyboardButton(
                 text=qris_lbl,
-                callback_data=f"pay_method:{order_id}:qris"
+                callback_data=f"pay_method:{order_id}:qris",
+                style="success",
             )
         ])
 
@@ -574,7 +581,8 @@ def payment_methods_keyboard(
         row2.append(
             InlineKeyboardButton(
                 text="💙 DANA",
-                callback_data=f"pay_method:{order_id}:dana"
+                callback_data=f"pay_method:{order_id}:dana",
+                style="primary",
             )
         )
     if settings.get("payment_bank_active", "1") == "1":
@@ -589,7 +597,8 @@ def payment_methods_keyboard(
         row2.append(
             InlineKeyboardButton(
                 text=f"🏦 {b_label}",
-                callback_data=f"pay_method:{order_id}:bank"
+                callback_data=f"pay_method:{order_id}:bank",
+                style="primary",
             )
         )
     if row2:
@@ -602,7 +611,8 @@ def payment_methods_keyboard(
     buttons.append([
         InlineKeyboardButton(
             text=bal_lbl,
-            callback_data=f"pay_method:{order_id}:balance"
+            callback_data=f"pay_method:{order_id}:balance",
+            style="success" if balance > 0 else "primary",
         )
     ])
 
@@ -610,7 +620,8 @@ def payment_methods_keyboard(
     buttons.append([
         InlineKeyboardButton(
             text="❌ Batalkan Pesanan" if lang == "id" else "❌ Cancel Order",
-            callback_data=f"cancel:{order_id}"
+            callback_data=f"cancel:{order_id}",
+            style="danger",
         )
     ])
 
@@ -625,24 +636,27 @@ def payment_confirm_keyboard(order_id: int, method: str, lang: str = "en") -> In
         buttons.append([
             InlineKeyboardButton(
                 text="⚡ Mau Instan? Bayar via QRIS (⚡ Instan)" if lang == "id" else "⚡ Want Instant? Pay via QRIS (⚡ Instant)",
-                callback_data=f"pay_method:{order_id}:qris"
+                callback_data=f"pay_method:{order_id}:qris",
+                style="primary",
             )
         ])
 
     buttons.append([
         InlineKeyboardButton(
             text="✅ Saya Sudah Transfer / Bayar" if lang == "id" else "✅ I Have Paid",
-            callback_data=f"paid:{order_id}"
+            callback_data=f"paid:{order_id}",
+            style="success",
         )
     ])
     buttons.append([
         InlineKeyboardButton(
             text="🔄 Ganti Metode Pembayaran" if lang == "id" else "🔄 Change Payment Method",
-            callback_data=f"pay_retry:{order_id}"
+            callback_data=f"pay_retry:{order_id}",
         ),
         InlineKeyboardButton(
             text="❌ Batal" if lang == "id" else "❌ Cancel",
-            callback_data=f"cancel:{order_id}"
+            callback_data=f"cancel:{order_id}",
+            style="danger",
         ),
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
@@ -663,10 +677,10 @@ def customer_order_delivered_keyboard(product_id: Optional[int] = None, lang: st
     reorder_cb = f"prod:{product_id}" if product_id else "menu:browse"
 
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=reorder_text, callback_data=reorder_cb)],
+        [InlineKeyboardButton(text=reorder_text, callback_data=reorder_cb, style="success")],
         [
             InlineKeyboardButton(text=orders_text, callback_data="menu:orders"),
-            InlineKeyboardButton(text=catalog_text, callback_data="menu:browse"),
+            InlineKeyboardButton(text=catalog_text, callback_data="menu:browse", style="primary"),
         ],
         [
             InlineKeyboardButton(text=support_text, url="https://t.me/heyalkaaaa"),

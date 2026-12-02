@@ -713,16 +713,18 @@ def build_force_join_prompt(
 
     rows: list[list[InlineKeyboardButton]] = []
     if invite_link:
-        rows.append([InlineKeyboardButton(text=join_btn_text[:60], url=invite_link)])
-    rows.append([InlineKeyboardButton(text=verify_btn_text, callback_data=verify_cb)])
+        rows.append([InlineKeyboardButton(text=join_btn_text[:60], url=invite_link, style="primary")])
+    rows.append([InlineKeyboardButton(text=verify_btn_text, callback_data=verify_cb, style="success")])
     rows.append([
         InlineKeyboardButton(
             text="🇮🇩 Indonesia" + (" ✓" if lang == "id" else ""),
             callback_data="fjoin:lang:id",
+            style="primary" if lang == "id" else None,
         ),
         InlineKeyboardButton(
             text="🇬🇧 English" + (" ✓" if lang == "en" else ""),
             callback_data="fjoin:lang:en",
+            style="primary" if lang == "en" else None,
         ),
     ])
     return text, InlineKeyboardMarkup(inline_keyboard=rows)
@@ -921,38 +923,38 @@ def build_broadcast_cta_keyboard(
 
     if mode == "store_only":
         return InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
+            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url, style="primary")],
         ])
 
     if mode == "favorites":
         return InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="⭐ Lihat Produk Favorit", url=f"{base_url}?start=favorites")],
-            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
+            [InlineKeyboardButton(text="⭐ Lihat Produk Favorit", url=f"{base_url}?start=favorites", style="success")],
+            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url, style="primary")],
         ])
 
     if mode == "product" and product_id:
         rows = [
-            [InlineKeyboardButton(text="⚡ Beli Produk Ini Sekarang", url=f"{base_url}?start=prod_{int(product_id)}")],
+            [InlineKeyboardButton(text="⚡ Beli Produk Ini Sekarang", url=f"{base_url}?start=prod_{int(product_id)}", style="success")],
             [
                 InlineKeyboardButton(text="⭐ Produk Favorit", url=f"{base_url}?start=favorites"),
-                InlineKeyboardButton(text="🛍️ Buka Katalog", url=base_url),
+                InlineKeyboardButton(text="🛍️ Buka Katalog", url=base_url, style="primary"),
             ],
         ]
     elif mode == "capcut":
         rows = [
-            [InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut")],
-            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
+            [InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut", style="success")],
+            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url, style="primary")],
         ]
     elif mode == "all_promos":
         rows = [
             [InlineKeyboardButton(text="⭐ Lihat Produk Favorit", url=f"{base_url}?start=favorites")],
         ]
         if capcut_enabled:
-            rows.append([InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut")])
-        rows.append([InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)])
+            rows.append([InlineKeyboardButton(text=capcut_label[:48], url=f"{base_url}?start=capcut", style="success")])
+        rows.append([InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url, style="primary")])
     else:
         rows = [
-            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url)],
+            [InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url, style="primary")],
             [InlineKeyboardButton(text="⭐ Lihat Produk Favorit", url=f"{base_url}?start=favorites")],
         ]
 
@@ -1008,7 +1010,7 @@ def build_stock_batch_channel_keyboard(
         ])
 
     rows.append([
-        InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url),
+        InlineKeyboardButton(text="🛍️ Buka Katalog Lengkap", url=base_url, style="primary"),
     ])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

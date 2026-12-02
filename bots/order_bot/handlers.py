@@ -1584,7 +1584,7 @@ async def cb_favorites(callback: CallbackQuery):
         rows.append([InlineKeyboardButton(text=btn_lbl, callback_data=f"prod:{p.id}:all")])
 
     rows.append([
-        InlineKeyboardButton(text="🛍️ Semua Katalog" if lang == "id" else "🛍️ Full Catalog", callback_data="menu:browse"),
+        InlineKeyboardButton(text="🛍️ Semua Katalog" if lang == "id" else "🛍️ Full Catalog", callback_data="menu:browse", style="primary"),
         InlineKeyboardButton(text="🏠 Menu Utama" if lang == "id" else "🏠 Main Menu", callback_data="menu:main"),
     ])
 
@@ -1595,29 +1595,77 @@ async def cb_favorites(callback: CallbackQuery):
         await callback.message.answer("\n".join(lines), reply_markup=kb, parse_mode=ParseMode.HTML)
 
 
+async def _get_catalog_products_for_category(cat_key: str) -> list[Product]:
+    """Filter enabled catalog products for the 6 top category buttons (preserving Page 1 items in filters)."""
+    from core.database import is_api_token_product, is_vpn_product
+
+    all_prods = await db.get_all_products()
+    key = (cat_key or "all").lower()
+
+    if key == "chatgpt":
+        return [p for p in all_prods if "chatgpt" in (p.name or "").lower() or "gpt" in (p.name or "").lower()]
+    if key == "gemini":
+        return [p for p in all_prods if "gemini" in (p.name or "").lower() or "google ai pro" in (p.name or "").lower()]
+    if key == "spotify":
+        return [p for p in all_prods if "spotify" in (p.name or "").lower()]
+    if key == "capcut":
+        return [p for p in all_prods if "capcut" in (p.name or "").lower()]
+    if key == "vpn":
+        return [p for p in all_prods if is_vpn_product(p)]
+    if key == "api":
+        return [p for p in all_prods if is_api_token_product(p)]
+
+    legacy_map = {
+        "ai": "AI Tools",
+        "stream": "Streaming",
+        "prod": ["Productivity", "Design", "Education", "Premium Digital"],
+    }
+    if key in legacy_map:
+        return await db.get_products_by_category(legacy_map[key])
+
+    return all_prods
+
+
+def _get_catalog_category_title(cat_key: str, lang: str) -> str:
+    """Return localized HTML header title for a catalog category tab."""
+    if lang == "en":
+        titles = {
+            "all": t("store_header", lang),
+            "chatgpt": "🤖 <b>CHATGPT PLANS &amp; VARIANTS</b>",
+            "gemini": "✨ <b>GEMINI PLANS &amp; VARIANTS</b>",
+            "spotify": "🎵 <b>SPOTIFY PREMIUM PLANS</b>",
+            "capcut": "🎬 <b>CAPCUT PRO PLANS</b>",
+            "vpn": "🔐 <b>VPN &amp; ONLINE PRIVACY</b>",
+            "api": "⚡ <b>API KEYS &amp; TOKEN PACKAGES</b>",
+            "ai": "🤖 <b>AI ACCOUNTS &amp; ASSISTANT TOOLS</b>",
+            "stream": "🔴 <b>STREAMING &amp; ENTERTAINMENT</b>",
+            "prod": "📓 <b>PRODUCTIVITY &amp; OFFICE</b>",
+        }
+    else:
+        titles = {
+            "all": t("store_header", lang),
+            "chatgpt": "🤖 <b>VARIASI AKUN &amp; PLAN CHATGPT</b>",
+            "gemini": "✨ <b>VARIASI AKUN &amp; PLAN GEMINI</b>",
+            "spotify": "🎵 <b>PAKET SPOTIFY PREMIUM</b>",
+            "capcut": "🎬 <b>PAKET CAPCUT PRO</b>",
+            "vpn": "🔐 <b>VPN &amp; KEAMANAN INTERNET</b>",
+            "api": "⚡ <b>API CLAUDE &amp; TOKEN PACKAGES</b>",
+            "ai": "🤖 <b>AKUN AI &amp; ASSISTANT TOOLS</b>",
+            "stream": "🔴 <b>STREAMING &amp; HIBURAN</b>",
+            "prod": "📓 <b>PRODUKTIVITAS &amp; KANTOR</b>",
+        }
+    return titles.get(cat_key, t("store_header", lang))
+
+
 @router.callback_query(F.data == "menu:browse")
 @router.callback_query(F.data.startswith("cat:"))
 async def cb_browse(callback: CallbackQuery):
-    """Show products catalog matching Screenshot 3 with category tabs."""
+    """Show products catalog with the 6 top quick-filter category buttons."""
     await callback.answer()
     lang = await get_lang(callback.from_user.id)
     cat_key = callback.data.split(":")[1] if callback.data.startswith("cat:") else "all"
 
-    category_map = {
-        "all": None,
-        "ai": "AI Tools",
-        "api": "API & Tokens",
-        "stream": "Streaming",
-        "vpn": "VPN",
-        "prod": ["Productivity", "Design", "Education", "Premium Digital"],
-    }
-    target_cat = category_map.get(cat_key)
-
-    if target_cat:
-        products = await db.get_products_by_category(target_cat)
-    else:
-        products = await db.get_all_products()
-
+    products = await _get_catalog_products_for_category(cat_key)
     if not products:
         products = await db.get_all_products()
         cat_key = "all"
@@ -1625,30 +1673,12 @@ async def cb_browse(callback: CallbackQuery):
     from core.currency import get_usd_to_idr_rate
     usd_rate = await get_usd_to_idr_rate(db)
 
-    if lang == "en":
-        cat_titles = {
-            "all": t("store_header", lang),
-            "ai": "🤖 <b>AI ACCOUNTS &amp; ASSISTANT TOOLS</b>",
-            "api": "⚡ <b>API KEYS &amp; TOKEN PACKAGES</b>",
-            "stream": "🔴 <b>STREAMING &amp; ENTERTAINMENT</b>",
-            "vpn": "🔐 <b>VPN &amp; ONLINE PRIVACY</b>",
-            "prod": "📓 <b>PRODUCTIVITY &amp; OFFICE</b>",
-        }
-    else:
-        cat_titles = {
-            "all": t("store_header", lang),
-            "ai": "🤖 <b>AKUN AI &amp; ASSISTANT TOOLS</b>",
-            "api": "⚡ <b>API CLAUDE &amp; TOKEN PACKAGES</b>",
-            "stream": "🔴 <b>STREAMING &amp; HIBURAN</b>",
-            "vpn": "🔐 <b>VPN &amp; KEAMANAN INTERNET</b>",
-            "prod": "📓 <b>PRODUKTIVITAS &amp; KANTOR</b>",
-        }
     from core.bot_panels import get_panel_desc
     custom_store_desc = get_panel_desc("store", lang=lang)
     if cat_key == "all" and custom_store_desc:
         title = custom_store_desc
     else:
-        title = cat_titles.get(cat_key, t("store_header", lang))
+        title = _get_catalog_category_title(cat_key, lang)
 
     try:
         await callback.message.edit_text(
@@ -1679,21 +1709,7 @@ async def cb_product_page(callback: CallbackQuery):
         except (IndexError, ValueError):
             page = 0
 
-    category_map = {
-        "all": None,
-        "ai": "AI Tools",
-        "api": "API & Tokens",
-        "stream": "Streaming",
-        "vpn": "VPN",
-        "prod": ["Productivity", "Design", "Education", "Premium Digital"],
-    }
-    target_cat = category_map.get(cat_key)
-
-    if target_cat:
-        products = await db.get_products_by_category(target_cat)
-    else:
-        products = await db.get_all_products()
-
+    products = await _get_catalog_products_for_category(cat_key)
     if not products:
         return
 
@@ -1705,25 +1721,7 @@ async def cb_product_page(callback: CallbackQuery):
     total_pages = max(1, math.ceil(len(products) / per_page))
     page = max(0, min(page, total_pages - 1))
 
-    if lang == "en":
-        cat_titles = {
-            "all": t("store_header", lang),
-            "ai": "🤖 <b>AI ACCOUNTS &amp; ASSISTANT TOOLS</b>",
-            "api": "⚡ <b>API KEYS &amp; TOKEN PACKAGES</b>",
-            "stream": "🔴 <b>STREAMING &amp; ENTERTAINMENT</b>",
-            "vpn": "🔐 <b>VPN &amp; ONLINE PRIVACY</b>",
-            "prod": "📓 <b>PRODUCTIVITY &amp; OFFICE</b>",
-        }
-    else:
-        cat_titles = {
-            "all": t("store_header", lang),
-            "ai": "🤖 <b>AKUN AI &amp; ASSISTANT TOOLS</b>",
-            "api": "⚡ <b>API CLAUDE &amp; TOKEN PACKAGES</b>",
-            "stream": "🔴 <b>STREAMING &amp; HIBURAN</b>",
-            "vpn": "🔐 <b>VPN &amp; KEAMANAN INTERNET</b>",
-            "prod": "📓 <b>PRODUKTIVITAS &amp; KANTOR</b>",
-        }
-    header_text = cat_titles.get(cat_key, t("store_header", lang))
+    header_text = _get_catalog_category_title(cat_key, lang)
     if total_pages > 1:
         page_badge = f"\n📖 <i>Halaman {page + 1} dari {total_pages}</i>" if lang == "id" else f"\n📖 <i>Page {page + 1} of {total_pages}</i>"
         header_text += page_badge
@@ -3270,10 +3268,10 @@ async def cb_pay_method(callback: CallbackQuery):
                 "👇 <i>Tap <b>Confirm &amp; Pay Now</b> below to proceed, or Cancel to abort without charging your wallet.</i>"
             )
             kb_conf = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text=f"✅ Confirm & Pay Now ({price_idr_str})", callback_data=f"pay_balance_confirm:{order.id}")],
+                [InlineKeyboardButton(text=f"✅ Confirm & Pay Now ({price_idr_str})", callback_data=f"pay_balance_confirm:{order.id}", style="success")],
                 [
                     InlineKeyboardButton(text="↩️ Other Method", callback_data=f"pay_back:{order.id}"),
-                    InlineKeyboardButton(text="❌ Cancel Order", callback_data=f"cancel:{order.id}"),
+                    InlineKeyboardButton(text="❌ Cancel Order", callback_data=f"cancel:{order.id}", style="danger"),
                 ],
             ])
         else:
@@ -3289,10 +3287,10 @@ async def cb_pay_method(callback: CallbackQuery):
                 "👇 <i>Klik <b>Konfirmasi &amp; Bayar Sekarang</b> di bawah untuk melanjutkan, atau klik Batal agar saldo tidak terpotong.</i>"
             )
             kb_conf = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text=f"✅ Konfirmasi & Bayar Sekarang ({price_idr_str})", callback_data=f"pay_balance_confirm:{order.id}")],
+                [InlineKeyboardButton(text=f"✅ Konfirmasi & Bayar Sekarang ({price_idr_str})", callback_data=f"pay_balance_confirm:{order.id}", style="success")],
                 [
                     InlineKeyboardButton(text="↩️ Metode Lain", callback_data=f"pay_back:{order.id}"),
-                    InlineKeyboardButton(text="❌ Batalkan Pesanan", callback_data=f"cancel:{order.id}"),
+                    InlineKeyboardButton(text="❌ Batalkan Pesanan", callback_data=f"cancel:{order.id}", style="danger"),
                 ],
             ])
 
