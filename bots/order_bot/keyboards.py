@@ -172,12 +172,14 @@ def products_keyboard(products: list[Product], page: int = 0,
     buttons.append(cat_row1)
     buttons.append(cat_row2)
 
-    for p in page_products:
+    for idx, p in enumerate(page_products):
         text = format_product_button(p, lang, usd_rate=usd_rate)
+        row_style = "primary" if idx % 2 == 1 else None
         buttons.append([
             InlineKeyboardButton(
                 text=text,
-                callback_data=f"prod:{p.id}:{active_cat}"
+                callback_data=f"prod:{p.id}:{active_cat}",
+                style=row_style,
             )
         ])
 
@@ -188,12 +190,14 @@ def products_keyboard(products: list[Product], page: int = 0,
         nav = [
             InlineKeyboardButton(
                 text="👈 Prev",
-                callback_data=f"page:{active_cat}:{max(0, page - 1)}" if page > 0 else "noop"
+                callback_data=f"page:{active_cat}:{max(0, page - 1)}" if page > 0 else "noop",
+                style="primary" if page > 0 else None,
             ),
             InlineKeyboardButton(text=f"📄 {page + 1} / {total_pages}", callback_data="noop"),
             InlineKeyboardButton(
                 text="Next 👉",
-                callback_data=f"page:{active_cat}:{page + 1}" if end < len(products) else "noop"
+                callback_data=f"page:{active_cat}:{page + 1}" if end < len(products) else "noop",
+                style="primary" if end < len(products) else None,
             ),
         ]
         buttons.append(nav)
@@ -207,8 +211,8 @@ def products_keyboard(products: list[Product], page: int = 0,
     refresh_lbl = f"{ic_refresh} " + ("Segarkan" if lang == "id" else "Refresh")
     home_lbl = f"{ic_home} " + ("Menu Utama" if lang == "id" else "Main Menu")
     buttons.append([
-        InlineKeyboardButton(text=refresh_lbl, callback_data=f"cat:{active_cat}"),
-        InlineKeyboardButton(text=home_lbl, callback_data="menu:main"),
+        InlineKeyboardButton(text=refresh_lbl, callback_data=f"cat:{active_cat}", style="success"),
+        InlineKeyboardButton(text=home_lbl, callback_data="menu:main", style="primary"),
     ])
 
     return InlineKeyboardMarkup(inline_keyboard=buttons)
@@ -232,11 +236,13 @@ def product_detail_keyboard(product: Product, lang: str = "en", usd_rate: float 
                 InlineKeyboardButton(
                     text="➖",
                     callback_data=f"prod_qty:{product.id}:{minus_qty}:{active_cat}" if qty > 1 else "noop",
+                    style="danger" if qty > 1 else None,
                 ),
-                InlineKeyboardButton(text=f"Qty: {qty} / {max_qty}", callback_data="noop"),
+                InlineKeyboardButton(text=f"Qty: {qty} / {max_qty}", callback_data="noop", style="primary"),
                 InlineKeyboardButton(
                     text="➕",
                     callback_data=f"prod_qty:{product.id}:{plus_qty}:{active_cat}" if qty < max_qty else "noop",
+                    style="success" if qty < max_qty else None,
                 ),
             ])
 
@@ -257,7 +263,7 @@ def product_detail_keyboard(product: Product, lang: str = "en", usd_rate: float 
 
     ic_back = get_button_icon("icon_menu_back")
     back_lbl = f"{ic_back} " + ("Kembali ke Katalog" if lang == "id" else "Back to Catalog")
-    buttons.append([InlineKeyboardButton(text=back_lbl, callback_data=f"cat:{active_cat}")])
+    buttons.append([InlineKeyboardButton(text=back_lbl, callback_data=f"cat:{active_cat}", style="danger")])
 
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -282,7 +288,7 @@ def order_history_keyboard(orders: list[Order], page: int = 0,
     pills_row = []
     for idx, o in enumerate(page_orders, start=1):
         lbl = number_emojis[idx - 1] if idx <= len(number_emojis) else str(idx)
-        pills_row.append(InlineKeyboardButton(text=lbl, callback_data=f"order_view:{o.id}"))
+        pills_row.append(InlineKeyboardButton(text=lbl, callback_data=f"order_view:{o.id}", style="primary" if idx % 2 == 1 else "success"))
     if pills_row:
         buttons.append(pills_row)
 
@@ -293,19 +299,21 @@ def order_history_keyboard(orders: list[Order], page: int = 0,
     nav_row = [
         InlineKeyboardButton(
             text="👈",
-            callback_data=f"opage:{max(0, page - 1)}" if page > 0 else "noop"
+            callback_data=f"opage:{max(0, page - 1)}" if page > 0 else "noop",
+            style="primary" if page > 0 else None,
         ),
         InlineKeyboardButton(text=current_page_display, callback_data="noop"),
         InlineKeyboardButton(
             text="👉",
-            callback_data=f"opage:{page + 1}" if end < len(orders) else "noop"
+            callback_data=f"opage:{page + 1}" if end < len(orders) else "noop",
+            style="primary" if end < len(orders) else None,
         ),
     ]
     buttons.append(nav_row)
 
     # Main menu button
     buttons.append([
-        InlineKeyboardButton(text=t("btn_main_menu", lang), callback_data="menu:main"),
+        InlineKeyboardButton(text=t("btn_main_menu", lang), callback_data="menu:main", style="primary"),
     ])
 
     return InlineKeyboardMarkup(inline_keyboard=buttons)
@@ -373,8 +381,8 @@ def single_order_keyboard(order_id: int, lang: str = "en", order: Order = None) 
                 ])
 
     buttons.append([
-        InlineKeyboardButton(text=t("btn_back", lang), callback_data="menu:orders"),
-        InlineKeyboardButton(text=t("btn_main_menu", lang), callback_data="menu:main"),
+        InlineKeyboardButton(text=t("btn_back", lang), callback_data="menu:orders", style="primary"),
+        InlineKeyboardButton(text=t("btn_main_menu", lang), callback_data="menu:main", style="success"),
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -382,9 +390,9 @@ def single_order_keyboard(order_id: int, lang: str = "en", order: Order = None) 
 def language_selection_keyboard() -> InlineKeyboardMarkup:
     """Language switcher keyboard."""
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🇺🇸 English (Default)", callback_data="set_lang:en")],
-        [InlineKeyboardButton(text="🇮🇩 Bahasa Indonesia", callback_data="set_lang:id")],
-        [InlineKeyboardButton(text="↩️ Back / Kembali", callback_data="menu:main")],
+        [InlineKeyboardButton(text="🇺🇸 English (Default)", callback_data="set_lang:en", style="primary")],
+        [InlineKeyboardButton(text="🇮🇩 Bahasa Indonesia", callback_data="set_lang:id", style="success")],
+        [InlineKeyboardButton(text="↩️ Back / Kembali", callback_data="menu:main", style="danger")],
     ])
 
 
@@ -394,7 +402,7 @@ def reseller_api_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa") 
     home_text = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=contact_text, url=f"https://t.me/{admin_username}", style="primary")],
-        [InlineKeyboardButton(text=home_text, callback_data="menu:main")],
+        [InlineKeyboardButton(text=home_text, callback_data="menu:main", style="success")],
     ])
 
 
@@ -410,8 +418,8 @@ def balance_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa", balan
             [InlineKeyboardButton(text=shop_text, callback_data="menu:browse", style="primary")],
             [InlineKeyboardButton(text=topup_text, callback_data="topup:start", style="success")],
             [
-                InlineKeyboardButton(text=home_text, callback_data="menu:main"),
-                InlineKeyboardButton(text=admin_text, url=f"https://t.me/{admin_username}"),
+                InlineKeyboardButton(text=home_text, callback_data="menu:main", style="primary"),
+                InlineKeyboardButton(text=admin_text, url=f"https://t.me/{admin_username}", style="success"),
             ]
         ]
     else:
@@ -419,8 +427,8 @@ def balance_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa", balan
             [InlineKeyboardButton(text=topup_text, callback_data="topup:start", style="success")],
             [InlineKeyboardButton(text=shop_text, callback_data="menu:browse", style="primary")],
             [
-                InlineKeyboardButton(text=home_text, callback_data="menu:main"),
-                InlineKeyboardButton(text=admin_text, url=f"https://t.me/{admin_username}"),
+                InlineKeyboardButton(text=home_text, callback_data="menu:main", style="primary"),
+                InlineKeyboardButton(text=admin_text, url=f"https://t.me/{admin_username}", style="success"),
             ]
         ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -433,20 +441,20 @@ def topup_nominal_keyboard(lang: str = "en") -> InlineKeyboardMarkup:
     custom_amt = "✏️ Nominal Kustom" if lang == "id" else "✏️ Custom Amount"
     return InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="💵 Rp 20.000", callback_data="topup_amt:20000"),
-            InlineKeyboardButton(text="💵 Rp 50.000", callback_data="topup_amt:50000"),
+            InlineKeyboardButton(text="💵 Rp 20.000", callback_data="topup_amt:20000", style="primary"),
+            InlineKeyboardButton(text="💵 Rp 50.000", callback_data="topup_amt:50000", style="success"),
         ],
         [
-            InlineKeyboardButton(text="💵 Rp 100.000", callback_data="topup_amt:100000"),
-            InlineKeyboardButton(text="💵 Rp 200.000", callback_data="topup_amt:200000"),
+            InlineKeyboardButton(text="💵 Rp 100.000", callback_data="topup_amt:100000", style="success"),
+            InlineKeyboardButton(text="💵 Rp 200.000", callback_data="topup_amt:200000", style="primary"),
         ],
         [
-            InlineKeyboardButton(text="💵 Rp 500.000", callback_data="topup_amt:500000"),
-            InlineKeyboardButton(text=custom_amt, callback_data="topup_amt:custom", style="primary"),
+            InlineKeyboardButton(text="💵 Rp 500.000", callback_data="topup_amt:500000", style="primary"),
+            InlineKeyboardButton(text=custom_amt, callback_data="topup_amt:custom", style="success"),
         ],
         [
-            InlineKeyboardButton(text=back_wallet, callback_data="menu:balance"),
-            InlineKeyboardButton(text=home_text, callback_data="menu:main"),
+            InlineKeyboardButton(text=back_wallet, callback_data="menu:balance", style="danger"),
+            InlineKeyboardButton(text=home_text, callback_data="menu:main", style="primary"),
         ]
     ])
 
@@ -491,7 +499,7 @@ def support_keyboard(lang: str = "en", admin_username: str = "heyalkaaaa") -> In
             url="https://t.me/heyalk_store",
             style="success",
         )],
-        [InlineKeyboardButton(text=home_text, callback_data="menu:main")],
+        [InlineKeyboardButton(text=home_text, callback_data="menu:main", style="primary")],
     ])
 
 
@@ -513,7 +521,7 @@ def notifications_keyboard(lang: str = "en", restock_enabled: bool = True, sound
         sound_style = "success"
     else:
         btn_sound = "🔕 Suara Notif HP: Senyap" if lang == "id" else "🔕 Phone Alert: Muted"
-        sound_style = None
+        sound_style = "danger"
 
     btn_guide = "📱 Cara Agar Notif Bunyi di HP" if lang == "id" else "📱 How to Unmute Alerts on Phone"
     btn_channel = "📢 Gabung Channel Resmi Toko" if lang == "id" else "📢 Join Official Store Channel"
@@ -521,9 +529,9 @@ def notifications_keyboard(lang: str = "en", restock_enabled: bool = True, sound
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=btn_restock, callback_data="notif:toggle_restock", style=restock_style)],
         [InlineKeyboardButton(text=btn_sound, callback_data="notif:toggle_sound", style=sound_style)],
-        [InlineKeyboardButton(text=btn_guide, callback_data="notif:guide_device")],
-        [InlineKeyboardButton(text=btn_channel, url="https://t.me/heyalk_store", style="primary")],
-        [InlineKeyboardButton(text=home_text, callback_data="menu:main")],
+        [InlineKeyboardButton(text=btn_guide, callback_data="notif:guide_device", style="primary")],
+        [InlineKeyboardButton(text=btn_channel, url="https://t.me/heyalk_store", style="success")],
+        [InlineKeyboardButton(text=home_text, callback_data="menu:main", style="primary")],
     ])
 
 
@@ -533,7 +541,7 @@ def notification_guide_keyboard(lang: str = "en") -> InlineKeyboardMarkup:
     home_text = "🏠 Menu Utama" if lang == "id" else "🏠 Main Menu"
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=back_text, callback_data="menu:notifications", style="primary")],
-        [InlineKeyboardButton(text=home_text, callback_data="menu:main")],
+        [InlineKeyboardButton(text=home_text, callback_data="menu:main", style="success")],
     ])
 
 
@@ -652,6 +660,7 @@ def payment_confirm_keyboard(order_id: int, method: str, lang: str = "en") -> In
         InlineKeyboardButton(
             text="🔄 Ganti Metode Pembayaran" if lang == "id" else "🔄 Change Payment Method",
             callback_data=f"pay_retry:{order_id}",
+            style="primary",
         ),
         InlineKeyboardButton(
             text="❌ Batal" if lang == "id" else "❌ Cancel",
@@ -679,10 +688,10 @@ def customer_order_delivered_keyboard(product_id: Optional[int] = None, lang: st
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=reorder_text, callback_data=reorder_cb, style="success")],
         [
-            InlineKeyboardButton(text=orders_text, callback_data="menu:orders"),
-            InlineKeyboardButton(text=catalog_text, callback_data="menu:browse", style="primary"),
+            InlineKeyboardButton(text=orders_text, callback_data="menu:orders", style="primary"),
+            InlineKeyboardButton(text=catalog_text, callback_data="menu:browse", style="success"),
         ],
         [
-            InlineKeyboardButton(text=support_text, url="https://t.me/heyalkaaaa"),
+            InlineKeyboardButton(text=support_text, url="https://t.me/heyalkaaaa", style="primary"),
         ]
     ])

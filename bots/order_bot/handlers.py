@@ -507,8 +507,8 @@ async def render_canva_claim_view(user_id: int, user_first_name: str, lang: str 
         b_cat = "🛍️ Open Catalog" if lang == "en" else "🛍️ Buka Katalog"
         b_main = "↩️ Main Menu" if lang == "en" else "↩️ Menu Utama"
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=b_cat, callback_data="menu:browse")],
-            [InlineKeyboardButton(text=b_main, callback_data="menu:main")],
+            [InlineKeyboardButton(text=b_cat, callback_data="menu:browse", style="primary")],
+            [InlineKeyboardButton(text=b_main, callback_data="menu:main", style="success")],
         ])
         return text, kb
 
@@ -687,8 +687,8 @@ async def render_capcut_claim_view(user_id: int, user_first_name: str, lang: str
         b_cat = "🛍️ Open Catalog" if lang == "en" else "🛍️ Buka Katalog"
         b_main = "↩️ Main Menu" if lang == "en" else "↩️ Menu Utama"
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=b_cat, callback_data="menu:browse")],
-            [InlineKeyboardButton(text=b_main, callback_data="menu:main")],
+            [InlineKeyboardButton(text=b_cat, callback_data="menu:browse", style="primary")],
+            [InlineKeyboardButton(text=b_main, callback_data="menu:main", style="success")],
         ])
         return text, kb
 
@@ -1581,11 +1581,11 @@ async def cb_favorites(callback: CallbackQuery):
         sold_info = f" • {sales_qty[p.id]} terjual" if sales_qty.get(p.id, 0) > 0 else ""
         lines.append(f"<b>{idx}.</b> {emoji} <b>{html.escape(p.name)}{html.escape(dur)}</b> — <b>{idr_str}</b> <i>(Stok: {p.stock}{sold_info})</i>")
         btn_lbl = format_product_button(p, lang=lang, usd_rate=usd_rate)
-        rows.append([InlineKeyboardButton(text=btn_lbl, callback_data=f"prod:{p.id}:all")])
+        rows.append([InlineKeyboardButton(text=btn_lbl, callback_data=f"prod:{p.id}:all", style="primary" if idx % 2 == 0 else None)])
 
     rows.append([
         InlineKeyboardButton(text="🛍️ Semua Katalog" if lang == "id" else "🛍️ Full Catalog", callback_data="menu:browse", style="primary"),
-        InlineKeyboardButton(text="🏠 Menu Utama" if lang == "id" else "🏠 Main Menu", callback_data="menu:main"),
+        InlineKeyboardButton(text="🏠 Menu Utama" if lang == "id" else "🏠 Main Menu", callback_data="menu:main", style="success"),
     ])
 
     kb = InlineKeyboardMarkup(inline_keyboard=rows)
@@ -1952,7 +1952,7 @@ async def cb_topup_amt(callback: CallbackQuery):
         user_topup_sessions[user_id] = {"action": "custom_topup"}
         from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
         cancel_kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="↩️ Batal / Kembali ke Nominal" if lang == "id" else "↩️ Cancel / Back to Amounts", callback_data="topup:start")]
+            [InlineKeyboardButton(text="↩️ Batal / Kembali ke Nominal" if lang == "id" else "↩️ Cancel / Back to Amounts", callback_data="topup:start", style="danger")]
         ])
         prompt_text = (
             "✏️ <b>Ketik Nominal Top-Up Saldo:</b>\n"
@@ -2653,9 +2653,9 @@ async def execute_balance_checkout(
                 f"{status_note}"
             )
             success_kb = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="🛍️ Shop More", callback_data="menu:browse")],
-                [InlineKeyboardButton(text="📦 My Orders", callback_data="menu:orders")],
-                [InlineKeyboardButton(text="🏠 Main Menu", callback_data="menu:main")],
+                [InlineKeyboardButton(text="🛍️ Shop More", callback_data="menu:browse", style="success")],
+                [InlineKeyboardButton(text="📦 My Orders", callback_data="menu:orders", style="primary")],
+                [InlineKeyboardButton(text="🏠 Main Menu", callback_data="menu:main", style="primary")],
             ])
         else:
             status_note = (
@@ -2675,9 +2675,9 @@ async def execute_balance_checkout(
                 f"{status_note}"
             )
             success_kb = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="🛍️ Belanja Lagi", callback_data="menu:browse")],
-                [InlineKeyboardButton(text="📦 Riwayat Pesanan", callback_data="menu:orders")],
-                [InlineKeyboardButton(text="🏠 Menu Utama", callback_data="menu:main")],
+                [InlineKeyboardButton(text="🛍️ Belanja Lagi", callback_data="menu:browse", style="success")],
+                [InlineKeyboardButton(text="📦 Riwayat Pesanan", callback_data="menu:orders", style="primary")],
+                [InlineKeyboardButton(text="🏠 Menu Utama", callback_data="menu:main", style="primary")],
             ])
         if target_message:
             try:
@@ -2707,9 +2707,9 @@ async def execute_balance_checkout(
                 "Official license credentials will be sent directly to this Telegram chat as soon as server processing completes!</blockquote>"
             )
             queued_kb = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="💬 Contact Support", url=f"https://t.me/{admin_u}")],
-                [InlineKeyboardButton(text="📦 My Orders", callback_data="menu:orders")],
-                [InlineKeyboardButton(text="🏠 Main Menu", callback_data="menu:main")],
+                [InlineKeyboardButton(text="💬 Contact Support", url=f"https://t.me/{admin_u}", style="success")],
+                [InlineKeyboardButton(text="📦 My Orders", callback_data="menu:orders", style="primary")],
+                [InlineKeyboardButton(text="🏠 Main Menu", callback_data="menu:main", style="primary")],
             ])
         else:
             queued_card = (
@@ -2726,9 +2726,9 @@ async def execute_balance_checkout(
                 "Kredensial / lisensi resmi akan otomatis langsung dikirimkan ke chat Telegram ini segera setelah sistem selesai memproses antrian!</blockquote>"
             )
             queued_kb = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="💬 Hubungi Admin", url=f"https://t.me/{admin_u}")],
-                [InlineKeyboardButton(text="📦 Riwayat Pesanan", callback_data="menu:orders")],
-                [InlineKeyboardButton(text="🏠 Menu Utama", callback_data="menu:home")],
+                [InlineKeyboardButton(text="💬 Hubungi Admin", url=f"https://t.me/{admin_u}", style="success")],
+                [InlineKeyboardButton(text="📦 Riwayat Pesanan", callback_data="menu:orders", style="primary")],
+                [InlineKeyboardButton(text="🏠 Menu Utama", callback_data="menu:home", style="primary")],
             ])
         if target_message:
             try:
@@ -2844,7 +2844,7 @@ async def cb_buy_custom(callback: CallbackQuery):
 
     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="❌ Batalkan" if lang == "id" else "❌ Cancel", callback_data=f"prod:{product.id}:all")]
+        [InlineKeyboardButton(text="❌ Batalkan" if lang == "id" else "❌ Cancel", callback_data=f"prod:{product.id}:all", style="danger")]
     ])
 
     if lang == "en":
@@ -2892,7 +2892,7 @@ async def handle_user_text_message(message: Message):
     if user_id in user_topup_sessions:
         from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
         cancel_kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="↩️ Batal / Kembali ke Nominal" if lang == "id" else "↩️ Cancel / Back to Amounts", callback_data="topup:start")]
+            [InlineKeyboardButton(text="↩️ Batal / Kembali ke Nominal" if lang == "id" else "↩️ Cancel / Back to Amounts", callback_data="topup:start", style="danger")]
         ])
 
         # Clean currency tags and spaces
@@ -2963,7 +2963,7 @@ async def handle_user_text_message(message: Message):
 
         from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
         cancel_kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="❌ Batalkan" if lang == "id" else "❌ Cancel", callback_data=f"prod:{product.id}:all")]
+            [InlineKeyboardButton(text="❌ Batalkan" if lang == "id" else "❌ Cancel", callback_data=f"prod:{product.id}:all", style="danger")]
         ])
 
         clean_qty = raw_text.replace(" ", "").strip()
@@ -3270,7 +3270,7 @@ async def cb_pay_method(callback: CallbackQuery):
             kb_conf = InlineKeyboardMarkup(inline_keyboard=[
                 [InlineKeyboardButton(text=f"✅ Confirm & Pay Now ({price_idr_str})", callback_data=f"pay_balance_confirm:{order.id}", style="success")],
                 [
-                    InlineKeyboardButton(text="↩️ Other Method", callback_data=f"pay_back:{order.id}"),
+                    InlineKeyboardButton(text="↩️ Other Method", callback_data=f"pay_back:{order.id}", style="primary"),
                     InlineKeyboardButton(text="❌ Cancel Order", callback_data=f"cancel:{order.id}", style="danger"),
                 ],
             ])
@@ -3289,7 +3289,7 @@ async def cb_pay_method(callback: CallbackQuery):
             kb_conf = InlineKeyboardMarkup(inline_keyboard=[
                 [InlineKeyboardButton(text=f"✅ Konfirmasi & Bayar Sekarang ({price_idr_str})", callback_data=f"pay_balance_confirm:{order.id}", style="success")],
                 [
-                    InlineKeyboardButton(text="↩️ Metode Lain", callback_data=f"pay_back:{order.id}"),
+                    InlineKeyboardButton(text="↩️ Metode Lain", callback_data=f"pay_back:{order.id}", style="primary"),
                     InlineKeyboardButton(text="❌ Batalkan Pesanan", callback_data=f"cancel:{order.id}", style="danger"),
                 ],
             ])
@@ -3365,10 +3365,10 @@ async def cb_pay_method(callback: CallbackQuery):
             from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
             kb = InlineKeyboardMarkup(inline_keyboard=[
                 [
-                    InlineKeyboardButton(text="🔄 Cek Status Pembayaran", callback_data=f"midtrans_check:{order.id}:{order_ref}"),
+                    InlineKeyboardButton(text="🔄 Cek Status Pembayaran", callback_data=f"midtrans_check:{order.id}:{order_ref}", style="success"),
                 ],
                 [
-                    InlineKeyboardButton(text="❌ Batalkan", callback_data=f"pay_retry:{order.id}"),
+                    InlineKeyboardButton(text="❌ Batalkan", callback_data=f"pay_retry:{order.id}", style="danger"),
                 ]
             ])
             try:
@@ -3443,11 +3443,11 @@ async def cb_pay_method(callback: CallbackQuery):
             from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
             kb = InlineKeyboardMarkup(inline_keyboard=[
                 [
-                    InlineKeyboardButton(text="🔄 Cek Status Pembayaran", callback_data=f"tripay_check:{order.id}:{ref}"),
+                    InlineKeyboardButton(text="🔄 Cek Status Pembayaran", callback_data=f"tripay_check:{order.id}:{ref}", style="success"),
                 ],
                 [
-                    InlineKeyboardButton(text="🌐 Buka Link Checkout", url=tripay_res.get("checkout_url", "https://tripay.co.id")),
-                    InlineKeyboardButton(text="❌ Batalkan", callback_data=f"pay_retry:{order.id}"),
+                    InlineKeyboardButton(text="🌐 Buka Link Checkout", url=tripay_res.get("checkout_url", "https://tripay.co.id"), style="primary"),
+                    InlineKeyboardButton(text="❌ Batalkan", callback_data=f"pay_retry:{order.id}", style="danger"),
                 ]
             ])
             try:
@@ -3523,11 +3523,11 @@ async def cb_pay_method(callback: CallbackQuery):
         from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
         kb = InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="🔄 Cek Status Pembayaran", callback_data=f"dana_check:{order.id}"),
+                InlineKeyboardButton(text="🔄 Cek Status Pembayaran", callback_data=f"dana_check:{order.id}", style="success"),
             ],
             [
-                InlineKeyboardButton(text="📸 Kirim Bukti Manual", callback_data=f"paid:{order.id}"),
-                InlineKeyboardButton(text="❌ Batalkan", callback_data=f"pay_retry:{order.id}"),
+                InlineKeyboardButton(text="📸 Kirim Bukti Manual", callback_data=f"paid:{order.id}", style="primary"),
+                InlineKeyboardButton(text="❌ Batalkan", callback_data=f"pay_retry:{order.id}", style="danger"),
             ]
         ])
 
