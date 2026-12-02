@@ -1589,20 +1589,8 @@ async def cb_favorites(callback: CallbackQuery):
             f"<i>{subtitle}</i>\n",
         ]
 
-    import math
     rows = []
-    for idx, p in enumerate(favs, start=1):
-        price_idr = int(math.ceil(p.our_price * usd_rate / 1000.0) * 1000) if p.our_price > 0 else 0
-        idr_str = f"Rp {price_idr:,}".replace(",", ".")
-        emoji = p.emoji or "⭐"
-        dur = f" ({p.duration})" if p.duration else ""
-        stat_parts = [f"Stok: {p.stock}"]
-        if sales_qty.get(p.id, 0) > 0:
-            stat_parts.append(f"{sales_qty[p.id]} terjual")
-        if click_counts.get(p.id, 0) > 0:
-            stat_parts.append(f"{click_counts[p.id]}x dilihat")
-        stats_str = " • ".join(stat_parts)
-        lines.append(f"<b>{idx}.</b> {emoji} <b>{html.escape(p.name)}{html.escape(dur)}</b> — <b>{idr_str}</b> <i>({stats_str})</i>")
+    for p in favs:
         btn_lbl = format_product_button(p, lang=lang, usd_rate=usd_rate)
         rows.append([InlineKeyboardButton(text=btn_lbl, callback_data=f"prod:{p.id}:all", style="success" if p.stock > 0 else "danger")])
 
