@@ -191,13 +191,11 @@ def products_keyboard(products: list[Product], page: int = 0,
             InlineKeyboardButton(
                 text="👈 Prev",
                 callback_data=f"page:{active_cat}:{max(0, page - 1)}" if page > 0 else "noop",
-                style="primary" if page > 0 else None,
             ),
             InlineKeyboardButton(text=f"📄 {page + 1} / {total_pages}", callback_data="noop"),
             InlineKeyboardButton(
                 text="Next 👉",
                 callback_data=f"page:{active_cat}:{page + 1}" if end < len(products) else "noop",
-                style="primary" if end < len(products) else None,
             ),
         ]
         buttons.append(nav)
@@ -236,13 +234,11 @@ def product_detail_keyboard(product: Product, lang: str = "en", usd_rate: float 
                 InlineKeyboardButton(
                     text="➖",
                     callback_data=f"prod_qty:{product.id}:{minus_qty}:{active_cat}" if qty > 1 else "noop",
-                    style="danger" if qty > 1 else None,
                 ),
-                InlineKeyboardButton(text=f"Qty: {qty} / {max_qty}", callback_data="noop", style="primary"),
+                InlineKeyboardButton(text=f"Qty: {qty} / {max_qty}", callback_data="noop"),
                 InlineKeyboardButton(
                     text="➕",
                     callback_data=f"prod_qty:{product.id}:{plus_qty}:{active_cat}" if qty < max_qty else "noop",
-                    style="success" if qty < max_qty else None,
                 ),
             ])
 
@@ -300,13 +296,11 @@ def order_history_keyboard(orders: list[Order], page: int = 0,
         InlineKeyboardButton(
             text="👈",
             callback_data=f"opage:{max(0, page - 1)}" if page > 0 else "noop",
-            style="primary" if page > 0 else None,
         ),
         InlineKeyboardButton(text=current_page_display, callback_data="noop"),
         InlineKeyboardButton(
             text="👉",
             callback_data=f"opage:{page + 1}" if end < len(orders) else "noop",
-            style="primary" if end < len(orders) else None,
         ),
     ]
     buttons.append(nav_row)
