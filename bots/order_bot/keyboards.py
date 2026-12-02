@@ -81,15 +81,15 @@ def main_menu_keyboard(
             InlineKeyboardButton(text=store_btn, callback_data="menu:browse", style="primary"),
         ],
         [
-            InlineKeyboardButton(text=fav_btn, callback_data="menu:favorites"),
+            InlineKeyboardButton(text=fav_btn, callback_data="menu:favorites", style="danger"),
         ],
         [
-            InlineKeyboardButton(text=orders_btn, callback_data="menu:orders"),
+            InlineKeyboardButton(text=orders_btn, callback_data="menu:orders", style="primary"),
             InlineKeyboardButton(text=balance_btn, callback_data="menu:balance", style="success"),
         ],
         [
-            InlineKeyboardButton(text=language_btn, callback_data="menu:lang"),
-            InlineKeyboardButton(text=support_btn, callback_data="menu:support"),
+            InlineKeyboardButton(text=language_btn, callback_data="menu:lang", style="success"),
+            InlineKeyboardButton(text=support_btn, callback_data="menu:support", style="primary"),
         ],
     ])
 
@@ -160,14 +160,14 @@ def products_keyboard(products: list[Product], page: int = 0,
     ic_home = get_button_icon("icon_menu_home")
 
     cat_row1 = [
-        InlineKeyboardButton(text="🌟 ChatGPT" if active_cat == "chatgpt" else "🤖 ChatGPT", callback_data="cat:chatgpt", style="primary" if active_cat == "chatgpt" else None),
-        InlineKeyboardButton(text="🌟 Gemini" if active_cat == "gemini" else "✨ Gemini", callback_data="cat:gemini", style="primary" if active_cat == "gemini" else None),
-        InlineKeyboardButton(text="🌟 Spotify" if active_cat == "spotify" else "🎵 Spotify", callback_data="cat:spotify", style="primary" if active_cat == "spotify" else None),
+        InlineKeyboardButton(text="🌟 ChatGPT" if active_cat == "chatgpt" else "🤖 ChatGPT", callback_data="cat:chatgpt", style="danger" if active_cat == "chatgpt" else "primary"),
+        InlineKeyboardButton(text="🌟 Gemini" if active_cat == "gemini" else "✨ Gemini", callback_data="cat:gemini", style="danger" if active_cat == "gemini" else "success"),
+        InlineKeyboardButton(text="🌟 Spotify" if active_cat == "spotify" else "🎵 Spotify", callback_data="cat:spotify", style="danger" if active_cat == "spotify" else "primary"),
     ]
     cat_row2 = [
-        InlineKeyboardButton(text="🌟 CapCut" if active_cat == "capcut" else "🎬 CapCut", callback_data="cat:capcut", style="primary" if active_cat == "capcut" else None),
-        InlineKeyboardButton(text="🌟 VPN" if active_cat == "vpn" else f"{ic_vpn} VPN", callback_data="cat:vpn", style="primary" if active_cat == "vpn" else None),
-        InlineKeyboardButton(text="🌟 API Token" if active_cat == "api" else f"{ic_api} API Token", callback_data="cat:api", style="primary" if active_cat == "api" else None),
+        InlineKeyboardButton(text="🌟 CapCut" if active_cat == "capcut" else "🎬 CapCut", callback_data="cat:capcut", style="danger" if active_cat == "capcut" else "success"),
+        InlineKeyboardButton(text="🌟 VPN" if active_cat == "vpn" else f"{ic_vpn} VPN", callback_data="cat:vpn", style="danger" if active_cat == "vpn" else "primary"),
+        InlineKeyboardButton(text="🌟 API Token" if active_cat == "api" else f"{ic_api} API Token", callback_data="cat:api", style="danger" if active_cat == "api" else "success"),
     ]
     buttons.append(cat_row1)
     buttons.append(cat_row2)
