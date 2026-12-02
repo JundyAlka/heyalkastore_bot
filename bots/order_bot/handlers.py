@@ -1581,7 +1581,7 @@ async def cb_favorites(callback: CallbackQuery):
         sold_info = f" • {sales_qty[p.id]} terjual" if sales_qty.get(p.id, 0) > 0 else ""
         lines.append(f"<b>{idx}.</b> {emoji} <b>{html.escape(p.name)}{html.escape(dur)}</b> — <b>{idr_str}</b> <i>(Stok: {p.stock}{sold_info})</i>")
         btn_lbl = format_product_button(p, lang=lang, usd_rate=usd_rate)
-        rows.append([InlineKeyboardButton(text=btn_lbl, callback_data=f"prod:{p.id}:all", style="primary" if idx % 2 == 0 else None)])
+        rows.append([InlineKeyboardButton(text=btn_lbl, callback_data=f"prod:{p.id}:all", style="success" if p.stock > 0 else "danger")])
 
     rows.append([
         InlineKeyboardButton(text="🛍️ Semua Katalog" if lang == "id" else "🛍️ Full Catalog", callback_data="menu:browse", style="primary"),

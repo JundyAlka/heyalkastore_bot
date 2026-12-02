@@ -172,9 +172,9 @@ def products_keyboard(products: list[Product], page: int = 0,
     buttons.append(cat_row1)
     buttons.append(cat_row2)
 
-    for idx, p in enumerate(page_products):
+    for p in page_products:
         text = format_product_button(p, lang, usd_rate=usd_rate)
-        row_style = "primary" if idx % 2 == 1 else None
+        row_style = "success" if p.stock > 0 else "danger"
         buttons.append([
             InlineKeyboardButton(
                 text=text,
