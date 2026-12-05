@@ -70,35 +70,39 @@ digitalcore_client = None
 prime_client = None
 blaze_client = None
 nexvora_client = None
+nanolaroma_client = None
 order_bot: Bot = None
 engine = None
 admin_pending_input: dict[int, dict] = {}
 
 
 def setup(database: Database, orch: Orchestrator, d_client=None, p_client=None,
-          blaze_c=None, nexvora_c=None, o_bot: Bot = None, order_engine=None):
-    global db, orchestrator, digitalcore_client, prime_client, blaze_client, nexvora_client, order_bot, engine
+          blaze_c=None, nexvora_c=None, nanolaroma_c=None, o_bot: Bot = None, order_engine=None):
+    global db, orchestrator, digitalcore_client, prime_client, blaze_client, nexvora_client, nanolaroma_client, order_bot, engine
     db = database
     orchestrator = orch
     digitalcore_client = d_client
     prime_client = p_client
     blaze_client = blaze_c
     nexvora_client = nexvora_c
+    nanolaroma_client = nanolaroma_c
     order_bot = o_bot
     engine = order_engine
 
 
-def _format_sync_summary_html(stats: dict, title: str = "SINKRONISASI 4 SUPPLIER SELESAI!") -> str:
-    """Format multi-supplier sync summary with all 4 suppliers and new product highlights."""
+def _format_sync_summary_html(stats: dict, title: str = "SINKRONISASI 5 SUPPLIER SELESAI!") -> str:
+    """Format multi-supplier sync summary with all 5 suppliers and new product highlights."""
     total = stats.get("total", 0)
     dc = stats.get("dc", 0)
     prime = stats.get("prime", 0)
     blaze = stats.get("blaze", 0)
     nexvora = stats.get("nexvora", 0)
+    nanolaroma = stats.get("nanolaroma", 0)
     dc_bal = stats.get("dc_bal", 0.0)
     prime_bal = stats.get("prime_bal", 0.0)
     blaze_bal = stats.get("blaze_bal", 0.0)
     nexvora_bal = stats.get("nexvora_bal", 0.0)
+    nanolaroma_bal = stats.get("nanolaroma_bal", 0.0)
     restocked = stats.get("restocked", 0)
     changes = stats.get("changes", 0)
     new_prods = stats.get("new_products", [])
@@ -112,6 +116,7 @@ def _format_sync_summary_html(stats: dict, title: str = "SINKRONISASI 4 SUPPLIER
         f"• 💎 Prime Digital: <b>{prime} produk</b> (Saldo: ${prime_bal:.2f})",
         f"• 🔥 Blaze OTT: <b>{blaze} produk</b> (Saldo: ${blaze_bal:.2f})",
         f"• 🌐 Nexvora Digital: <b>{nexvora} produk</b> (Saldo: ${nexvora_bal:.2f})",
+        f"• 🌸 Nanolaroma Store: <b>{nanolaroma} produk</b> (Saldo: ${nanolaroma_bal:.2f})",
         "",
         f"🔄 <b>Perubahan Stok:</b> {changes} item ({restocked} restock)",
     ]
@@ -435,6 +440,7 @@ async def _run_sync_with_channel_dispatch(bot_inst: Bot | None = None) -> dict:
         prime_client,
         blaze_client=blaze_client,
         nexvora_client=nexvora_client,
+        nanolaroma_client=nanolaroma_client,
         on_stock_change=_on_stock_change,
         on_new_products=_on_new_products,
     )
@@ -448,16 +454,16 @@ async def _run_sync_with_channel_dispatch(bot_inst: Bot | None = None) -> dict:
 
 @router.message(Command("sync", "sinkron"))
 async def cmd_sync(message: Message):
-    """Trigger immediate synchronization with all 4 configured supplier APIs."""
+    """Trigger immediate synchronization with all 5 configured supplier APIs."""
     if not is_admin(message.from_user.id):
         return
 
     await message.answer(
-        "🔄 <i>Sedang sinkronisasi katalog 4 Multi-Supplier (DigitalCore, Prime Digital, Blaze OTT &amp; Nexvora)...</i>",
+        "🔄 <i>Sedang sinkronisasi katalog 5 Multi-Supplier (DigitalCore, Prime Digital, Blaze OTT, Nexvora &amp; Nanolaroma)...</i>",
         parse_mode=ParseMode.HTML,
     )
     stats = await _run_sync_with_channel_dispatch(message.bot)
-    res_text = _format_sync_summary_html(stats, title="SINKRONISASI 4 MULTI-SUPPLIER BERHASIL!")
+    res_text = _format_sync_summary_html(stats, title="SINKRONISASI 5 MULTI-SUPPLIER BERHASIL!")
     await message.answer(res_text, parse_mode=ParseMode.HTML)
 
 
@@ -474,9 +480,45 @@ async def cmd_set_key(message: Message):
             new_key = parts[2].strip()
         else:
             new_key = parts[1].strip()
-            target = "prime" if new_key.startswith("psk_") else "dc"
+            if new_key.startswith("psk_"):
+                target = "prime"
+            elif new_key.startswith("pk_"):
+                target = "nanolaroma"
+            else:
+                target = "dc"
 
         from config.settings import ENV_PATH
+
+        if target in ("nanolaroma", "nano", "hoastore"):
+            if nanolaroma_client:
+                nanolaroma_client.update_key(new_key)
+            try:
+                with open(ENV_PATH, "r", encoding="utf-8") as f:
+                    env_content = f.read()
+                if "NANOLAROMA_API_KEY=" in env_content:
+                    env_content = re.sub(r"NANOLAROMA_API_KEY=.*", f"NANOLAROMA_API_KEY={new_key}", env_content)
+                else:
+                    env_content += f"\nNANOLAROMA_API_KEY={new_key}\n"
+                with open(ENV_PATH, "w", encoding="utf-8") as f:
+                    f.write(env_content)
+            except Exception as e:
+                logger.warning(f"Could not persist Nanolaroma key: {e}")
+            await db.set_setting("nanolaroma_api_key", new_key)
+            bal = await nanolaroma_client.get_balance(db=db) if nanolaroma_client else {}
+            if bal.get("success"):
+                await message.answer(
+                    f"✅ *API KEY NANOLAROMA BERHASIL DIPERBARUI!*\n"
+                    f"━━━━━━━━━━━━━━━━━━━━\n"
+                    f"🌸 Saldo Akun: *{int(bal.get('balance_vnd', 0)):,}đ* (`${bal.get('balance', 0.0):.2f}`)\n"
+                    f"━━━━━━━━━━━━━━━━━━━━",
+                    parse_mode=ParseMode.MARKDOWN,
+                )
+            else:
+                await message.answer(
+                    f"⚠️ Key Nanolaroma tersimpan, respon: `{bal.get('error')}`",
+                    parse_mode=ParseMode.MARKDOWN,
+                )
+            return
 
         if target in ("prime", "primedigital", "prime_digital"):
             if prime_client:
@@ -3038,7 +3080,7 @@ async def cb_adj_reset_name(callback: CallbackQuery):
     if p.supplier_id == "digitalcore":
         meta = PRODUCT_METADATA.get(p.supplier_product_id, {})
         orig_name = meta.get("name") or p.supplier_product_id.replace("_", " ").title()
-    elif p.supplier_id == "prime_digital":
+    elif p.supplier_id in ("prime_digital", "nanolaroma"):
         orig_name = p.supplier_product_id.replace("_", " ").title()
     if not orig_name:
         orig_name = p.supplier_product_id.replace("_", " ").title()
@@ -4215,15 +4257,15 @@ async def cb_reorder_reset(callback: CallbackQuery):
 async def cb_sync_now(callback: CallbackQuery):
     await callback.answer("🔄 Sedang sinkronisasi 4 multi-supplier live...", show_alert=False)
     status_msg = await callback.message.answer(
-        "🔄 <b>SEDANG MELAKUKAN SYNC 4 MULTI-SUPPLIER...</b>\n"
+        "🔄 <b>SEDANG MELAKUKAN SYNC 5 MULTI-SUPPLIER...</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
-        "Menghubungi API DigitalCore, Prime Digital, Blaze OTT &amp; Nexvora...\n"
+        "Menghubungi API DigitalCore, Prime Digital, Blaze OTT, Nexvora &amp; Nanolaroma...\n"
         "Mohon tunggu beberapa detik ⏳",
         parse_mode=ParseMode.HTML,
     )
     try:
         stats = await _run_sync_with_channel_dispatch(callback.bot)
-        res_text = _format_sync_summary_html(stats, title="SINKRONISASI 4 MULTI-SUPPLIER SELESAI!")
+        res_text = _format_sync_summary_html(stats, title="SINKRONISASI 5 MULTI-SUPPLIER SELESAI!")
         sync_kb = InlineKeyboardMarkup(inline_keyboard=[
             [
                 InlineKeyboardButton(text="⏱️ Atur Waktu Sync", callback_data="adm:sync_interval_menu"),
@@ -5572,15 +5614,15 @@ async def cmd_scan_sync(message: Message):
     if not is_admin(message.from_user.id):
         return
     status_msg = await message.answer(
-        "🔄 <b>SEDANG MELAKUKAN SYNC &amp; SCAN 4 SUPPLIER REAL-TIME...</b>\n"
+        "🔄 <b>SEDANG MELAKUKAN SYNC &amp; SCAN 5 SUPPLIER REAL-TIME...</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
-        "Menghubungi API DigitalCore, Prime Digital, Blaze OTT &amp; Nexvora...\n"
+        "Menghubungi API DigitalCore, Prime Digital, Blaze OTT, Nexvora &amp; Nanolaroma...\n"
         "Mohon tunggu beberapa detik ⏳",
         parse_mode=ParseMode.HTML,
     )
     try:
         stats = await _run_sync_with_channel_dispatch(message.bot)
-        res_text = _format_sync_summary_html(stats, title="SINKRONISASI STOK 4 SUPPLIER SELESAI!")
+        res_text = _format_sync_summary_html(stats, title="SINKRONISASI STOK 5 SUPPLIER SELESAI!")
         await status_msg.edit_text(res_text, reply_markup=back_to_admin_menu_keyboard(), parse_mode=ParseMode.HTML)
     except Exception as e:
         logger.error(f"Command scan error: {e}")

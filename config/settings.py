@@ -47,6 +47,10 @@ BLAZE_BASE_URL = os.getenv("BLAZE_BASE_URL", "https://api.blazecloud.host").stri
 NEXVORA_API_KEY = os.getenv("NEXVORA_API_KEY", "").strip()
 NEXVORA_BASE_URL = os.getenv("NEXVORA_BASE_URL", "http://14.128.14.249:8080/shop-api/v1").strip()
 
+# ── Nanolaroma Store Reseller API v1 ────────────────────────
+NANOLAROMA_API_KEY = os.getenv("NANOLAROMA_API_KEY", "").strip()
+NANOLAROMA_BASE_URL = os.getenv("NANOLAROMA_BASE_URL", "https://nanolaroma.com/api/v1").strip()
+
 
 # ── Userbot (Telethon) ──────────────────────────────────────
 TELEGRAM_API_ID = _safe_int(os.getenv("TELEGRAM_API_ID", "0"), 0)

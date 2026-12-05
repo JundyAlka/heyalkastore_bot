@@ -201,7 +201,7 @@ def sort_catalog_products(prods: list[Product], preset: str = "stock_popular", c
     return sorted(prods, key=key_fn)
 
 
-_VPN_KEYWORDS = ("vpn", "proxy", "v2ray", "trojan", "nord", "surfshark", "expressvpn", "avira", "hma")
+_VPN_KEYWORDS = ("vpn", "proxy", "v2ray", "trojan", "nord", "surfshark", "expressvpn", "avira", "hma", "proton")
 
 
 def is_vpn_product(p: Product) -> bool:
@@ -242,8 +242,11 @@ def _extract_brand_group(p: Product) -> tuple[int, int, str]:
     """Return (section_group, sub_order, brand_key) classifying product by use-case and brand.
 
     section_group:
-      0 -> Consumer products (10..19 Design/Video/CAD, 20..29 Office/PDF/Notes/Dev,
-           30..39 Research AI/Study/Edu, 40..69 Streaming/Work/Mail)
+      0 -> Consumer products starting on Page 2+:
+           10..29 AI Accounts & Plans (ChatGPT, Gemini, Claude, Muse, Lovable, Grok, Copilot, ElevenLabs, etc.)
+           30..39 Design & Video (Canva, CapCut, Adobe, Meitu, Alight Motion, Figma, Autodesk)
+           40..49 Streaming & Entertainment (YouTube, Spotify, Netflix, Prime Video, Apple, Shahid)
+           50..69 Office, Education, Mail & Social (MS365, Notion, iLovePDF, Zoom, Duolingo, Gmail, Telegram, Facebook)
       1 -> API & Tokens (trailing penultimate pages)
       2 -> VPN & Proxy (final trailing pages)
     """
@@ -254,11 +257,12 @@ def _extract_brand_group(p: Product) -> tuple[int, int, str]:
         if "nord" in n: sub = (1, "vpn_nordvpn")
         elif "surfshark" in n: sub = (2, "vpn_surfshark")
         elif "express" in n: sub = (3, "vpn_expressvpn")
-        elif "hma" in n: sub = (4, "vpn_hma")
-        elif "avira" in n: sub = (5, "vpn_avira")
-        elif "v2ray" in n or "trojan" in n: sub = (6, "vpn_v2ray")
-        elif "proxy" in n: sub = (7, "vpn_proxy")
-        else: sub = (8, f"vpn_{n[:16]}")
+        elif "proton" in n: sub = (4, "vpn_proton")
+        elif "hma" in n: sub = (5, "vpn_hma")
+        elif "avira" in n: sub = (6, "vpn_avira")
+        elif "v2ray" in n or "trojan" in n: sub = (7, "vpn_v2ray")
+        elif "proxy" in n: sub = (8, "vpn_proxy")
+        else: sub = (9, f"vpn_{n[:16]}")
         return (2, sub[0], sub[1])
 
     if is_api_token_product(p):
@@ -270,66 +274,79 @@ def _extract_brand_group(p: Product) -> tuple[int, int, str]:
         else: sub = (6, f"api_{n[:16]}")
         return (1, sub[0], sub[1])
 
-    # 1) Student Design, Video Editing, UI/UX & Engineering (Priority on Page 3+)
-    if c == "design" or any(k in n for k in ("canva", "capcut", "adobe", "picsart", "figma", "miro", "framer", "autodesk")):
-        if "canva" in n: return (0, 11, "canva")
-        if "capcut" in n: return (0, 12, "capcut")
-        if "adobe" in n: return (0, 13, "adobe")
-        if "picsart" in n: return (0, 14, "picsart")
-        if "figma" in n: return (0, 15, "figma")
-        if "miro" in n: return (0, 16, "miro")
-        if "framer" in n: return (0, 17, "framer")
-        if "autodesk" in n: return (0, 18, "autodesk")
-        return (0, 19, f"design_{n[:16]}")
-
-    # 2) Student Docs, Office, PDF, Meetings, Notes & Coding
-    if any(k in n for k in ("office", "ms365", "ilovepdf", "notion", "zoom", "linear", "jetbrains", "replit", "grammarly", "quillbot", "turnitin", "camscanner")):
-        if "office" in n or "ms365" in n: return (0, 21, "ms365")
-        if "ilovepdf" in n: return (0, 22, "ilovepdf")
-        if "notion" in n: return (0, 23, "notion")
-        if "zoom" in n: return (0, 24, "zoom")
-        if "grammarly" in n or "quillbot" in n or "turnitin" in n: return (0, 25, "writing_study")
-        if "linear" in n or "jetbrains" in n or "replit" in n: return (0, 26, "dev_student")
-        return (0, 29, f"prod_{n[:16]}")
-
-    # 3) Research AI, Study Platforms & Education
-    if c in ("ai tools", "education") or any(k in n for k in (
-        "gemini", "lovable", "chatgpt", "gpt", "claude", "perplexity", "eleven",
-        "coursera", "edx", "scribd", "duolingo", "edu email", "udemy", "skillshare", "chegg",
+    # 1) AI Accounts & Plans FIRST on Page 2+ (grouped cleanly by brand)
+    if c == "ai tools" or any(k in n for k in (
+        "chatgpt", "gpt", "gemini", "google ai pro", "claude", "muse", "lovable",
+        "perplexity", "preplexity", "grok", "cursor", "copilot", "eleven", "magic patterns", "elsa", "codex",
     )):
-        if "gemini" in n: return (0, 31, "gemini")
-        if "lovable" in n: return (0, 32, "lovable")
-        if "chatgpt" in n or "gpt" in n: return (0, 33, "gpt")
-        if "claude" in n: return (0, 34, "claude")
-        if "perplexity" in n: return (0, 35, "perplexity")
-        if "eleven" in n: return (0, 36, "eleven")
-        if "coursera" in n: return (0, 37, "coursera")
-        if "edx" in n: return (0, 38, "edx")
-        if "scribd" in n: return (0, 39, "scribd")
-        if "duolingo" in n: return (0, 40, "duolingo")
-        if "edu email" in n: return (0, 41, "edu_email")
-        if "pocket fm" in n: return (0, 59, "pocket_fm")
-        return (0, 42, f"study_{n[:16]}")
+        if "chatgpt" in n or "gpt" in n: return (0, 10, "chatgpt")
+        if "gemini" in n or "google ai pro" in n: return (0, 11, "gemini")
+        if "muse" in n: return (0, 12, "muse_ai")
+        if "claude" in n: return (0, 13, "claude")
+        if "lovable" in n: return (0, 14, "lovable")
+        if "perplexity" in n or "preplexity" in n: return (0, 15, "perplexity")
+        if "grok" in n or "cursor" in n: return (0, 16, "grok_cursor")
+        if "copilot" in n: return (0, 17, "copilot")
+        if "eleven" in n: return (0, 18, "elevenlabs")
+        if "magic patterns" in n: return (0, 19, "magic_patterns")
+        if "elsa" in n: return (0, 20, "elsa")
+        if "codex" in n: return (0, 21, "codex")
+        return (0, 29, f"ai_{n[:16]}")
 
-    # 4) Streaming, Music & Entertainment
+    # 2) Design, Video Editing, UI/UX & Engineering
+    if c == "design" or any(k in n for k in ("canva", "capcut", "adobe", "meitu", "alight motion", "picsart", "figma", "miro", "framer", "autodesk")):
+        if "canva" in n: return (0, 31, "canva")
+        if "capcut" in n: return (0, 32, "capcut")
+        if "adobe" in n: return (0, 33, "adobe")
+        if "meitu" in n: return (0, 34, "meitu")
+        if "alight motion" in n: return (0, 35, "alight_motion")
+        if "picsart" in n: return (0, 36, "picsart")
+        if "figma" in n: return (0, 37, "figma")
+        if "miro" in n: return (0, 38, "miro")
+        if "framer" in n: return (0, 39, "framer")
+        if "autodesk" in n: return (0, 40, "autodesk")
+        return (0, 41, f"design_{n[:16]}")
+
+    # 3) Streaming, Music & Entertainment
     if c == "streaming" or any(k in n for k in ("youtube", "spotify", "netflix", "prime video", "amazon", "apple tv", "crunchyroll", "tidal", "shahid", "disney", "pocket fm")):
-        if "youtube" in n: return (0, 51, "youtube")
-        if "spotify" in n: return (0, 52, "spotify")
-        if "netflix" in n: return (0, 53, "netflix")
-        if "prime video" in n or "amazon" in n: return (0, 54, "amazon")
-        if "apple" in n: return (0, 55, "apple")
-        if "crunchyroll" in n: return (0, 56, "crunchyroll")
-        if "tidal" in n: return (0, 57, "tidal")
-        if "shahid" in n: return (0, 58, "shahid")
-        if "pocket fm" in n: return (0, 59, "pocket_fm")
-        return (0, 60, f"stream_{n[:16]}")
+        if "youtube" in n: return (0, 42, "youtube")
+        if "spotify" in n: return (0, 43, "spotify")
+        if "netflix" in n: return (0, 44, "netflix")
+        if "prime video" in n or "amazon" in n: return (0, 45, "amazon")
+        if "apple" in n: return (0, 46, "apple")
+        if "crunchyroll" in n: return (0, 47, "crunchyroll")
+        if "tidal" in n: return (0, 48, "tidal")
+        if "shahid" in n: return (0, 49, "shahid")
+        if "pocket fm" in n: return (0, 50, "pocket_fm")
+        return (0, 51, f"stream_{n[:16]}")
 
-    # 5) Career, Mail & Community Accounts
-    if "linkedin" in n: return (0, 61, "linkedin")
-    if "outlook" in n or "hotmail" in n: return (0, 62, "outlook")
-    if "gmail" in n: return (0, 63, "gmail")
-    if "telegram" in n: return (0, 64, "telegram")
-    return (0, 69, f"misc_{n[:16]}")
+    # 4) Office, Productivity, Education & Dev
+    if any(k in n for k in (
+        "office", "ms365", "microsoft", "ilovepdf", "pdf2go", "notion", "zoom", "linear",
+        "jetbrains", "replit", "render", "grammarly", "quillbot", "turnitin", "camscanner",
+        "duolingo", "coursera", "edx", "scribd", "udemy", "edu email",
+    )):
+        if "office" in n or "ms365" in n or "microsoft" in n: return (0, 52, "ms365")
+        if "notion" in n: return (0, 53, "notion")
+        if "ilovepdf" in n or "pdf2go" in n: return (0, 54, "pdf_tools")
+        if "zoom" in n: return (0, 55, "zoom")
+        if "grammarly" in n or "quillbot" in n or "turnitin" in n: return (0, 56, "writing_study")
+        if "linear" in n or "jetbrains" in n or "replit" in n or "render" in n: return (0, 57, "dev_student")
+        if "duolingo" in n: return (0, 58, "duolingo")
+        if "coursera" in n: return (0, 59, "coursera")
+        if "edx" in n: return (0, 60, "edx")
+        if "scribd" in n: return (0, 61, "scribd")
+        if "udemy" in n: return (0, 62, "udemy")
+        if "edu email" in n: return (0, 63, "edu_email")
+        return (0, 64, f"prod_{n[:16]}")
+
+    # 5) Career, Mail, Social & Community Accounts
+    if "linkedin" in n: return (0, 65, "linkedin")
+    if "outlook" in n or "hotmail" in n: return (0, 66, "outlook")
+    if "gmail" in n: return (0, 67, "gmail")
+    if "telegram" in n: return (0, 68, "telegram")
+    if "facebook" in n: return (0, 69, "facebook")
+    return (0, 70, f"misc_{n[:16]}")
 
 
 def _extract_similar_brand(p: Product, brand_in_stock: Optional[set[str]] = None) -> tuple:
@@ -597,6 +614,7 @@ class Database:
                              OR products.description IN ('⚡', '⚡️')
                              OR products.description LIKE '• Layanan resmi %'
                              OR lower(products.description) LIKE '%via nexvora%'
+                             OR lower(products.description) LIKE '%via nanolaroma%'
                              OR lower(products.description) LIKE '%via blaze%'
                              OR lower(products.description) LIKE '%via prime%'
                              OR lower(products.description) LIKE '%via digitalcore%'
@@ -675,7 +693,7 @@ class Database:
         return new_prod_id
 
     async def _place_new_product_pin(self, new_prod_id: int, product: Product, fixed_top_slots: int = 20):
-        """Insert a brand-new product at Page 3 start (after 20 active Page 1-2 items) or API/VPN tail."""
+        """Insert a brand-new product on Page 3+ (after Pages 1-2 fixed 20 items) or API/VPN tail."""
         active_prods = [p for p in await self.get_all_products(enabled_only=True) if p.id != new_prod_id]
         all_prods = [p for p in await self.get_all_products(enabled_only=False) if p.id != new_prod_id]
 
@@ -732,16 +750,16 @@ class Database:
 
     async def reorganize_catalog_preserving_top(self, fixed_top_slots: int = 20) -> dict:
         """
-        Preserve Pages 1-2 (first fixed_top_slots non-API/non-VPN products), group Pages 3+
-        with student/assignment accounts first followed by entertainment & mail, and move
-        all API Token and VPN products to trailing pages.
+        Preserve Pages 1-2 (first fixed_top_slots products set by admin) untouched,
+        group Page 3+ with AI accounts/plans first, followed by Design, Streaming, Office & Social,
+        and place API Token & VPN products on the trailing pages.
         """
+        self.clear_products_cache()
         all_prods = await self.get_all_products(enabled_only=False)
         active = [p for p in all_prods if p.enabled]
         disabled = [p for p in all_prods if not p.enabled]
 
-        top_window = active[:fixed_top_slots]
-        fixed_top = [p for p in top_window if not is_api_token_product(p) and not is_vpn_product(p)]
+        fixed_top = active[:fixed_top_slots]
         fixed_ids = {p.id for p in fixed_top}
 
         rest_active = [p for p in active if p.id not in fixed_ids]
@@ -755,21 +773,11 @@ class Database:
             key=lambda p: _extract_similar_brand(p, brand_in_stock=brand_in_stock),
         )
 
-        # Backfill Page 2 if any API/VPN product was previously inside slots #1..#20
-        while len(fixed_top) < fixed_top_slots:
-            candidate_idx = next(
-                (i for i, p in enumerate(rest_sorted) if not is_api_token_product(p) and not is_vpn_product(p)),
-                None,
-            )
-            if candidate_idx is None:
-                break
-            fixed_top.append(rest_sorted.pop(candidate_idx))
-
         final_active = fixed_top + rest_sorted
         final_pins = [p.id for p in final_active] + [p.id for p in disabled]
         await self.set_setting("catalog_custom_pins", json.dumps(final_pins))
         await self.set_setting("catalog_order_preset", "custom")
-        await self.set_fixed_top_pin_ids([p.id for p in fixed_top])
+        await self.set_fixed_top_pin_ids([p.id for p in fixed_top], max_slots=fixed_top_slots)
         self.clear_products_cache()
 
         return {
@@ -809,7 +817,7 @@ class Database:
                 final_pins = enabled_ids + disabled_ids
                 await self.set_setting("catalog_custom_pins", json.dumps(final_pins))
                 await self.set_setting("catalog_order_preset", "custom")
-                await self.set_fixed_top_pin_ids(enabled_ids[:20])
+                await self.set_fixed_top_pin_ids(enabled_ids[:20], max_slots=20)
                 self.clear_products_cache()
 
             return True, old_position, new_position
@@ -859,7 +867,7 @@ class Database:
             final_pins = enabled_ids + disabled_ids
             await self.set_setting("catalog_custom_pins", json.dumps(final_pins))
             await self.set_setting("catalog_order_preset", "custom")
-            await self.set_fixed_top_pin_ids(enabled_ids[:20])
+            await self.set_fixed_top_pin_ids(enabled_ids[:20], max_slots=20)
             self.clear_products_cache()
             return True, pos_a, pos_b
 
@@ -1041,7 +1049,7 @@ class Database:
             return []
 
     async def set_fixed_top_pin_ids(self, pin_ids: list[int], max_slots: int = 20):
-        """Persist ordered Page 1-2 locked product IDs."""
+        """Persist ordered Pages 1-2 locked product IDs."""
         seen: set[int] = set()
         cleaned: list[int] = []
         for pid in pin_ids:

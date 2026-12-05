@@ -24,6 +24,7 @@ from core.digitalcore_client import DigitalCoreClient
 from core.prime_client import PrimeDigitalClient
 from core.blaze_client import BlazeClient
 from core.nexvora_client import NexvoraClient
+from core.nanolaroma_client import NanolaromaClient
 from core.smart_router import get_clustered_products, run_smart_routing_optimization, RECENT_FAILOVERS
 from core.sync import get_last_sync_time_str
 from core.menu_icons import load_menu_icons, invalidate_icons_cache, DEFAULT_ICONS
@@ -160,6 +161,7 @@ class Dashboard:
                  prime_client: Optional[PrimeDigitalClient] = None,
                  blaze_client: Optional[BlazeClient] = None,
                  nexvora_client: Optional[NexvoraClient] = None,
+                 nanolaroma_client: Optional[NanolaromaClient] = None,
                  order_bot = None,
                  stock_bot = None,
                  engine = None):
@@ -169,6 +171,7 @@ class Dashboard:
         self.prime_client = prime_client
         self.blaze_client = blaze_client
         self.nexvora_client = nexvora_client
+        self.nanolaroma_client = nanolaroma_client
         self.order_bot = order_bot
         self.stock_bot = stock_bot
         self.engine = engine
@@ -194,6 +197,8 @@ class Dashboard:
         self.app.router.add_post("/api/products/auto-refill-descriptions", self.api_auto_refill_descriptions)
         self.app.router.add_post("/api/products/reset-all-supplier-descriptions", self.api_reset_all_supplier_descriptions)
         self.app.router.add_post("/api/products/auto-fix-icons", self.api_auto_fix_icons)
+        self.app.router.add_post("/api/products/auto-translate-names", self.api_auto_translate_names)
+        self.app.router.add_post("/api/catalog/reorganize", self.api_reorganize_catalog)
         self.app.router.add_post("/api/products/custom/add", self.api_create_custom_product)
         self.app.router.add_post("/api/product/{id}/delete", self.api_delete_product)
         self.app.router.add_get("/api/suppliers", self.api_suppliers)
@@ -237,6 +242,9 @@ class Dashboard:
         self.app.router.add_post("/api/settings/blaze_key", self.api_set_blaze_key)
         self.app.router.add_post("/api/settings/nexvora_key", self.api_set_nexvora_key)
         self.app.router.add_post("/api/sync/nexvora", self.api_sync_nexvora)
+        self.app.router.add_post("/api/settings/nanolaroma_key", self.api_set_nanolaroma_key)
+        self.app.router.add_post("/api/sync/nanolaroma", self.api_sync_nanolaroma)
+        self.app.router.add_post("/api/webhook/nanolaroma", self.api_nanolaroma_webhook)
         self.app.router.add_get("/api/router/clusters", self.api_router_clusters)
         self.app.router.add_post("/api/router/optimize", self.api_router_optimize)
         self.app.router.add_post("/api/router/toggle", self.api_router_toggle)
@@ -993,6 +1001,7 @@ class Dashboard:
             self.prime_client,
             blaze_client=self.blaze_client,
             nexvora_client=getattr(self, "nexvora_client", None),
+            nanolaroma_client=getattr(self, "nanolaroma_client", None),
             on_stock_change=_on_stock_change_web,
             on_new_products=_on_new_products_web,
         )
@@ -1007,6 +1016,7 @@ class Dashboard:
         prime_bal = stats.get("prime_bal", 0.0)
         blaze_bal = stats.get("blaze_bal", 0.0)
         nexvora_bal = stats.get("nexvora_bal", 0.0)
+        nanolaroma_bal = stats.get("nanolaroma_bal", 0.0)
         if dc_bal == 0.0:
             sup = await self.db.get_supplier("digitalcore")
             if sup: dc_bal = sup.deposit_balance
@@ -1019,6 +1029,9 @@ class Dashboard:
         if nexvora_bal == 0.0:
             sup = await self.db.get_supplier("nexvora")
             if sup: nexvora_bal = sup.deposit_balance
+        if nanolaroma_bal == 0.0:
+            sup = await self.db.get_supplier("nanolaroma")
+            if sup: nanolaroma_bal = sup.deposit_balance
 
         return web.json_response({
             "success": True,
@@ -1031,6 +1044,7 @@ class Dashboard:
             "prime_digital": {"count": stats.get("prime", 0), "balance": prime_bal},
             "blaze_ott": {"count": stats.get("blaze", 0), "balance": blaze_bal},
             "nexvora": {"count": stats.get("nexvora", 0), "balance": nexvora_bal},
+            "nanolaroma": {"count": stats.get("nanolaroma", 0), "balance": nanolaroma_bal},
         })
 
     async def api_set_blaze_key(self, request):
@@ -1163,6 +1177,127 @@ class Dashboard:
                 "msg": f"Nexvora API Key valid! Sisa Saldo: ${balance:.2f}, {synced} produk tersinkron." if valid else f"Key disimpan. Server Nexvora merespon: {bal_res.get('error', 'Invalid Key')}"
             })
         return web.json_response({"error": "Nexvora client unavailable"}, status=500)
+
+    async def api_sync_nanolaroma(self, request):
+        """Manually trigger Nanolaroma Store catalog synchronization."""
+        if not self.nanolaroma_client:
+            return web.json_response({"error": "Nanolaroma Store client is not configured"}, status=500)
+        try:
+            count = await self.nanolaroma_client.sync_to_database(self.db)
+            bal_res = await self.nanolaroma_client.get_balance(db=self.db)
+            balance = bal_res.get("balance", 0.0) if bal_res.get("success") else 0.0
+            from core.smart_router import run_smart_routing_optimization
+            await run_smart_routing_optimization(self.db)
+            return web.json_response({
+                "success": True,
+                "synced_products": count,
+                "balance": balance,
+                "balance_vnd": bal_res.get("balance_vnd", 0),
+                "is_valid": bal_res.get("success", False),
+                "error_msg": bal_res.get("error", "") if not bal_res.get("success") else "",
+                "msg": (
+                    f"Berhasil sinkronisasi {count} produk Nanolaroma Store!"
+                    if bal_res.get("success")
+                    else f"Sinkron selesai ({count} produk). Respon API: {bal_res.get('error', 'Periksa API Key')}"
+                ),
+            })
+        except Exception as e:
+            logger.error(f"Error syncing Nanolaroma Store: {e}")
+            return web.json_response({"error": str(e)}, status=500)
+
+    async def api_set_nanolaroma_key(self, request):
+        """Save and verify Nanolaroma Store API Key."""
+        try:
+            data = await request.json()
+        except Exception:
+            data = {}
+
+        key = data.get("api_key", "").strip()
+        if not key:
+            return web.json_response({"error": "API Key cannot be empty"}, status=400)
+
+        if self.nanolaroma_client:
+            self.nanolaroma_client.update_key(key)
+            bal_res = await self.nanolaroma_client.get_balance(db=self.db, force=True)
+            valid = bal_res.get("success", False)
+            balance = bal_res.get("balance", 0.0) if valid else 0.0
+            balance_vnd = int(bal_res.get("balance_vnd", 0) or 0) if valid else 0
+
+            # Save to config/.env
+            try:
+                env_path = Path(__file__).parent.parent / "config" / ".env"
+                if env_path.exists():
+                    c = env_path.read_text(encoding="utf-8")
+                    lines = c.splitlines()
+                    new_lines = []
+                    found = False
+                    for line in lines:
+                        if line.startswith("NANOLAROMA_API_KEY="):
+                            new_lines.append(f"NANOLAROMA_API_KEY={key}")
+                            found = True
+                        else:
+                            new_lines.append(line)
+                    if not found:
+                        new_lines.append(f"NANOLAROMA_API_KEY={key}")
+                    env_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+            except Exception as e:
+                logger.warning(f"Could not write .env: {e}")
+
+            await self.db.set_setting("nanolaroma_api_key", key)
+
+            synced = 0
+            if valid:
+                synced = await self.nanolaroma_client.sync_to_database(self.db)
+                from core.smart_router import run_smart_routing_optimization
+                await run_smart_routing_optimization(self.db)
+
+            return web.json_response({
+                "success": True,
+                "valid": valid,
+                "balance": balance,
+                "balance_vnd": balance_vnd,
+                "synced_products": synced,
+                "msg": (
+                    f"Nanolaroma API Key valid! Saldo: {balance_vnd:,}đ (${balance:.2f}), {synced} produk tersinkron."
+                    if valid
+                    else f"Key disimpan. Server Nanolaroma merespon: {bal_res.get('error', 'Invalid Key')}"
+                ),
+            })
+        return web.json_response({"error": "Nanolaroma client unavailable"}, status=500)
+
+    async def api_nanolaroma_webhook(self, request):
+        """Receive Nanolaroma async order.completed / order.failed webhooks."""
+        raw_body = await request.read()
+        sig = request.headers.get("X-Webhook-Signature", "")
+        ts = request.headers.get("X-Webhook-Timestamp", "")
+        secret = await self.db.get_setting("nanolaroma_webhook_secret", "")
+        if secret and not NanolaromaClient.verify_webhook_signature(secret, ts, raw_body, sig):
+            return web.json_response({"error": "Invalid signature"}, status=401)
+
+        try:
+            payload = json.loads(raw_body.decode("utf-8"))
+        except Exception:
+            return web.json_response({"error": "Invalid JSON"}, status=400)
+
+        event = str(payload.get("event", "")).lower()
+        ref_id = str(payload.get("ref_id") or "")
+        order_id = None
+        if ref_id.startswith("heyalk_ord_"):
+            try:
+                order_id = int(ref_id.replace("heyalk_ord_", "").strip())
+            except ValueError:
+                order_id = None
+
+        if order_id and self.engine:
+            if event == "order.completed":
+                raw_accounts = payload.get("raw_accounts") or []
+                raw_text = (payload.get("raw_text") or "").strip()
+                delivery_data = "\n".join([str(x).strip() for x in raw_accounts if str(x).strip()]) or raw_text or f"Order Completed: {payload.get('order_code', '')}"
+                await self.engine.handle_supplier_delivery("nanolaroma", delivery_data=delivery_data, order_id=order_id)
+            elif event == "order.failed":
+                reason = payload.get("failure_reason") or payload.get("error_reason") or "Supplier failed"
+                await self.db.update_order_status(order_id, OrderStatus.PENDING_SUPPLIER_BALANCE, notes=f"Nanolaroma failed: {reason}")
+        return web.json_response({"ok": True})
 
 
     async def api_set_prime_key(self, request):
@@ -1905,7 +2040,7 @@ class Dashboard:
         if p.supplier_id == "digitalcore":
             meta = PRODUCT_METADATA.get(p.supplier_product_id, {})
             orig_name = meta.get("name") or p.supplier_product_id.replace("_", " ").title()
-        elif p.supplier_id == "prime_digital":
+        elif p.supplier_id in ("prime_digital", "nanolaroma"):
             orig_name = p.supplier_product_id.replace("_", " ").title()
         if not orig_name:
             orig_name = p.supplier_product_id.replace("_", " ").title()
@@ -1962,6 +2097,25 @@ class Dashboard:
                 await self.db.upsert_product(p)
                 updated_count += 1
         return web.json_response({"success": True, "updated": updated_count, "total": len(products)})
+
+    async def api_auto_translate_names(self, request):
+        """Normalize and translate foreign-language (Vietnamese/Thai) product names to English."""
+        from bots.common.translator import async_normalize_foreign_product_name
+        products = await self.db.get_all_products(enabled_only=False)
+        updated_count = 0
+        for p in products:
+            if getattr(p, "is_custom_name", False):
+                continue
+            new_name = await async_normalize_foreign_product_name(p.name, use_web_fallback=True)
+            if new_name and new_name != p.name:
+                await self.db.update_product_name(p.id, new_name, is_custom_name=False)
+                updated_count += 1
+        return web.json_response({"success": True, "updated": updated_count, "total": len(products)})
+
+    async def api_reorganize_catalog(self, request):
+        """Preserve Pages 1-2 (top 20) untouched and neatly group Page 3+ by brand & AI-first flow."""
+        res = await self.db.reorganize_catalog_preserving_top(fixed_top_slots=20)
+        return web.json_response({"success": True, **res})
 
     async def api_get_menu_icons(self, request):
         """Retrieve all configurable Telegram bot menu & navigation icons."""
@@ -2524,23 +2678,26 @@ class Dashboard:
         prime_bal = await self.prime_client.get_balance() if self.prime_client else {}
         blaze_bal = await self.blaze_client.get_balance() if self.blaze_client else {}
         nexvora_bal = await self.nexvora_client.get_balance() if self.nexvora_client else {}
-        nexvora_bal = await self.nexvora_client.get_balance() if self.nexvora_client else {}
+        nanolaroma_bal = await self.nanolaroma_client.get_balance(db=self.db) if self.nanolaroma_client else {}
         products = await self.db.get_all_products(enabled_only=False)
 
         dc_count = len([p for p in products if p.supplier_id == 'digitalcore'])
         prime_count = len([p for p in products if p.supplier_id == 'prime_digital'])
         blaze_count = len([p for p in products if p.supplier_id == 'blaze_ott'])
         nexvora_count = len([p for p in products if p.supplier_id == 'nexvora'])
+        nanolaroma_count = len([p for p in products if p.supplier_id == 'nanolaroma'])
 
         dc_sup = await self.db.get_supplier("digitalcore")
         prime_sup = await self.db.get_supplier("prime_digital")
         blaze_sup = await self.db.get_supplier("blaze_ott")
         nexvora_sup = await self.db.get_supplier("nexvora")
+        nanolaroma_sup = await self.db.get_supplier("nanolaroma")
 
         dc_balance = float(dc_me["balance"]) if (dc_me.get("success") and "balance" in dc_me) else (dc_sup.deposit_balance if dc_sup else 0.0)
         prime_balance = float(prime_bal["balance"]) if (prime_bal.get("success") and "balance" in prime_bal) else (prime_sup.deposit_balance if prime_sup else 0.0)
         blaze_balance = float(blaze_bal["balance"]) if (blaze_bal.get("success") and "balance" in blaze_bal) else (blaze_sup.deposit_balance if blaze_sup else 0.0)
         nexvora_balance = float(nexvora_bal["balance"]) if (nexvora_bal.get("success") and "balance" in nexvora_bal) else (nexvora_sup.deposit_balance if nexvora_sup else 0.0)
+        nanolaroma_balance = float(nanolaroma_bal["balance"]) if (nanolaroma_bal.get("success") and "balance" in nanolaroma_bal) else (nanolaroma_sup.deposit_balance if nanolaroma_sup else 0.0)
 
         sync_interval_sec = int(await self.db.get_setting("auto_sync_interval", "300"))
         sync_interval_min = max(1, sync_interval_sec // 60)
@@ -2561,7 +2718,7 @@ class Dashboard:
                 "balance": prime_balance,
                 "product_count": prime_count,
             },
-                        "nexvora": {
+            "nexvora": {
                 "name": "Nexvora Digital Shop",
                 "bot": "@NexvoraShop_bot",
                 "connected": nexvora_bal.get("success", False),
@@ -2574,6 +2731,16 @@ class Dashboard:
                 "connected": blaze_bal.get("success", False),
                 "balance": blaze_balance,
                 "product_count": blaze_count,
+            },
+            "nanolaroma": {
+                "name": "Nanolaroma Store",
+                "bot": "@HoaStore_bot",
+                "connected": nanolaroma_bal.get("success", False),
+                "balance": nanolaroma_balance,
+                "balance_vnd": nanolaroma_bal.get("balance_vnd", 0),
+                "currency": "VND",
+                "error": nanolaroma_bal.get("error") if not nanolaroma_bal.get("success") else None,
+                "product_count": nanolaroma_count,
             },
             "smart_router": {
                 "enabled": smart_router_enabled,
@@ -3092,7 +3259,7 @@ class Dashboard:
             "store_domain": "http://heyalkstore.101.32.245.240.nip.io",
             "stock_bot": "@heyalk_bot",
             "store_bot": "@heyalkstore_bot",
-            "suppliers": ["digitalcore", "prime_digital", "blaze_ott", "nexvora"],
+            "suppliers": ["digitalcore", "prime_digital", "blaze_ott", "nexvora", "nanolaroma"],
             "version": "v1.4.0-interactive",
         })
 
@@ -3673,16 +3840,19 @@ class Dashboard:
         prime_bal = await self.prime_client.get_balance() if self.prime_client else {}
         blaze_bal = await self.blaze_client.get_balance() if self.blaze_client else {}
         nexvora_bal = await self.nexvora_client.get_balance() if self.nexvora_client else {}
+        nanolaroma_bal = await self.nanolaroma_client.get_balance(db=self.db) if self.nanolaroma_client else {}
 
         dc_sup = await self.db.get_supplier("digitalcore")
         prime_sup = await self.db.get_supplier("prime_digital")
         blaze_sup = await self.db.get_supplier("blaze_ott")
         nexvora_sup = await self.db.get_supplier("nexvora")
+        nanolaroma_sup = await self.db.get_supplier("nanolaroma")
 
         dc_val = float(dc_me.get("balance", 0.0)) if dc_me.get("success") else (dc_sup.deposit_balance if dc_sup else 0.0)
         prime_val = float(prime_bal.get("balance", 0.0)) if prime_bal.get("success") else (prime_sup.deposit_balance if prime_sup else 0.0)
         blaze_val = float(blaze_bal.get("balance", 0.0)) if blaze_bal.get("success") else (blaze_sup.deposit_balance if blaze_sup else 0.0)
         nexvora_val = float(nexvora_bal.get("balance", 0.0)) if nexvora_bal.get("success") else (nexvora_sup.deposit_balance if nexvora_sup else 0.0)
+        nanolaroma_val = float(nanolaroma_bal.get("balance", 0.0)) if nanolaroma_bal.get("success") else (nanolaroma_sup.deposit_balance if nanolaroma_sup else 0.0)
 
         # Retrieve last read timestamp for notification badge calculation
         last_read_str = await self.db.get_setting("notifications_last_read_at", "")
@@ -3905,6 +4075,20 @@ class Dashboard:
                 "action_section": "suppliers",
                 "action_label": "Atur Saldo",
             })
+        if nanolaroma_val < 2.0:
+            notif_items.append({
+                "id": "nanolaroma_bal_low",
+                "type": "low_balance",
+                "badge": "Saldo Menipis",
+                "badge_class": "badge-danger",
+                "icon": "⚠️",
+                "title": "Saldo Nanolaroma Store Menipis",
+                "desc": f"Sisa saldo ${nanolaroma_val:.2f} (VND wallet < 50.000đ).",
+                "time": "Live",
+                "created_at": now_ts,
+                "action_section": "suppliers",
+                "action_label": "Atur Saldo",
+            })
 
         # Calculate unread status per notification item
         unread_count = 0
@@ -3943,6 +4127,7 @@ class Dashboard:
                 "prime_digital": {"balance": prime_val, "ok": prime_bal.get("success", True)},
                 "blaze_ott": {"balance": blaze_val, "ok": blaze_bal.get("success", True)},
                 "nexvora": {"balance": nexvora_val, "ok": nexvora_bal.get("success", True)},
+                "nanolaroma": {"balance": nanolaroma_val, "ok": nanolaroma_bal.get("success", False)},
             },
             "smart_router": {
                 "overlapping_products": len(multi_sup_clusters),

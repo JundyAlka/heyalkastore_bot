@@ -51,7 +51,7 @@ _PHRASE_PARAPHRASE_MAP = [
     (r"\bMulti[- ]?device support(?:ed)?\b", "Bisa digunakan di berbagai perangkat"),
     (r"\bOfficial [Tt]eam [Ii]nvite\b", "Akses resmi via undangan tim"),
     (r"\bReplace if issue\b|\bReplacement warranty\b", "Garansi ganti baru jika ada kendala"),
-    (r"\bvia\s+(?:nexvora|blaze(?:\s+ott)?|prime(?:\s+digital(?:\s+ai)?)?|digitalcore)(?:\s+digital|\s+shop)?(?:\s+api)?\b", ""),
+    (r"\bvia\s+(?:nanolaroma|nexvora|blaze(?:\s+ott)?|prime(?:\s+digital(?:\s+ai)?)?|digitalcore)(?:\s+digital|\s+shop|\s+store)?(?:\s+api)?\b", ""),
     (r"@[A-Za-z0-9_]+", ""),
     (r"https?://\S+", ""),
 ]

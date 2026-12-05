@@ -24,6 +24,7 @@ from config.settings import (
     PRIME_DIGITAL_API_KEY, PRIME_DIGITAL_BASE_URL,
     BLAZE_API_KEY, BLAZE_BASE_URL,
     NEXVORA_API_KEY, NEXVORA_BASE_URL,
+    NANOLAROMA_API_KEY, NANOLAROMA_BASE_URL,
     get_wib_now,
 )
 from core.database import Database
@@ -33,6 +34,7 @@ from core.digitalcore_client import DigitalCoreClient
 from core.prime_client import PrimeDigitalClient
 from core.blaze_client import BlazeClient
 from core.nexvora_client import NexvoraClient
+from core.nanolaroma_client import NanolaromaClient
 from core.smart_router import run_smart_routing_optimization
 from bots.order_bot import handlers as order_handlers
 from bots.stock_bot import handlers as stock_handlers
@@ -79,13 +81,18 @@ async def run_dashboard_only(db: Database, orchestrator: Orchestrator, logger: l
                              digitalcore_client: Optional[DigitalCoreClient] = None,
                              prime_client: Optional[PrimeDigitalClient] = None,
                              blaze_client: Optional[BlazeClient] = None,
-                             nexvora_client: Optional[NexvoraClient] = None):
+                             nexvora_client: Optional[NexvoraClient] = None,
+                             nanolaroma_client: Optional[NanolaromaClient] = None):
     """Run only the web dashboard without Telegram bots."""
     logger.info("Initializing web dashboard in standalone mode...")
     from core.menu_icons import load_menu_icons
     await load_menu_icons(db)
     await interaction_tracker.attach(db, start_writer=False)
-    dashboard = Dashboard(db, orchestrator, digitalcore_client, prime_client, blaze_client=blaze_client, nexvora_client=nexvora_client)
+    dashboard = Dashboard(
+        db, orchestrator, digitalcore_client, prime_client,
+        blaze_client=blaze_client, nexvora_client=nexvora_client,
+        nanolaroma_client=nanolaroma_client,
+    )
     await dashboard.start()
     logger.info("=" * 60)
     logger.info(f"  DASHBOARD ONLINE: http://localhost:{DASHBOARD_PORT}")
@@ -299,6 +306,7 @@ async def main():
     prime_client = PrimeDigitalClient(api_key=PRIME_DIGITAL_API_KEY, base_url=PRIME_DIGITAL_BASE_URL)
     blaze_client = BlazeClient(api_key=BLAZE_API_KEY, base_url=BLAZE_BASE_URL)
     nexvora_client = NexvoraClient(api_key=NEXVORA_API_KEY, base_url=NEXVORA_BASE_URL)
+    nanolaroma_client = NanolaromaClient(api_key=NANOLAROMA_API_KEY, base_url=NANOLAROMA_BASE_URL)
 
     # Load fallback supplier keys from database settings if not set via environment
     if not nexvora_client.api_key:
@@ -309,11 +317,16 @@ async def main():
         db_blaze_key = await db.get_setting("blaze_api_key", "")
         if db_blaze_key:
             blaze_client.update_key(db_blaze_key)
+    if not nanolaroma_client.api_key:
+        db_nano_key = await db.get_setting("nanolaroma_api_key", "")
+        if db_nano_key:
+            nanolaroma_client.update_key(db_nano_key)
 
     engine.set_digitalcore_client(digitalcore_client)
     engine.set_prime_client(prime_client)
     engine.set_blaze_client(blaze_client)
     engine.set_nexvora_client(nexvora_client)
+    engine.set_nanolaroma_client(nanolaroma_client)
 
     # Initial DigitalCore catalog sync
     try:
@@ -346,6 +359,14 @@ async def main():
         logger.info(f"Nexvora Digital Shop initial sync complete: {synced_nexvora} products available.")
     except Exception as e:
         logger.warning(f"Could not perform initial Nexvora sync: {e}")
+
+    # Initial Nanolaroma Store catalog sync
+    try:
+        logger.info("Syncing Nanolaroma Store wholesale catalog...")
+        synced_nanolaroma = await nanolaroma_client.sync_to_database(db)
+        logger.info(f"Nanolaroma Store initial sync complete: {synced_nanolaroma} products available.")
+    except Exception as e:
+        logger.warning(f"Could not perform initial Nanolaroma sync: {e}")
 
     # Run Smart Routing & Dynamic Failover on startup
     try:
@@ -416,6 +437,7 @@ async def main():
                 db, orchestrator, logger,
                 digitalcore_client, prime_client,
                 blaze_client=blaze_client, nexvora_client=nexvora_client,
+                nanolaroma_client=nanolaroma_client,
             )
         finally:
             await db.close()
@@ -434,6 +456,7 @@ async def main():
     stock_handlers.setup(
         db, orchestrator, digitalcore_client, prime_client,
         blaze_c=blaze_client, nexvora_c=nexvora_client,
+        nanolaroma_c=nanolaroma_client,
         o_bot=order_bot, order_engine=engine
     )
 
@@ -723,7 +746,12 @@ async def main():
 
     # ── Initialize Dashboard ────────────────────────────────
     logger.info("Initializing web dashboard...")
-    dashboard = Dashboard(db, orchestrator, digitalcore_client, prime_client, blaze_client=blaze_client, nexvora_client=nexvora_client, order_bot=order_bot, stock_bot=stock_bot, engine=engine)
+    dashboard = Dashboard(
+        db, orchestrator, digitalcore_client, prime_client,
+        blaze_client=blaze_client, nexvora_client=nexvora_client,
+        nanolaroma_client=nanolaroma_client,
+        order_bot=order_bot, stock_bot=stock_bot, engine=engine,
+    )
     await dashboard.start()
     logger.info(f"Dashboard running at http://0.0.0.0:{DASHBOARD_PORT}")
 
@@ -872,6 +900,7 @@ async def main():
         prime_client=prime_client,
         blaze_client=blaze_client,
         nexvora_client=nexvora_client,
+        nanolaroma_client=nanolaroma_client,
         interval_seconds=sync_interval_sec,
         on_restock_callback=on_restock_detected,
         on_stock_change_callback=on_stock_changes_detected,
@@ -916,17 +945,19 @@ async def main():
             prime_count = len([p for p in all_products if p.supplier_id == "prime_digital"])
             blaze_count = len([p for p in all_products if p.supplier_id == "blaze_ott"])
             nexvora_count = len([p for p in all_products if p.supplier_id == "nexvora"])
+            nanolaroma_count = len([p for p in all_products if p.supplier_id == "nanolaroma"])
 
             dashboard_public_url = "https://heyalk-bot.101.32.245.240.nip.io"
 
             startup_text = (
                 "🟢 *HEYALK STORE — DROPSHIP BOT ONLINE & TERSINKRONISASI*\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
-                "✨ *Status Sinkronisasi 4 Multi-Supplier:*\n"
+                "✨ *Status Sinkronisasi 5 Multi-Supplier:*\n"
                 f"• 🏢 DigitalCore: ✅ Tersinkron ({dc_count} produk)\n"
                 f"• 💎 Prime Digital AI: ✅ Tersinkron ({prime_count} produk)\n"
                 f"• 🔥 Blaze OTT: ✅ Tersinkron ({blaze_count} produk)\n"
                 f"• 🌐 Nexvora Digital: ✅ Tersinkron ({nexvora_count} produk)\n"
+                f"• 🌸 Nanolaroma Store: ✅ Tersinkron ({nanolaroma_count} produk)\n"
                 f"• 🔄 Auto-Sync Background: ✅ Aktif Tiap {sync_interval_min} Menit\n"
                 f"• 🤖 Bot Store (@heyalkstore_bot): {'✅ Online' if order_bot else '⚠️ Token Perlu Diisi'}\n"
                 f"• 📊 Bot Admin (@heyalk_bot): ✅ Online\n"

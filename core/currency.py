@@ -14,9 +14,11 @@ import aiohttp
 
 logger = logging.getLogger("dropship.currency")
 
-# Fast In-Memory Cache for live exchange rate
+# Fast In-Memory Cache for live exchange rates
 _CACHED_USD_IDR: float = 16300.0
+_CACHED_USD_VND: float = 25500.0
 _LAST_RATE_FETCH: float = 0.0
+_LAST_VND_RATE_FETCH: float = 0.0
 _CACHE_TTL_SECONDS: float = 1800.0  # 30 minutes cache
 
 
@@ -101,11 +103,11 @@ def parse_smart_price_idr(raw_val, usd_rate: float = 16300.0) -> Optional[int]:
 
 async def fetch_live_usd_rate_async(timeout: float = 2.5) -> Optional[float]:
     """
-    Non-blocking async fetch of live USD to IDR rate from public financial exchange API.
+    Non-blocking async fetch of live USD to IDR (and VND) rates from public financial exchange API.
     Primary: https://open.er-api.com/v6/latest/USD
     Secondary: https://api.exchangerate-api.com/v4/latest/USD
     """
-    global _CACHED_USD_IDR, _LAST_RATE_FETCH
+    global _CACHED_USD_IDR, _CACHED_USD_VND, _LAST_RATE_FETCH, _LAST_VND_RATE_FETCH
 
     urls = [
         "https://open.er-api.com/v6/latest/USD",
@@ -120,12 +122,17 @@ async def fetch_live_usd_rate_async(timeout: float = 2.5) -> Optional[float]:
                     if resp.status == 200:
                         data = await resp.json()
                         rates = data.get("rates", {})
+                        now_ts = time.time()
+                        vnd_rate = rates.get("VND")
+                        if vnd_rate and float(vnd_rate) > 15000:
+                            _CACHED_USD_VND = round(float(vnd_rate), 2)
+                            _LAST_VND_RATE_FETCH = now_ts
                         idr_rate = rates.get("IDR")
                         if idr_rate and float(idr_rate) > 10000:
                             rate_val = round(float(idr_rate), 2)
                             _CACHED_USD_IDR = rate_val
-                            _LAST_RATE_FETCH = time.time()
-                            logger.info(f"Live USD/IDR exchange rate updated: 1 USD = Rp {rate_val:,.2f}")
+                            _LAST_RATE_FETCH = now_ts
+                            logger.info(f"Live USD/IDR exchange rate updated: 1 USD = Rp {rate_val:,.2f} (VND: {_CACHED_USD_VND:,.0f})")
                             return rate_val
         except Exception as e:
             logger.debug(f"Failed to fetch rate from {url}: {e}")
@@ -185,6 +192,43 @@ async def get_usd_to_idr_rate(db=None, force_refresh: bool = False) -> float:
             pass
 
     return _CACHED_USD_IDR
+
+
+async def get_usd_to_vnd_rate(db=None, force_refresh: bool = False) -> float:
+    """Get current USD to VND exchange rate with in-memory caching and DB fallback."""
+    global _CACHED_USD_VND, _LAST_VND_RATE_FETCH
+
+    now = time.time()
+    if not force_refresh and (now - _LAST_VND_RATE_FETCH < _CACHE_TTL_SECONDS) and _CACHED_USD_VND > 15000:
+        return _CACHED_USD_VND
+
+    await fetch_live_usd_rate_async()
+    if _LAST_VND_RATE_FETCH > 0 and _CACHED_USD_VND > 15000:
+        if db:
+            try:
+                await db.set_setting("payment_usd_to_vnd", str(_CACHED_USD_VND))
+            except Exception:
+                pass
+        return _CACHED_USD_VND
+
+    if db:
+        try:
+            stored = await db.get_setting("payment_usd_to_vnd")
+            if stored and float(stored) > 15000:
+                _CACHED_USD_VND = float(stored)
+                _LAST_VND_RATE_FETCH = now
+        except Exception:
+            pass
+
+    return _CACHED_USD_VND
+
+
+def vnd_to_usd(amount_vnd: float | int, usd_vnd_rate: float = 25500.0) -> float:
+    """Convert VND amount to USD rounded to 2 decimal places."""
+    if not amount_vnd or float(amount_vnd) <= 0:
+        return 0.0
+    rate = usd_vnd_rate if (usd_vnd_rate and usd_vnd_rate > 15000) else 25500.0
+    return max(0.01, round(float(amount_vnd) / rate, 2))
 
 
 def calculate_selling_price_idr(supplier_price_usd: float,

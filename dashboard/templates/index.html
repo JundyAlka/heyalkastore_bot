@@ -498,6 +498,16 @@
                                 </div>
                                 <div class="alloc-footnote">Min. deposit rekomendasi: $10.00</div>
                             </div>
+                            <div class="alloc-box">
+                                <div class="alloc-title-row">
+                                    <span class="alloc-provider">🌸 Nanolaroma Store (VND)</span>
+                                    <span class="alloc-amount" id="alloc-nanolaroma-val">$0.00</span>
+                                </div>
+                                <div class="alloc-track">
+                                    <div class="alloc-bar bar-purple aurora-progress-striped" id="alloc-nanolaroma-bar" style="width: 15%; background: linear-gradient(90deg, #ec4899, #f472b6);"></div>
+                                </div>
+                                <div class="alloc-footnote">Min. alert: 50.000đ (~$2.00)</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -608,6 +618,32 @@
                         </div>
                     </div>
 
+                    <!-- Nanolaroma Store Live Card -->
+                    <div class="hub-card nanolaroma-card">
+                        <div class="hub-header">
+                            <span class="hub-icon">🌸</span>
+                            <div>
+                                <div class="hub-title">Nanolaroma Store</div>
+                                <div class="hub-sub">@HoaStore_bot • REST API v1 (VND)</div>
+                            </div>
+                            <span class="badge badge-success" id="hub-nanolaroma-status"><span class="live-micro-dot" aria-hidden="true"></span> Live</span>
+                        </div>
+                        <div class="hub-stats">
+                            <div>
+                                <div class="hub-label">Saldo Deposit</div>
+                                <div class="hub-val" id="hub-nanolaroma-bal">$0.00</div>
+                            </div>
+                            <div>
+                                <div class="hub-label">Katalog Toko</div>
+                                <div class="hub-val" id="hub-nanolaroma-prods">0 item</div>
+                            </div>
+                        </div>
+                        <div class="hub-actions">
+                            <button class="btn btn-sm btn-secondary" onclick="syncNanolaroma()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Sync Nanolaroma</button>
+                            <button class="btn btn-sm btn-secondary" onclick="openBalanceModal('nanolaroma', 'Nanolaroma Store')"><svg class="ui-ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Tambah Saldo</button>
+                        </div>
+                    </div>
+
                     <!-- Auto-Sync Status Card -->
                     <div class="hub-card sync-card">
                         <div class="hub-header">
@@ -701,7 +737,7 @@
                             <div class="catalog-quick-stats-row">
                                 <span class="cat-stat-chip"><svg class="ui-ic" aria-hidden="true"><use href="#ic-catalog"/></svg> <b><span id="stat-cat-total">97</span></b> Total Katalog</span>
                                 <span class="cat-stat-chip text-green"><span class="live-micro-dot" aria-hidden="true"></span> <b><span id="stat-cat-ready">58</span></b> Siap Jual</span>
-                                <span class="cat-stat-chip text-cyan"><svg class="ui-ic" aria-hidden="true"><use href="#ic-suppliers"/></svg> <b>4</b> Mitra Supplier</span>
+                                <span class="cat-stat-chip text-cyan"><svg class="ui-ic" aria-hidden="true"><use href="#ic-suppliers"/></svg> <b>5</b> Mitra Supplier</span>
                                 <span class="cat-stat-chip text-amber"><svg class="ui-ic" aria-hidden="true"><use href="#ic-zap"/></svg> Multi-Supplier <b>8 Grup</b></span>
                             </div>
                         </div>
@@ -717,6 +753,7 @@
                             </button>
                             <button class="btn btn-sm btn-secondary" onclick="syncAllSuppliers()"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Sync Semua</button>
                             <button class="btn btn-sm btn-secondary" onclick="autoFixAllProductIcons()" title="Deteksi dan pasang ikon asli yang sesuai untuk seluruh produk">Rapikan Ikon</button>
+                            <button class="btn btn-sm btn-secondary" onclick="autoTranslateAndReorganizeCatalog()" title="Terjemahkan nama produk asing ke Inggris & rapikan urutan Hal 3+ tanpa mengubah Hal 1-2">✨ Rapikan Nama &amp; Urutan Hal 3+</button>
                             <button class="btn btn-sm btn-secondary" onclick="bulkAdjustPrice(10)"><svg class="ui-ic" aria-hidden="true"><use href="#ic-trending-up"/></svg> Semua +10%</button>
                             <button class="btn btn-sm btn-secondary" onclick="bulkAdjustPrice(-10)"><svg class="ui-ic" aria-hidden="true"><use href="#ic-trending-up"/></svg> Semua -10%</button>
                             <button class="btn btn-sm btn-secondary btn-restore-full" onclick="restoreAllProductsToSupplierDesc()" title="Kembalikan deskripsi semua produk di katalog ke deskripsi asli supplier masing-masing"><svg class="ui-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> Restore Deskripsi Supplier</button>
@@ -731,6 +768,9 @@
                                 <option value="all">🏪 Semua Supplier</option>
                                 <option value="digitalcore">⚡ DigitalCore</option>
                                 <option value="prime_digital">💎 Prime Digital</option>
+                                <option value="blaze_ott">🔥 Blaze OTT</option>
+                                <option value="nexvora">🌐 Nexvora</option>
+                                <option value="nanolaroma">🌸 Nanolaroma</option>
                             </select>
                         </div>
                         <div class="category-pills" id="category-pills">
@@ -2600,6 +2640,13 @@
                                 </div>
                                 <span class="allocation-value" id="alloc-nexvora-val-analytics">$0</span>
                             </div>
+                            <div class="allocation-item">
+                                <span class="allocation-label">🌸 Nanolaroma</span>
+                                <div class="allocation-bar-bg">
+                                    <div class="allocation-bar-fill" id="alloc-nanolaroma" style="width: 25%; background: linear-gradient(90deg, #ec4899, #f472b6);"></div>
+                                </div>
+                                <span class="allocation-value" id="alloc-nanolaroma-val-analytics">$0</span>
+                            </div>
                             <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06);">
                                 <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
                                     <span style="color:var(--text-muted);font-weight:600;">TOTAL MODAL</span>
@@ -3745,6 +3792,21 @@
                 </div>
             </div>
 
+            <!-- Nanolaroma Store Section -->
+            <div style="background: var(--aurora-surface-subtle); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div style="font-weight: 600; font-size: 13px; color: var(--text-primary);">🌸 Nanolaroma Store Reseller (VND)</div>
+                    <span class="badge badge-success" id="badge-status-nanolaroma">Aktif</span>
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">
+                    Bot: <b>@HoaStore_bot</b> • Docs: <a href="https://nanolaroma.com/api/docs" target="_blank" style="color: var(--accent-blue);">https://nanolaroma.com/api/docs</a>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="input-api-key-nanolaroma" class="search-input" style="flex: 1; font-family: monospace; font-size: 12px;" placeholder="Nanolaroma Key (pk_...)">
+                    <button class="btn btn-sm btn-accent" id="btn-save-key-nanolaroma" onclick="saveNanolaromaKey()">Simpan</button>
+                </div>
+            </div>
+
             <!-- Canva Pro Free Promo Link Section -->
             <div style="background: rgba(236, 72, 153, 0.05); border: 1px solid var(--aurora-border); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
@@ -4001,7 +4063,7 @@
                         ⚖️ Bandingkan Multi-Supplier & Optimasi Modal
                     </h3>
                     <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.4;">
-                        Bandingkan produk serupa dari supplier berbeda (DigitalCore, Prime Digital, Blaze OTT & Nexvora). Nonaktifkan duplikat yang mahal atau pilih varian modal termurah dengan 1-klik.
+                        Bandingkan produk serupa dari supplier berbeda (DigitalCore, Prime Digital, Blaze OTT, Nexvora &amp; Nanolaroma). Nonaktifkan duplikat yang mahal atau pilih varian modal termurah dengan 1-klik.
                     </div>
                 </div>
                 <div class="compare-modal-header-actions">
@@ -4171,6 +4233,11 @@
                             <span class="chip-dot"></span>
                             <span class="chip-name">Nexvora Shop</span>
                             <span class="chip-bal" id="chip-nexvora-bal">$0.00</span>
+                        </div>
+                        <div class="sup-status-chip" id="chip-nanolaroma">
+                            <span class="chip-dot"></span>
+                            <span class="chip-name">Nanolaroma</span>
+                            <span class="chip-bal" id="chip-nanolaroma-bal">$0.00</span>
                         </div>
                     </div>
                     <div id="briefing-failover-notes" class="briefing-failover-notes"></div>

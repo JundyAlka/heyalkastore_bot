@@ -550,20 +550,25 @@ async function loadOverview(days = 30) {
 
         const blazeBal = summary.blaze_ott?.balance || 0;
         const nexvoraBal = summary.nexvora?.balance || 0;
+        const nanolaromaBal = summary.nanolaroma?.balance || 0;
         const blazeBar = document.getElementById('alloc-blaze-bar');
         const nexvoraBar = document.getElementById('alloc-nexvora-bar');
+        const nanolaromaBar = document.getElementById('alloc-nanolaroma-bar');
         const blazeVal = document.getElementById('alloc-blaze-val');
         const nexvoraVal = document.getElementById('alloc-nexvora-val');
+        const nanolaromaVal = document.getElementById('alloc-nanolaroma-val');
 
         if (dcVal) dcVal.textContent = `$${dcBal.toFixed(2)}`;
         if (primeVal) primeVal.textContent = `$${primeBal.toFixed(2)}`;
         if (blazeVal) blazeVal.textContent = `$${blazeBal.toFixed(2)}`;
         if (nexvoraVal) nexvoraVal.textContent = `$${nexvoraBal.toFixed(2)}`;
+        if (nanolaromaVal) nanolaromaVal.textContent = `$${nanolaromaBal.toFixed(2)}`;
 
         if (dcBar) dcBar.style.width = `${Math.min(100, Math.max(10, (dcBal / 25) * 100))}%`;
         if (primeBar) primeBar.style.width = `${Math.min(100, Math.max(10, (primeBal / 50) * 100))}%`;
         if (blazeBar) blazeBar.style.width = `${Math.min(100, Math.max(10, (blazeBal / 25) * 100))}%`;
         if (nexvoraBar) nexvoraBar.style.width = `${Math.min(100, Math.max(10, (nexvoraBal / 25) * 100))}%`;
+        if (nanolaromaBar) nanolaromaBar.style.width = `${Math.min(100, Math.max(10, (nanolaromaBal / 25) * 100))}%`;
 
         // Live Hub Cards
         if (summary.digitalcore) {
@@ -591,6 +596,23 @@ async function loadOverview(days = 30) {
             const nxBal = summary.nexvora.balance || 0;
             if (hubNxBal) hubNxBal.textContent = `$${nxBal.toFixed(2)}`;
             if (hubNxProds) hubNxProds.textContent = `${summary.nexvora.product_count || 0} item`;
+        }
+        if (summary.nanolaroma) {
+            const hubNlBal = document.getElementById('hub-nanolaroma-bal');
+            const hubNlProds = document.getElementById('hub-nanolaroma-prods');
+            const hubNlStatus = document.getElementById('hub-nanolaroma-status');
+            const nlBal = summary.nanolaroma.balance || 0;
+            if (hubNlBal) hubNlBal.textContent = `$${nlBal.toFixed(2)}`;
+            if (hubNlProds) hubNlProds.textContent = `${summary.nanolaroma.product_count || 0} item`;
+            if (hubNlStatus) {
+                if (summary.nanolaroma.connected) {
+                    hubNlStatus.className = 'badge badge-success';
+                    hubNlStatus.innerHTML = '<span class="live-micro-dot" aria-hidden="true"></span> Live';
+                } else {
+                    hubNlStatus.className = 'badge badge-warning';
+                    hubNlStatus.textContent = 'Key Needed';
+                }
+            }
         }
         if (summary.autosync) {
             const lastSync = document.getElementById('hub-last-sync');
@@ -802,7 +824,15 @@ function handleGlobalSearch(e) {
         matchedProducts.forEach(p => {
             const supplierBadge = p.supplier_id === 'prime_digital'
                 ? '<span class="search-item-badge badge-prime">Prime</span>'
-                : (p.supplier_id === 'digitalcore' ? '<span class="search-item-badge badge-dc">DC</span>' : '');
+                : p.supplier_id === 'digitalcore'
+                ? '<span class="search-item-badge badge-dc">DC</span>'
+                : p.supplier_id === 'blaze_ott'
+                ? '<span class="search-item-badge" style="background:rgba(249,115,22,0.18);color:#fb923c;">Blaze</span>'
+                : p.supplier_id === 'nexvora'
+                ? '<span class="search-item-badge" style="background:rgba(16,185,129,0.18);color:#34d399;">Nexvora</span>'
+                : p.supplier_id === 'nanolaroma'
+                ? '<span class="search-item-badge" style="background:rgba(236,72,153,0.18);color:#f472b6;">Nanolaroma</span>'
+                : '';
             const rate = p.usd_rate || currentUsdRate || 16300;
             const priceIdr = p.price_idr || (Math.ceil(p.our_price * rate / 1000.0) * 1000);
             const priceStr = 'Rp ' + priceIdr.toLocaleString('id-ID');
@@ -1195,6 +1225,12 @@ function renderCompareModal() {
                 ? '<span class="badge" style="background: rgba(168,85,247,0.18); color: #c084fc; border: 1px solid rgba(168,85,247,0.35); font-weight: 700;">💎 Prime Digital</span>'
                 : p.supplier_id === 'digitalcore'
                 ? '<span class="badge" style="background: rgba(59,130,246,0.18); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35); font-weight: 700;">⚡ DigitalCore</span>'
+                : p.supplier_id === 'blaze_ott'
+                ? '<span class="badge" style="background: rgba(249,115,22,0.18); color: #fb923c; border: 1px solid rgba(249,115,22,0.35); font-weight: 700;">🔥 Blaze OTT</span>'
+                : p.supplier_id === 'nexvora'
+                ? '<span class="badge" style="background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.35); font-weight: 700;">🌐 Nexvora</span>'
+                : p.supplier_id === 'nanolaroma'
+                ? '<span class="badge" style="background: rgba(236,72,153,0.18); color: #f472b6; border: 1px solid rgba(236,72,153,0.35); font-weight: 700;">🌸 Nanolaroma</span>'
                 : `<span class="badge" style="background: var(--bg-hover); color: var(--text-secondary);">${p.supplier_id}</span>`;
 
             const stockBadge = p.stock > 5
@@ -1476,6 +1512,8 @@ function renderProductsTable() {
             ? '<span class="badge" style="background: rgba(249, 115, 22, 0.14); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.34); font-weight: 600;">🔥 Blaze</span>'
             : p.supplier_id === 'nexvora'
             ? '<span class="badge" style="background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.34); font-weight: 600;">🌐 Nexvora</span>'
+            : p.supplier_id === 'nanolaroma'
+            ? '<span class="badge" style="background: rgba(236, 72, 153, 0.14); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.34); font-weight: 600;">🌸 Nanolaroma</span>'
             : `<span class="badge" style="background: var(--aurora-surface-subtle); color: var(--aurora-text-muted);">${p.supplier_id}</span>`;
 
         const hasDesc = p.description && p.description.trim().length > 0;
@@ -1598,6 +1636,8 @@ function renderProductsTable() {
                 ? '<span class="badge" style="background: rgba(249,115,22,0.18); color: #fb923c; border: 1px solid rgba(249,115,22,0.35); font-weight: 600; font-size: 10px; padding: 2px 6px; border-radius: 4px;">🔥 Blaze</span>'
                 : p.supplier_id === 'nexvora'
                 ? '<span class="badge" style="background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.35); font-weight: 600; font-size: 10px; padding: 2px 6px; border-radius: 4px;">🌐 Nexvora</span>'
+                : p.supplier_id === 'nanolaroma'
+                ? '<span class="badge" style="background: rgba(236,72,153,0.18); color: #f472b6; border: 1px solid rgba(236,72,153,0.35); font-weight: 600; font-size: 10px; padding: 2px 6px; border-radius: 4px;">🌸 Nanolaroma</span>'
                 : `<span class="badge" style="background: var(--bg-hover); color: var(--text-secondary); font-size: 10px; padding: 2px 6px; border-radius: 4px;">${p.supplier_id}</span>`;
 
             const stockBadge = p.stock > 5
@@ -2119,7 +2159,14 @@ async function openDescPreviewModal(id) {
     document.getElementById('pv-emoji').textContent = p.emoji || '📦';
     document.getElementById('pv-name').textContent = p.name;
     document.getElementById('pv-cat-badge').textContent = p.category || 'AI Tools';
-    document.getElementById('pv-sup-badge').textContent = p.supplier_id === 'prime_digital' ? '💎 Prime Digital' : '⚡ DigitalCore';
+    const pvSupLabels = {
+        prime_digital: '💎 Prime Digital',
+        digitalcore: '⚡ DigitalCore',
+        blaze_ott: '🔥 Blaze OTT',
+        nexvora: '🌐 Nexvora',
+        nanolaroma: '🌸 Nanolaroma',
+    };
+    document.getElementById('pv-sup-badge').textContent = pvSupLabels[p.supplier_id] || p.supplier_id;
     document.getElementById('pv-duration').textContent = p.duration ? `⏱️ ${p.duration}` : '';
 
     const durStr = p.duration ? ` • ${p.duration}` : '';
@@ -2927,11 +2974,12 @@ function renderSuppliersGrid(suppliers) {
     }
 
     container.innerHTML = suppliers.map(s => {
-        const isLiveAPI = (s.id === 'digitalcore' || s.id === 'prime_digital' || s.id === 'blaze_ott' || s.id === 'nexvora');
+        const isLiveAPI = (s.id === 'digitalcore' || s.id === 'prime_digital' || s.id === 'blaze_ott' || s.id === 'nexvora' || s.id === 'nanolaroma');
         let syncFn = 'syncDigitalCore()';
         if (s.id === 'prime_digital') syncFn = 'syncPrimeDigital()';
         else if (s.id === 'blaze_ott') syncFn = 'syncBlaze()';
         else if (s.id === 'nexvora') syncFn = 'syncNexvora()';
+        else if (s.id === 'nanolaroma') syncFn = 'syncNanolaroma()';
 
         return `
             <div class="supplier-card" id="sup-card-${s.id}">
@@ -4622,7 +4670,7 @@ async function sendBroadcastNow() {
 async function syncAllSuppliers() {
     const icon = document.getElementById('sync-icon');
     if (icon) icon.classList.add('spinning');
-    showToast('🔄 Menjalankan sinkronisasi 4 Multi-Supplier (DigitalCore, Prime Digital, Blaze OTT, Nexvora)...');
+    showToast('🔄 Menjalankan sinkronisasi 5 Multi-Supplier (DigitalCore, Prime Digital, Blaze OTT, Nexvora, Nanolaroma)...');
 
     const res = await fetchAPI('sync/all', { method: 'POST' });
 
@@ -4630,7 +4678,7 @@ async function syncAllSuppliers() {
 
     if (res && res.success) {
         const newMsg = res.new_products_count > 0 ? ` (${res.new_products_count} produk baru masuk ke Slot #1!)` : '';
-        showToast(`✅ Sinkron 4 Supplier Selesai: ${res.total_synced} produk dicek${newMsg}!`);
+        showToast(`✅ Sinkron 5 Supplier Selesai: ${res.total_synced} produk dicek${newMsg}!`);
         await loadOverview();
         await loadProducts();
         await loadSuppliers();
@@ -5799,23 +5847,41 @@ async function loadAnalytics() {
     if (summary) {
         const dcBal = summary.digitalcore?.balance || 0;
         const primeBal = summary.prime_digital?.balance || 0;
-        const total = dcBal + primeBal;
+        const blazeBal = summary.blaze_ott?.balance || 0;
+        const nexvoraBal = summary.nexvora?.balance || 0;
+        const nanolaromaBal = summary.nanolaroma?.balance || 0;
+        const total = dcBal + primeBal + blazeBal + nexvoraBal + nanolaromaBal;
         const rate = currentUsdRate || 16300;
         
-        const dcPct = total > 0 ? (dcBal / total) * 100 : 50;
-        const primePct = total > 0 ? (primeBal / total) * 100 : 50;
+        const dcPct = total > 0 ? (dcBal / total) * 100 : 20;
+        const primePct = total > 0 ? (primeBal / total) * 100 : 20;
+        const blazePct = total > 0 ? (blazeBal / total) * 100 : 20;
+        const nexvoraPct = total > 0 ? (nexvoraBal / total) * 100 : 20;
+        const nanolaromaPct = total > 0 ? (nanolaromaBal / total) * 100 : 20;
         
         const dcBar = document.getElementById('alloc-dc');
         const primeBar = document.getElementById('alloc-prime');
-        const dcVal = document.getElementById('alloc-dc-val');
-        const primeVal = document.getElementById('alloc-prime-val');
+        const blazeBar = document.getElementById('alloc-blaze');
+        const nexvoraBar = document.getElementById('alloc-nexvora');
+        const nanolaromaBar = document.getElementById('alloc-nanolaroma');
+        const dcVal = document.getElementById('alloc-dc-val-analytics') || document.getElementById('alloc-dc-val');
+        const primeVal = document.getElementById('alloc-prime-val-analytics') || document.getElementById('alloc-prime-val');
+        const blazeVal = document.getElementById('alloc-blaze-val-analytics');
+        const nexvoraVal = document.getElementById('alloc-nexvora-val-analytics');
+        const nanolaromaVal = document.getElementById('alloc-nanolaroma-val-analytics');
         const totalEl = document.getElementById('alloc-total');
         const totalIdr = document.getElementById('alloc-total-idr');
         
         if (dcBar) dcBar.style.width = `${dcPct}%`;
         if (primeBar) primeBar.style.width = `${primePct}%`;
+        if (blazeBar) blazeBar.style.width = `${blazePct}%`;
+        if (nexvoraBar) nexvoraBar.style.width = `${nexvoraPct}%`;
+        if (nanolaromaBar) nanolaromaBar.style.width = `${nanolaromaPct}%`;
         if (dcVal) dcVal.textContent = `$${dcBal.toFixed(2)}`;
         if (primeVal) primeVal.textContent = `$${primeBal.toFixed(2)}`;
+        if (blazeVal) blazeVal.textContent = `$${blazeBal.toFixed(2)}`;
+        if (nexvoraVal) nexvoraVal.textContent = `$${nexvoraBal.toFixed(2)}`;
+        if (nanolaromaVal) nanolaromaVal.textContent = `$${nanolaromaBal.toFixed(2)}`;
         if (totalEl) totalEl.textContent = `$${total.toFixed(2)}`;
         if (totalIdr) totalIdr.textContent = `Rp ${Math.round(total * rate).toLocaleString('id-ID')}`;
     }
@@ -7235,6 +7301,8 @@ function renderSmartRouter(data) {
         blaze_ott: { name: 'Blaze OTT Shop', color: '#ff5722', bg: 'rgba(255, 87, 34, 0.15)', icon: '🔥' },
         prime_digital: { name: 'Prime Digital', color: '#a855f7', bg: 'rgba(168, 85, 247, 0.15)', icon: '⚡' },
         digitalcore: { name: 'DigitalCore', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.15)', icon: '🌐' },
+        nexvora: { name: 'Nexvora Digital', color: '#34d399', bg: 'rgba(16, 185, 129, 0.15)', icon: '🌐' },
+        nanolaroma: { name: 'Nanolaroma Store', color: '#f472b6', bg: 'rgba(236, 72, 153, 0.15)', icon: '🌸' },
     };
 
     let html = '';
@@ -7533,16 +7601,19 @@ async function openExecutiveBriefingModal() {
     const primeBal = sups.prime_digital?.balance || 0;
     const blazeBal = sups.blaze_ott?.balance || 0;
     const nexvoraBal = sups.nexvora?.balance || 0;
+    const nanolaromaBal = sups.nanolaroma?.balance || 0;
 
     const elDcBal = document.getElementById('chip-dc-bal');
     const elPrimeBal = document.getElementById('chip-prime-bal');
     const elBlazeBal = document.getElementById('chip-blaze-bal');
     const elNexvoraBal = document.getElementById('chip-nexvora-bal');
+    const elNanolaromaBal = document.getElementById('chip-nanolaroma-bal');
 
     if (elDcBal) elDcBal.textContent = `$${dcBal.toFixed(2)}`;
     if (elPrimeBal) elPrimeBal.textContent = `$${primeBal.toFixed(2)}`;
     if (elBlazeBal) elBlazeBal.textContent = `$${blazeBal.toFixed(2)}`;
     if (elNexvoraBal) elNexvoraBal.textContent = `$${nexvoraBal.toFixed(2)}`;
+    if (elNanolaromaBal) elNanolaromaBal.textContent = `$${nanolaromaBal.toFixed(2)}`;
 
     // Router & Failover notes
     const elRouterStatus = document.getElementById('briefing-router-status');
@@ -7664,6 +7735,67 @@ async function saveNexvoraKey() {
     if (btn) btn.disabled = false;
     if (res && res.success) {
         showToast(res.msg || '✅ API Key Nexvora Shop berhasil disimpan!');
+        await loadOverview();
+        await loadProducts();
+        await loadSuppliers();
+    } else {
+        showToast(`❌ Gagal: ${res?.error || 'Unknown error'}`, 'error');
+    }
+}
+
+// 11. NANOLAROMA STORE INTEGRATION HANDLERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function syncNanolaroma() {
+    showToast('🌸 Menjalankan sinkronisasi katalog Nanolaroma Store...');
+    const res = await fetchAPI('sync/nanolaroma', { method: 'POST' });
+    if (res && res.success) {
+        if (res.is_valid === false && res.error_msg) {
+            showToast(`⚠️ Nanolaroma: ${res.error_msg}`, 'warning');
+        } else {
+            showToast(`✅ Nanolaroma: ${res.synced_products} produk disinkronkan ($${(res.balance || 0).toFixed(2)})`);
+        }
+        await loadOverview();
+        await loadProducts();
+        await loadSuppliers();
+    } else {
+        showToast(`❌ Nanolaroma sync error: ${res?.error || 'Gagal sinkron'}`, 'error');
+    }
+}
+
+async function autoTranslateAndReorganizeCatalog() {
+    showToast('✨ Menerjemahkan nama produk & merapikan urutan Hal 3+ (Hal 1-2 tetap terkunci)...');
+    const tr = await fetchAPI('products/auto-translate-names', { method: 'POST' });
+    const org = await fetchAPI('catalog/reorganize', { method: 'POST' });
+    if (org && org.success) {
+        const up = tr?.updated || 0;
+        showToast(`✅ Selesai! ${up} nama dirapikan, ${org.total_active} produk aktif tertata (Hal 1-2 tetap aman).`);
+        await loadProducts();
+        if (typeof loadCatalogLayout === 'function') await loadCatalogLayout();
+    } else {
+        showToast('❌ Gagal merapikan katalog', 'error');
+    }
+}
+
+async function saveNanolaromaKey() {
+    const input = document.getElementById('input-api-key-nanolaroma');
+    const key = (input ? input.value : '').trim();
+    if (!key) {
+        showToast('⚠️ Masukkan API Key Nanolaroma Store (pk_...)', 'error');
+        return;
+    }
+    const btn = document.getElementById('btn-save-key-nanolaroma');
+    if (btn) btn.disabled = true;
+
+    const res = await fetchAPI('settings/nanolaroma_key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: key })
+    });
+
+    if (btn) btn.disabled = false;
+    if (res && res.success) {
+        showToast(res.msg || '✅ API Key Nanolaroma Store berhasil disimpan!', res.valid ? 'success' : 'warning');
         await loadOverview();
         await loadProducts();
         await loadSuppliers();
@@ -8181,6 +8313,8 @@ function renderCard(p, slotIdx, totalPages) {
         ? '<span class="badge" style="background: rgba(249,115,22,0.18); color: #fb923c; border: 1px solid rgba(249,115,22,0.35); font-weight: 700;">🔥 Blaze</span>'
         : p.supplier_id === 'nexvora'
         ? '<span class="badge" style="background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.35); font-weight: 700;">🌐 Nexvora</span>'
+        : p.supplier_id === 'nanolaroma'
+        ? '<span class="badge" style="background: rgba(236,72,153,0.18); color: #f472b6; border: 1px solid rgba(236,72,153,0.35); font-weight: 700;">🌸 Nanolaroma</span>'
         : `<span class="badge" style="background: var(--bg-hover); color: var(--text-secondary);">${escapeHtml(p.supplier_id || '')}</span>`;
 
     let stockBadge = '';

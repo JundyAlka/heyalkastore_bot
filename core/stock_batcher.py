@@ -109,6 +109,8 @@ class StockBatchManager:
                 sup_name = "Blaze OTT"
             elif "nexvora" in sup_id.lower():
                 sup_name = "Nexvora Digital"
+            elif "nanolaroma" in sup_id.lower():
+                sup_name = "Nanolaroma Store"
             else:
                 sup_name = sup_id.title()
 

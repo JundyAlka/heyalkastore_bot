@@ -1,7 +1,7 @@
 """
 Smart Multi-Supplier Router & Dynamic Failover System.
-Automatically clusters equivalent products across all 4 suppliers (DigitalCore, Prime Digital,
-Blaze OTT, Nexvora) as well as same-supplier duplicates, prioritizes the lowest supplier cost
+Automatically clusters equivalent products across all suppliers (DigitalCore, Prime Digital,
+Blaze OTT, Nexvora, Nanolaroma) as well as same-supplier duplicates, prioritizes the lowest supplier cost
 (cheapest modal/HPP), and automatically activates a substitute if the active supplier runs out of stock.
 """
 import re
@@ -24,15 +24,15 @@ def _extract_duration_token(clean_name: str, duration: str) -> str:
     dur_clean = re.sub(r"\b\d+\s*(?:k|m|b|billion)?\s*(?:tokens?|credits?|crd|cr)\b", " ", combined)
     dur_clean = re.sub(r"\b\d+\s*(?:credits?|crd|cr|gb|invitations?|invite|users?)\b", " ", dur_clean)
 
-    m_yr = re.search(r"\b(\d+)\s*(?:years?|tahun|thn|yrs?|yr|y)\b", dur_clean)
+    m_yr = re.search(r"\b(\d+)\s*(?:years?|tahun|thn|năm|nam|yrs?|yr|y)\b", dur_clean)
     if m_yr:
         return f"{int(m_yr.group(1)) * 12}m"
 
-    m_mo = re.search(r"\b(\d+)\s*(?:months?|bulan|bln|mos?|m)\b", dur_clean)
+    m_mo = re.search(r"\b(\d+)\s*(?:months?|bulan|bln|tháng|thang|mos?|m)\b", dur_clean)
     if m_mo:
         return f"{int(m_mo.group(1))}m"
 
-    m_da = re.search(r"\b(\d+)\s*(?:days?|hari|d)\b", dur_clean)
+    m_da = re.search(r"\b(\d+)\s*(?:days?|hari|ngày|ngay|d)\b", dur_clean)
     if m_da:
         return f"{int(m_da.group(1))}d"
 
@@ -71,13 +71,17 @@ _BRAND_RULES: list[tuple[tuple[str, ...], str]] = [
     (("codex",), "codex_api"),
     (("claude",), "claude"),
     (("elevenreader",), "elevenreader"),
-    (("elevenlabs", "eleven labs"), "elevenlabs"),
+    (("elevenlabs", "eleven labs", "elenvenlabs"), "elevenlabs"),
     (("lovable",), "lovable"),
     (("perplexity",), "perplexity"),
     (("deepseek", "kimi"), "kimi_deepseek"),
     (("midjourney",), "midjourney"),
     (("muse",), "muse_ai"),
     (("magic patterns",), "magic_patterns"),
+    (("grammarly",), "grammarly"),
+    (("elsa",), "elsa_speak"),
+    (("meitu",), "meitu"),
+    (("copilot",), "copilot"),
     (("prime video",), "prime_video"),
     (("amazon music",), "amazon_music"),
     (("amazon prime",), "amazon_prime"),
@@ -129,10 +133,28 @@ def extract_canonical_key(name: str, duration: str = "", category: str = "") -> 
     n = re.sub(r"\bexpress\s*vpn\b", "expressvpn", n)
     n = re.sub(r"\bduo\s*lingo\b", "duolingo", n)
     n = re.sub(r"\bcap\s*cut\b", "capcut", n)
-    n = re.sub(r"\bms\s*365\b|\bmicrosoft\s*office\s*365\b|\boffice\s*365\b", "ms365", n)
+    n = re.sub(r"\bms\s*365\b|\bmicros(?:oft|otf)\s*(?:office\s*)?365\b|\boffice\s*365\b", "ms365", n)
 
     brand = ""
-    if "gemini" in n:
+    if "chatgpt" in n:
+        if "free offer" in n:
+            if "googlemail" in n and "oaic" in n:
+                brand = "chatgpt_free_googlemail_oaic"
+            elif "googlemail" in n and "cslive" in n:
+                brand = "chatgpt_free_googlemail_cslive"
+            elif "gmail" in n and "oaic" in n:
+                brand = "chatgpt_free_gmail_oaic"
+            elif "gmail" in n and "cslive" in n:
+                brand = "chatgpt_free_gmail_cslive"
+            else:
+                brand = "chatgpt_free_offer"
+        elif "business offer" in n:
+            brand = "chatgpt_biz_offer_googlemail" if "googlemail" in n else "chatgpt_biz_offer_gmail"
+        elif "business" in n:
+            brand = "chatgpt_business"
+        else:
+            brand = "chatgpt"
+    elif "gemini" in n:
         if "youtube" in n or "yt" in n:
             brand = "gemini_yt"
         elif "plus" in n:
@@ -144,7 +166,12 @@ def extract_canonical_key(name: str, duration: str = "", category: str = "") -> 
     elif "notion" in n:
         brand = "notion_business" if "business" in n else ("notion_plus" if "plus" in n else "notion")
     elif "canva" in n:
-        brand = "canva_admin" if ("admin" in n or "panel" in n) else "canva"
+        if "admin" in n or "panel" in n:
+            brand = "canva_admin"
+        elif "edu" in n:
+            brand = "canva_edu"
+        else:
+            brand = "canva"
     elif "gpt" in n and "po" in n and "chatgpt" not in n:
         brand = "gpt_plus_po"
     elif "adobe" in n:
@@ -259,6 +286,7 @@ async def get_clustered_products(db: Database) -> list[dict]:
                     "prime_digital": "Prime Digital AI",
                     "blaze_ott": "Blaze OTT Shop",
                     "nexvora": "Nexvora Digital Shop",
+                    "nanolaroma": "Nanolaroma Store",
                 }.get(p.supplier_id, p.supplier_id.title()),
                 "supplier_product_id": p.supplier_product_id,
                 "supplier_price": p.supplier_price,

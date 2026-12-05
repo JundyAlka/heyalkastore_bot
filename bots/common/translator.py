@@ -222,3 +222,114 @@ def translate_category(category: str, lang: str = "en") -> str:
     }
     return mapping.get(category, category)
 
+
+# ── 2. Foreign (Vietnamese / Thai / Typo) Product Name Normalizer ─────────
+_FOREIGN_NAME_EXACT: list[tuple[str, str]] = [
+    (r"\bTăng\s+10\.?000\s+Fl?ollow\s+Facebook\s*[-–]?\s*Page\b", "Facebook Page +10,000 Followers"),
+    (r"\bTích\s+xanh\s+Page\s+Facebook\s+Mới\b", "Facebook Page Blue Verified Badge (New)"),
+    (r"\bXo[aá]\s+Tài\s+Khoản\s+Faceb+ook\b", "Facebook Account Deletion Service"),
+    (r"\bSlot\s+ChatGPT\s+Business\s+1\s*m(?:onth)?\s+Chính\s+Chủ\b", "ChatGPT Business 1M (Own Account Slot)"),
+    (r"\bChatGPT\s+Plus\s+1\s*Months?\s+Cấp\s+Sẵn\b", "ChatGPT Plus 1M (Ready Account)"),
+    (r"\bFam\s+Gemini\s+Pro\s+18\s*m(?:onths?)?\s+hàng\s+jio\s+5TB\s+bh1thangs\b", "Gemini Pro Family 18M 5TB (1M Warranty)"),
+    (r"\bNotion\s+Business\s+3\s*m(?:onths?)?\s+Chính\s+Chủ\b", "Notion Business 3M (Own Account)"),
+    (r"\bElsa\s+Pro\s+Chính\s+Chủ\s+1\s*(?:Year|Năm)\s*Bhf\b", "ELSA Pro 1 Year (Own Account · FW)"),
+    (r"\bElsa\s+Premium\s+Chính\s+Chủ\s+1\s*(?:Year|Năm)\s*Bhf\b", "ELSA Premium 1 Year (Own Account · FW)"),
+    (r"\bElevenLabs\s+Creator\s+3\s*m(?:onths?)?\s+131k\s+Crd\s+Đã\s+Pay\s+kbh\b", "ElevenLabs Creator 3M 131K Credits (Paid · NW)"),
+    (r"\bSlot\s+Canva\s+Edu\s+12\s*(?:Months?|Tháng)\b", "Canva Edu 12M Slot"),
+    (r"\bSlot\s+Canva\s+Pro\s+1\s*(?:Year|Năm)\b", "Canva Pro 1 Year Slot"),
+    (r"\bSlot\s+Microsoft\s+365\s+Premium\s+1Y\s+BHF\b", "Microsoft 365 Premium 1 Year Slot (FW)"),
+]
+
+_FOREIGN_PHRASE_RULES: list[tuple[str, object]] = [
+    (r"\bMicrosotf\b", "Microsoft"),
+    (r"\bElenvenlabs\b", "ElevenLabs"),
+    (r"\bFacebbook\b", "Facebook"),
+    (r"\bFlollow\b", "Followers"),
+    (r"\bPreplexity\b", "Perplexity"),
+    (r"\b(\d+)\s*Tháng\b", lambda m: f"{m.group(1)} Month" if m.group(1) == "1" else f"{m.group(1)} Months"),
+    (r"\b(\d+)\s*Năm\b", lambda m: f"{m.group(1)} Year" if m.group(1) == "1" else f"{m.group(1)} Years"),
+    (r"\b(\d+)\s*Ngày\b", lambda m: f"{m.group(1)} Day" if m.group(1) == "1" else f"{m.group(1)} Days"),
+    (r"\b(\d+)month\b", lambda m: f"{m.group(1)} Month" if m.group(1) == "1" else f"{m.group(1)} Months"),
+    (r"\bChính\s+Chủ\b", "(Own Account)"),
+    (r"\bCấp\s+Sẵn\b", "(Ready Account)"),
+    (r"\bĐã\s+Pay\b", "(Paid)"),
+    (r"\bTăng\b", "Boost"),
+    (r"\bTích\s+xanh\b", "Blue Verified Badge"),
+    (r"\bXo[aá]\s+Tài\s+Khoản\b", "Delete Account"),
+    (r"\bTài\s+Khoản\b", "Account"),
+    (r"\bMới\b", "New"),
+    (r"\bbh1thangs\b", "1M Warranty"),
+    (r"\bBhf\b", "FW"),
+    (r"\bkbh\b", "NW"),
+    (r"\bVĩnh\s+Viễn\b", "Lifetime"),
+    (r"\bGói\b", "Plan"),
+    (r"\bNâng\s+Cấp\b", "Upgrade"),
+    (r"\bGia\s+Hạn\b", "Renewal"),
+    (r"\bBảo\s+Hành\b", "Warranty"),
+    (r"\bfull\s+warentry\b", "Full Warranty"),
+]
+
+
+def _has_non_ascii_letters(text: str) -> bool:
+    """Return True when text contains foreign alphabetic characters (e.g. Vietnamese diacritics or Thai)."""
+    for ch in text or "":
+        if ord(ch) > 127 and unicodedata.category(ch).startswith("L"):
+            return True
+    return False
+
+
+def normalize_foreign_product_name(raw_name: str) -> str:
+    """Fix supplier typos and translate common Vietnamese product terms into clean English titles."""
+    name = (raw_name or "").strip()
+    if not name:
+        return "Digital Product"
+
+    for pat, repl in _FOREIGN_NAME_EXACT:
+        name = re.sub(pat, repl, name, flags=re.IGNORECASE)
+
+    for pat, repl in _FOREIGN_PHRASE_RULES:
+        name = re.sub(pat, repl, name, flags=re.IGNORECASE)
+
+    # Collapse redundant brackets like "(Ready Account) (W25D)" -> "(Ready Account · W25D)"
+    name = re.sub(r"\)\s*\(", " · ", name)
+    name = re.sub(r"\s+", " ", name).strip()
+    return name
+
+
+_ONLINE_NAME_CACHE: dict[str, str] = {}
+
+
+async def async_normalize_foreign_product_name(raw_name: str, use_web_fallback: bool = True) -> str:
+    """
+    Normalize supplier product name to clean English.
+    If non-ASCII foreign script (Vietnamese/Thai/etc.) remains after rule-based mapping,
+    optionally queries Google Translate public HTTP API with strict caching & short timeout.
+    """
+    cleaned = normalize_foreign_product_name(raw_name)
+    if not use_web_fallback or not _has_non_ascii_letters(cleaned):
+        return cleaned
+
+    if cleaned in _ONLINE_NAME_CACHE:
+        return _ONLINE_NAME_CACHE[cleaned]
+
+    try:
+        import urllib.parse
+        import aiohttp
+        q = urllib.parse.quote(cleaned)
+        url = f"https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q={q}"
+        timeout = aiohttp.ClientTimeout(total=3.5)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(url, headers={"User-Agent": "Mozilla/5.0"}) as resp:
+                if resp.status == 200:
+                    data = await resp.json(content_type=None)
+                    if isinstance(data, list) and data and isinstance(data[0], list):
+                        translated = "".join(seg[0] for seg in data[0] if isinstance(seg, list) and seg and seg[0])
+                        translated = re.sub(r"\s+", " ", translated).strip()
+                        if translated:
+                            _ONLINE_NAME_CACHE[cleaned] = translated
+                            return translated
+    except Exception:
+        pass
+
+    return cleaned
+

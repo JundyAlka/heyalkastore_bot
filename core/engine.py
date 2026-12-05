@@ -31,6 +31,7 @@ class OrderEngine:
         self.prime_client = None
         self.blaze_client = None
         self.nexvora_client = None
+        self.nanolaroma_client = None
         self._order_bot = None
 
     def set_order_bot(self, bot):
@@ -52,6 +53,10 @@ class OrderEngine:
     def set_nexvora_client(self, client):
         """Register Nexvora Digital Shop REST API client for direct automated fulfillment."""
         self.nexvora_client = client
+
+    def set_nanolaroma_client(self, client):
+        """Register Nanolaroma Store REST API v1 client for direct automated fulfillment."""
+        self.nanolaroma_client = client
 
     def set_buy_callback(self, callback: Callable[..., Awaitable]):
         """Set callback for buying from supplier (called by userbot)."""
@@ -164,6 +169,16 @@ class OrderEngine:
                     return (bal >= needed_amount, bal, "Nexvora Digital Shop (@NexvoraShop_bot)")
             except Exception as e:
                 logger.error(f"Error checking Nexvora balance: {e}")
+
+        elif supplier_id == "nanolaroma" and self.nanolaroma_client:
+            try:
+                res = await self.nanolaroma_client.get_balance(db=self.db, force=True)
+                if res.get("success"):
+                    bal = float(res.get("balance", 0.0))
+                    await self.db.update_supplier_balance("nanolaroma", bal, "api_sync", 0, notes="Auto sync on balance check")
+                    return (bal >= needed_amount, bal, "Nanolaroma Store (@HoaStore_bot)")
+            except Exception as e:
+                logger.error(f"Error checking Nanolaroma balance: {e}")
 
         supplier = await self.db.get_supplier(supplier_id)
         if supplier:
@@ -482,6 +497,44 @@ class OrderEngine:
                 else:
                     err_msg = res.get("error", "Nexvora API Error")
                     logger.error(f"Nexvora buy failed for order #{order.id}: {err_msg}. Holding order.")
+                    await self.db.update_order_status(order.id, OrderStatus.PENDING_SUPPLIER_BALANCE)
+                    await self.notify_customer_order_queued(order)
+                    return {"success": False, "reason": "supplier_api_error", "error": err_msg}
+
+            # ── 2e. Nanolaroma Store REST API v1 Supplier ────────
+            if order.supplier_id == "nanolaroma" and self.nanolaroma_client:
+                logger.info(f"Fulfilling order #{order.id} via Nanolaroma API for {order.supplier_product_id}")
+                ref_id = f"heyalk_ord_{order.id}"
+                res = await self.nanolaroma_client.create_order(
+                    product_id=order.supplier_product_id,
+                    quantity=order.quantity,
+                    ref_id=ref_id,
+                    webhook_url="https://heyalk-bot.101.32.245.240.nip.io/api/webhook/nanolaroma",
+                )
+                if res.get("success"):
+                    order_status = str(res.get("order_status", "COMPLETED")).upper()
+                    raw_keys = [str(k).strip() for k in (res.get("raw_accounts") or []) if str(k).strip()]
+                    if order_status == "COMPLETED" and raw_keys:
+                        delivery_key = "\n".join(raw_keys)
+                        await self.handle_supplier_delivery("nanolaroma", delivery_data=delivery_key, order_id=order.id)
+                        await self.check_supplier_balance("nanolaroma", 0)
+                        return {"success": True, "reason": "delivered", "data": delivery_key}
+                    elif order_status == "PROCESSING":
+                        ext_code = res.get("order_code") or res.get("order_id") or ""
+                        cur_n = order.notes or ""
+                        new_n = f"{cur_n}|nano_code:{ext_code}".strip("|") if ext_code else cur_n
+                        await self.db.update_order_status(order.id, OrderStatus.PROCESSING, notes=new_n)
+                        await self.notify_customer_order_queued(order)
+                        await self.check_supplier_balance("nanolaroma", 0)
+                        return {"success": True, "reason": "processing_queued", "order_code": ext_code}
+                    else:
+                        delivery_key = res.get("raw_text") or f"Order Code: {res.get('order_code', 'N/A')}\nStatus: {order_status}"
+                        await self.handle_supplier_delivery("nanolaroma", delivery_data=delivery_key, order_id=order.id)
+                        await self.check_supplier_balance("nanolaroma", 0)
+                        return {"success": True, "reason": "delivered", "data": delivery_key}
+                else:
+                    err_msg = res.get("error", "Nanolaroma API Error")
+                    logger.error(f"Nanolaroma buy failed for order #{order.id}: {err_msg}. Holding order.")
                     await self.db.update_order_status(order.id, OrderStatus.PENDING_SUPPLIER_BALANCE)
                     await self.notify_customer_order_queued(order)
                     return {"success": False, "reason": "supplier_api_error", "error": err_msg}

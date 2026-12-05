@@ -224,7 +224,7 @@ def format_product_detail(product: Product, lang: str = "en", usd_rate: float = 
     raw_desc = (product.description or "").strip()
     if raw_desc:
         raw_desc = re.sub(
-            r"\s*\bvia\s+(?:nexvora|blaze(?:\s+ott)?|prime(?:\s+digital(?:\s+ai)?)?|digitalcore)(?:\s+digital|\s+shop)?(?:\s+api)?\b",
+            r"\s*\bvia\s+(?:nanolaroma|nexvora|blaze(?:\s+ott)?|prime(?:\s+digital(?:\s+ai)?)?|digitalcore)(?:\s+digital|\s+shop|\s+store)?(?:\s+api)?\b",
             "",
             raw_desc,
             flags=re.IGNORECASE,

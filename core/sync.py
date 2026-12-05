@@ -13,6 +13,7 @@ from core.digitalcore_client import DigitalCoreClient
 from core.prime_client import PrimeDigitalClient
 from core.blaze_client import BlazeClient
 from core.nexvora_client import NexvoraClient
+from core.nanolaroma_client import NanolaromaClient
 from core.smart_router import run_smart_routing_optimization
 from bots.common.formatters import format_restock_broadcast_message
 from config.settings import get_wib_now
@@ -22,7 +23,7 @@ logger = logging.getLogger("dropship.sync")
 # Global tracking of last sync
 LAST_SYNC_TIME: Optional[datetime] = None
 LAST_SYNC_STRING: str = "Belum sinkron"
-LAST_SYNC_STATS: dict = {"total": 0, "dc": 0, "prime": 0, "blaze": 0}
+LAST_SYNC_STATS: dict = {"total": 0, "dc": 0, "prime": 0, "blaze": 0, "nexvora": 0, "nanolaroma": 0}
 
 
 def get_last_sync_time_str() -> str:
@@ -108,34 +109,32 @@ async def analyze_and_promote_new_products(db: Database, new_products: list[dict
     candidates.sort(key=lambda x: (-x[0], x[1].our_price))
     promoted_ids = [p.id for _, p in candidates]
 
-    # Build updated Page 1 ordering:
-    # Keep existing Page 1 (top 10) items that are in-stock & high-demand,
-    # displace stock==0 or low-demand items from Page 1, and insert new AI/popular products!
+    # Preserve Pages 1-2 (slots 1..20) untouched! Place newly arrived high-demand products on Page 3 (slots 21+)
     try:
         raw_pins = await db.get_setting("catalog_custom_pins", "[]")
         current_pins = [int(x) for x in (json.loads(raw_pins) if raw_pins else [])]
     except Exception:
         current_pins = []
 
-    current_page1 = all_prods[:10]
-    keep_page1 = [
-        p.id for p in current_page1
-        if p.id not in promoted_ids and _score_product_for_page1(p) >= 60
-    ]
-    new_page1 = (promoted_ids + keep_page1)[:10]
-
-    # Preserve any remaining pins that aren't already in new_page1 (and aren't stock==0)
+    top_fixed_ids = [p.id for p in all_prods[:20]]
+    page3_candidates = [pid for pid in promoted_ids if pid not in top_fixed_ids]
     tail_pins = [
         pid for pid in current_pins
-        if pid not in new_page1 and pid in prod_by_id and prod_by_id[pid].stock > 0
+        if pid not in top_fixed_ids and pid not in page3_candidates
     ]
-    updated_pins = new_page1 + tail_pins
+    # Keep any enabled products not yet in current_pins
+    seen = set(top_fixed_ids) | set(page3_candidates) | set(tail_pins)
+    for p in all_prods:
+        if p.id not in seen:
+            tail_pins.append(p.id)
+            seen.add(p.id)
+    updated_pins = top_fixed_ids + page3_candidates + tail_pins
 
     await db.set_setting("catalog_custom_pins", json.dumps(updated_pins))
     db.clear_products_cache()
     logger.info(
-        f"New Product Analyzer: promoted {len(promoted_ids)} high-demand/AI product(s) "
-        f"({promoted_ids}) to Page 1, displacing empty/low-interest slots."
+        f"New Product Analyzer: preserved Pages 1-2 (20 slots) and placed {len(page3_candidates)} "
+        f"high-demand/AI product(s) ({page3_candidates}) onto Page 3."
     )
     return promoted_ids
 
@@ -146,6 +145,7 @@ async def perform_multi_supplier_sync(
     prime_client: Optional[PrimeDigitalClient] = None,
     blaze_client: Optional[BlazeClient] = None,
     nexvora_client: Optional[NexvoraClient] = None,
+    nanolaroma_client: Optional[NanolaromaClient] = None,
     on_restock: Optional[Callable] = None,
     on_stock_change: Optional[Callable] = None,
     on_new_products: Optional[Callable] = None,
@@ -157,7 +157,7 @@ async def perform_multi_supplier_sync(
     """
     global LAST_SYNC_TIME, LAST_SYNC_STRING, LAST_SYNC_STATS
 
-    logger.info("Starting multi-supplier sync (DigitalCore, Prime Digital, Blaze OTT & Nexvora)...")
+    logger.info("Starting multi-supplier sync (DigitalCore, Prime Digital, Blaze OTT, Nexvora & Nanolaroma)...")
 
     # 1. Snapshot stock & active states before sync
     old_states = await db.get_all_product_states()
@@ -166,10 +166,12 @@ async def perform_multi_supplier_sync(
     prime_count = 0
     blaze_count = 0
     nexvora_count = 0
+    nanolaroma_count = 0
     dc_bal = 0.0
     prime_bal = 0.0
     blaze_bal = 0.0
     nexvora_bal = 0.0
+    nanolaroma_bal = 0.0
 
     # 2. Sync DigitalCore
     if dc_client:
@@ -210,6 +212,16 @@ async def perform_multi_supplier_sync(
                 nexvora_bal = float(nb.get("balance", 0.0))
         except Exception as e:
             logger.warning(f"Error during Nexvora sync: {e}")
+
+    # 4c. Sync Nanolaroma Store
+    if nanolaroma_client:
+        try:
+            nanolaroma_count = await nanolaroma_client.sync_to_database(db)
+            nlb = await nanolaroma_client.get_balance(db=db)
+            if nlb.get("success"):
+                nanolaroma_bal = float(nlb.get("balance", 0.0))
+        except Exception as e:
+            logger.warning(f"Error during Nanolaroma sync: {e}")
 
     # 5. Execute Smart Routing & Auto-Failover
     try:
@@ -270,17 +282,19 @@ async def perform_multi_supplier_sync(
     now = get_wib_now()
     LAST_SYNC_TIME = now
     LAST_SYNC_STRING = now.strftime("%H:%M:%S WIB")
-    total_count = dc_count + prime_count + blaze_count + nexvora_count
+    total_count = dc_count + prime_count + blaze_count + nexvora_count + nanolaroma_count
     LAST_SYNC_STATS = {
         "total": total_count,
         "dc": dc_count,
         "prime": prime_count,
         "blaze": blaze_count,
         "nexvora": nexvora_count,
+        "nanolaroma": nanolaroma_count,
         "dc_bal": dc_bal,
         "prime_bal": prime_bal,
         "blaze_bal": blaze_bal,
         "nexvora_bal": nexvora_bal,
+        "nanolaroma_bal": nanolaroma_bal,
         "restocked": len(restocked_items),
         "changes": len(all_changes),
         "new_products_count": len(new_products),
@@ -301,7 +315,7 @@ async def perform_multi_supplier_sync(
         pass
 
     logger.info(
-        f"Multi-supplier sync complete: {total_count} products (DC: {dc_count}, Prime: {prime_count}, Blaze: {blaze_count}, Nexvora: {nexvora_count}), "
+        f"Multi-supplier sync complete: {total_count} products (DC: {dc_count}, Prime: {prime_count}, Blaze: {blaze_count}, Nexvora: {nexvora_count}, Nanolaroma: {nanolaroma_count}), "
         f"{len(all_changes)} stock changes detected ({len(restocked_items)} restocked)."
     )
 
@@ -360,7 +374,8 @@ class AutoSyncTimer:
         dc_client: Optional[DigitalCoreClient],
         prime_client: Optional[PrimeDigitalClient],
         blaze_client: Optional[BlazeClient] = None,
-    nexvora_client: Optional[NexvoraClient] = None,
+        nexvora_client: Optional[NexvoraClient] = None,
+        nanolaroma_client: Optional[NanolaromaClient] = None,
         interval_seconds: int = 300,
         on_restock_callback: Optional[Callable] = None,
         on_stock_change_callback: Optional[Callable] = None,
@@ -372,6 +387,7 @@ class AutoSyncTimer:
         self.prime_client = prime_client
         self.blaze_client = blaze_client
         self.nexvora_client = nexvora_client
+        self.nanolaroma_client = nanolaroma_client
         self.interval_seconds = interval_seconds
         self.on_restock_callback = on_restock_callback
         self.on_stock_change_callback = on_stock_change_callback
@@ -405,6 +421,7 @@ class AutoSyncTimer:
                     self.prime_client,
                     self.blaze_client,
                     nexvora_client=self.nexvora_client,
+                    nanolaroma_client=self.nanolaroma_client,
                     on_restock=self.on_restock_callback,
                     on_stock_change=self.on_stock_change_callback,
                     on_new_products=self.on_new_products_callback,

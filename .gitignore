@@ -54,6 +54,9 @@ logs/*
 
 # Scratch, Archives, Temporary
 scratch/
+debug_adjust.py
+canva-sync-bot/logs/
+canva-sync-bot/*.png
 tmp/
 temp/
 deploy_package.tar.gz
