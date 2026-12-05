@@ -254,6 +254,52 @@ async def notify_admin_promo_claim(
         logger.error(f"Error pada notify_admin_promo_claim: {err}", exc_info=True)
 
 
+async def notify_admin_new_channel_member(
+    user,
+    chat,
+    bot_stock: Optional[Bot] = None,
+):
+    """Kirim notifikasi instan ke Bot Utama (stock_bot) saat ada member baru bergabung ke Channel Toko."""
+    if not ADMIN_USER_ID or not bot_stock or not user:
+        return
+    try:
+        uid = getattr(user, "id", None)
+        if not uid:
+            return
+        username = getattr(user, "username", "") or ""
+        first_name = getattr(user, "first_name", "") or "Member"
+        now_str = get_wib_now().strftime("%d/%m/%Y %H:%M WIB")
+        u_name = f"@{username}" if username else "<i>(Tidak ada @username)</i>"
+        name_display = html.escape(first_name)
+        chat_title = html.escape(getattr(chat, "title", "") or "Channel Toko")
+
+        text = (
+            f"👋 <b>MEMBER BARU GABUNG CHANNEL!</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            f"👤 <b>Member:</b> <a href=\"tg://user?id={uid}\">{name_display}</a> (<code>ID:{uid}</code>)\n"
+            f"📱 <b>Username:</b> {u_name}\n"
+            f"📢 <b>Channel:</b> {chat_title}\n"
+            f"🕒 <b>Waktu:</b> {now_str}\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            f"✨ <i>Calon pembeli baru telah bergabung ke channel.</i>"
+        )
+
+        from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+        reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text="💬 Chat Member", url=f"tg://user?id={uid}"),
+        ]])
+
+        await bot_stock.send_message(
+            ADMIN_USER_ID,
+            text,
+            reply_markup=reply_markup,
+            parse_mode=ParseMode.HTML,
+        )
+        logger.info(f"Notif member baru gabung channel ({uid}) terkirim via Bot Utama ke admin {ADMIN_USER_ID}")
+    except Exception as err:
+        logger.warning(f"Gagal kirim notif member baru gabung channel: {err}")
+
+
 @router.callback_query.outer_middleware()
 async def fast_callback_ack_middleware(handler, event: CallbackQuery, data):
     """
@@ -4226,13 +4272,25 @@ async def on_channel_member_status_changed(event: ChatMemberUpdated):
         )
         if not chat_matches:
             return
+        old_st = str(getattr(event.old_chat_member, "status", "")).lower()
+        if "." in old_st:
+            old_st = old_st.split(".")[-1]
         new_st = str(getattr(event.new_chat_member, "status", "")).lower()
         if "." in new_st:
             new_st = new_st.split(".")[-1]
-        uid = getattr(getattr(event.new_chat_member, "user", None), "id", None)
+        member_user = getattr(event.new_chat_member, "user", None)
+        uid = getattr(member_user, "id", None)
         if uid and new_st in ("left", "kicked"):
             invalidate_user_verification(uid)
             logger.debug(f"Invalidated force-join cache for user {uid} after status={new_st}")
+        elif uid and old_st in ("left", "kicked") and new_st in ("member", "administrator", "creator"):
+            if not getattr(member_user, "is_bot", False):
+                invalidate_user_verification(uid)
+                asyncio.create_task(notify_admin_new_channel_member(
+                    member_user,
+                    event.chat,
+                    bot_stock=stock_bot,
+                ))
     except Exception:
         pass
 
